@@ -17,7 +17,7 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 | 8:57 | **Claude's morning check** (scheduled task): pushes "tjl-bot running" if a run started between 8:30 and 9:05, or "did not start" so you can start it by hand before 9:15 |
 | 9:15 | **Premarket scan**, using consolidated data up to 9:00 (the doc's 9:00 morning check). Daily bars of the 75-name universe -> after-close screen (`tjl.after_close`), then gap / prior-day high / premarket volume and RVOL (`tjl.morning`), the 9 A+ boxes, final 1-2 names. Headlines since yesterday's close classify the catalyst (box 6); a trap headline (offering, probe, miss, denied...) drops the name |
 | 9:15-10:00 | Nothing to do if no name is flagged (and nothing is carried): the report is written and the job ends |
-| 10:00-15:30 | Every 30 s: is a flagged name above max(premarket high, high of day so far)? `tjl.trigger` checks windows (A 10:00, B 10:05), RVOL (A premarket > 1.5, B intraday >= 2.0 vs 14 days), SPY regime, grade, and picks the version (alternating on days both qualify; the other is simulated as Shadow). Entry = market buy with the stop and targets attached at the broker |
+| 10:00-15:30 | Every 30 s: is a flagged name above max(premarket high, high of day so far)? `tjl.trigger` checks windows (A 10:00, B 10:05), RVOL (A premarket > 1.5, B intraday >= 2.0 vs 14 days), SPY regime, grade, and picks the version (alternating on days both qualify; the other is simulated as Shadow). Entry = market buy, then a GTC stop for the whole position at the broker. Profit targets are not resting orders: the bot sells each partial itself when the price reaches it (shrinking the stop first), so while no job runs only the stop protects the position |
 | all day | Management by `tjl.manage`: A exits the last third on a 5m close below the 21 EMA once both targets filled; B moves the stop to breakeven at +1R, then under 5m swing lows. Stops are always at the broker, so a crashed job leaves no position unprotected |
 | 14:15 | The morning job hands over to the afternoon job (GitHub's 6-hour limit), which the Worker starts at 14:15 (10:25 is a backup start for the morning). Positions keep their broker stops during the hand-over |
 | 15:45 | Overnight check (doc line 28 rule plus the limits below); otherwise close |
@@ -48,7 +48,8 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
    - Variables: `TJL_BOT_ENABLED` = `true`. Optional: `TJL_FEED` = `sip` if you buy Alpaca's real-time data plan.
 3. The workflow file must be on `main` (GitHub runs schedules from the default branch only).
 4. Set up the Cloudflare Worker that starts the job on time (next section).
-Then it runs by itself from the next weekday. To test right away: Actions tab > tjl-bot > Run workflow.
+Then it runs by itself from the next weekday. To test right away: Actions tab > tjl-bot > Run workflow (see "Check modes" for a
+read-only check and a test trade).
 
 ## Who starts the job: Cloudflare Worker `tjl-starter` (set up 2026-11-30)
 GitHub's own schedule for this workflow ran hours late on Nov 27-30, 2026 (every scheduled run came after 16:15 ET,
@@ -61,9 +62,13 @@ start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it a
 
 - **Code:** `tjl-starter/` (`src/index.js`, `wrangler.toml`, tests: `node --test tjl-starter/test/*.test.mjs`).
 - **Start times (ET, weekdays):** 8:38 main start, 10:25 backup, 14:15 afternoon hand-over. Cloudflare crons are UTC
-  only, so each slot has two lines (`38 12,13`, `25 14,15`, `15 18,19`, days `1-5`); the Worker starts the workflow
+  only, so each slot has two lines (`38 12,13`, `25 14,15`, `15 18,19`, days `MON-FRI`); the Worker starts the workflow
   only from the line that matches the New York clock (EST in winter, EDT in summer). The dashboard shows these in UTC:
   in winter 13:38, 15:25 and 19:15 are the real starts, and the other line of each pair does nothing.
+- **Days are written as names on purpose.** Cloudflare counts weekdays 1 = Sunday ... 7 = Saturday (unlike GitHub, where
+  1 = Monday). Until 2026-12-01 the lines said `1-5`, which on Cloudflare is Sunday-Thursday: no Worker start on Fridays.
+  A test (`tjl-starter/test/index.test.mjs`) now reads `wrangler.toml` and fails unless every line fires Monday-Friday.
+  Logs are kept (`[observability]` in `wrangler.toml`): Workers & Pages > `tjl-starter` > Logs.
 - **Deploy:** Cloudflare Workers Builds, connected to this repo: Workers & Pages > `tjl-starter` (account subdomain
   `valdezemanuel25-534`). Build settings: branch `main`, root directory `/tjl-starter`, build command none, deploy
   command `npx wrangler deploy`, build token "gameday-hub build token" (Cloudflare's token for deploying Workers).
@@ -146,14 +151,35 @@ holds the trades across days. Notion rows use the existing "TJL Trades" schema; 
 `Executor: Alpaca paper bot`, the planned risk, `sim_r` (the trade's own simulation, for fair A/B pairs) and the
 catalyst read. "Liquid order IDs" holds the Alpaca order ids.
 
+## Check modes (Run workflow > mode)
+Actions tab > tjl-bot > Run workflow, branch `main`, then pick a **mode**. Each writes a report to
+`runs/tjl-bot/checks/<date>-<HHMM>-<mode>.md` on `tjl-state`, and the run turns red if the check fails or refuses.
+After the check, the same run also does whatever the bot's normal job is due (usually nothing), because a check run
+holds the bot's one concurrency slot and can replace a queued bot start.
+- **preflight** (read-only, any time): account status and equity, market clock, positions, open orders, and every data
+  call the bot makes (latest trade, daily bars, 5m history, today's bars, news, fills), the kill files and the age of
+  `caps.json`/`earnings.json`. It warns if equity minus the -$3,000 test drawdown is under $25,000, because the pattern
+  day trader rule can then refuse the bot's same-day exits; reset the paper balance to $30,000+ if it does.
+- **smoke** (places real paper orders): buys 3 shares of SPY and runs the bot's own order code on them: GTC stop, both
+  partials (shrink the stop, then sell 1 share each), a stop move, reconcile, close, and P&L from the fills (a few cents
+  either way, plus one day trade). It refuses (nothing traded) unless: no HALT/FLATTEN file, market open, 10:00-14:00
+  ET, no position or open order in the account, no open bot trade, and today's 9:15 plan has no names. Whatever happens
+  after the entry, it ends flat; if it can't, the report says so and you close SPY in the Alpaca app.
+  **When:** a weekday 10:00-14:00 ET on which the 9:15 plan found no names (today's `events.jsonl` shows `"final": []`)
+  and the Actions tab shows no tjl-bot run queued or in progress. Run it once after any change to the order code.
+
 ## Known limits
 - GitHub may start a scheduled run late or drop it (hours late on Nov 27-30, 2026), so the Cloudflare Worker starts
   the job (see "Who starts the job"). If Cloudflare or the GitHub token fails, the 8:57 morning check says so.
   Between 14:15 and the afternoon start nothing is watched except the broker stops.
 - GitHub disables schedules in a public repo after 60 days with no commits; the bot's daily state commits count.
-- Unverified until the first live run: Alpaca's daily bars vs Webull's, and that bracket legs replace and cancel as expected on paper.
+- Unverified until the first live run: Alpaca's daily bars vs Webull's. The order path (stop, replace, partial, cancel,
+  close) is verified by the **smoke** check mode on the real paper account, not by the tests (the test broker replaces
+  and cancels orders instantly; Alpaca does it asynchronously).
 
 ## Tests
 `python3 -m pytest tests/ -q`: rule tests (`tests/test_tjl.py`) and the engine on an in-memory broker
 (`tests/test_tjlbot.py`: entries, partials, breakeven, carry cap, flat by 15:51, daily cap sizing and breaker,
-kill files, unknown positions, restart recovery, end-of-day rows, premarket scan).
+kill files, unknown positions, restart recovery, end-of-day rows, premarket scan), and the check modes
+(`tests/test_smoke.py`: preflight is read-only, the smoke round trip ends flat, every refusal, cleanup after a failed
+step, exit codes). Worker: `node --test tjl-starter/test/*.test.mjs` (start slots, token check, Monday-Friday crons, console).
