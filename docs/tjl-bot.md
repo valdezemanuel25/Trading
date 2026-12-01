@@ -156,7 +156,10 @@ Branch `tjl-state` (public, like the repo): `runs/tjl-bot/<date>/` holds `mornin
 manual routine), `events.jsonl` (every decision and order), `report.md`, `notion_rows.json`; `runs/tjl-bot/book.json`
 holds the trades across days. Notion rows use the existing "TJL Trades" schema; the Notes field says
 `Executor: Alpaca paper bot`, the planned risk, `sim_r` (the trade's own simulation, for fair A/B pairs) and the
-catalyst read. "Liquid order IDs" holds the Alpaca order ids.
+catalyst read. "Liquid order IDs" holds the Alpaca order ids. **Rule followed** (go/no-go criterion 4) is set from the
+bot's own log: NO, with the reasons in Notes, when the trade's execution went off-plan (a refused order, a stop missing,
+adopted or restored, a partial skipped or recovered after a restart, an unplanned overnight hold, or a position closed
+outside the bot, e.g. by hand in the Alpaca app). Kills and the daily loss limit are rules, so they don't count.
 
 `report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
 unplanned carries, kills, and a line saying when no 9:15 plan was made (the morning job didn't run or crashed), so a

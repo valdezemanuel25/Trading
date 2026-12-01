@@ -13,7 +13,7 @@ import urllib.request
 
 API = "https://api.telegram.org"
 PROBLEMS = {"error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "unplanned carry",
-            "partial skipped", "no entries"}
+            "partial skipped", "no entries", "closed outside"}
 
 
 class Telegram:

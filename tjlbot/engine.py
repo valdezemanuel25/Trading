@@ -27,6 +27,10 @@ from .market import et
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TERMINAL = {"filled", "canceled", "expired", "rejected", "replaced", "done_for_day"}
+# Events that mean a trade's execution went off-plan: its Notion row gets "Rule followed" = NO with the reasons
+# (go/no-go criterion 4), so an execution problem is never mistaken for the strategy's result.
+DEVIATIONS = ("order error", "stop missing", "stop adopted", "stop restored", "entry failed", "unplanned carry",
+              "partial skipped", "partial recovered", "closed outside")
 
 
 def cents(p):
@@ -101,6 +105,10 @@ class Bot:
         with open(os.path.join(self.dd, "events.jsonl"), "a") as f:
             f.write(json.dumps(rec, default=str) + "\n")
         self.log(f"[{rec['ts']}] {kind}: " + ", ".join(f"{k}={v}" for k, v in kw.items()))
+        tr = self.book["trades"].get(kw.get("trade")) if kind in DEVIATIONS else None
+        if tr is not None:
+            note = f"{kind} {rec['ts'][5:16]}: {kw.get('error') or kw.get('why') or kw.get('status') or ''}"[:200]
+            tr.setdefault("deviations", []).append(note)
         if self.notify:
             try:
                 self.notify(alerts.message(kind, rec))
@@ -602,6 +610,12 @@ class Bot:
                 t["status"] = "closed"
                 t["closed_at"] = now.isoformat()
                 by = "bot" if t.get("exit_reason") else "broker"   # no exit reason yet: the stop filled at Alpaca
+                stop_st = self.api.order(t["stop_id"]).get("status") if t.get("stop_id") and by == "broker" else None
+                if by == "broker" and stop_st is not None and stop_st != "filled" and stop_st != "replaced":
+                    # the stop didn't fill (still open, or cancelled by someone else): closed outside the bot
+                    by = "outside"
+                    t["exit_reason"], t["exit_why"] = "Manual", f"closed outside the bot (its stop was {stop_st})"
+                    self.event("closed outside", trade=t["id"], why=t["exit_why"])
                 if not t.get("exit_reason"):
                     s, f = t["stop_now"], t["fill"]
                     t["exit_reason"] = "Stop" if s < f - 0.005 else ("Breakeven" if abs(s - f) <= 0.01 else "Trail")
