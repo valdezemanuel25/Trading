@@ -130,7 +130,10 @@ compares volume up to 16 minutes ago against the same window on the prior 14 day
 (about $99/month) gives real-time consolidated data: set `TJL_FEED=sip` and the delay goes away.
 
 ## Assumptions the doc doesn't settle (each is a setting; tell Claude to change any)
-1. **Overnight:** the doc's line-28 rule (carry if in profit and above the 21 EMA, stop to breakeven), plus: no carry into a weekend, holiday, half day or earnings (needs `earnings.json` from the daily report; without it, no carry), and only if the carried position is <= $5,000, so a 10% overnight gap stays within the $500 daily cap. The doc's open question (A+ only? last third?) is still yours.
+1. **Overnight:** the doc's line-28 rule (carry if in profit and above the 21 EMA, stop to breakeven), plus: no carry into a weekend, holiday, half day or earnings (needs `earnings.json` from the daily report; without it, no carry), and only if everything carried that night together is <= $5,000, so a 10% overnight gap stays within the $500 daily
+cap. No carry either if `earnings.json` is more than 3 days old (the 16:37 task refreshes it). A position still open the
+next morning without that 15:45 decision (for example because the afternoon job never ran) is an unplanned carry: the
+bot closes it at the open and the report flags it. The doc's open question (A+ only? last third?) is still yours.
 2. **Catalyst (box 6):** mechanical headline classification instead of Claude's judgment at 9:00; Claude re-reads it after the close and notes disagreements in the Notion row.
 3. **Universe:** the same 75 Liquid names (`tjl/config.py`), market caps from Webull (refreshed daily by the report task).
 4. **Prior-day high/low** from regular-hours 5m bars (the doc's levels are regular-hours levels).
@@ -150,6 +153,13 @@ manual routine), `events.jsonl` (every decision and order), `report.md`, `notion
 holds the trades across days. Notion rows use the existing "TJL Trades" schema; the Notes field says
 `Executor: Alpaca paper bot`, the planned risk, `sim_r` (the trade's own simulation, for fair A/B pairs) and the
 catalyst read. "Liquid order IDs" holds the Alpaca order ids.
+
+`report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
+unplanned carries, kills, and a line saying when no 9:15 plan was made (the morning job didn't run or crashed), so a
+broken day doesn't read like a quiet one. The state is pushed to `tjl-state` right after every change at the broker
+(entry, partial, stop move, carry, close) as well as every 10 minutes. If a job still starts on an older state, it
+adopts the stop it finds at Alpaca and counts the partials the position shows as already sold. Before 9:30 the bot
+manages nothing (no exits or partials on premarket prices); only the broker stops act.
 
 ## Check modes (Run workflow > mode)
 Actions tab > tjl-bot > Run workflow, branch `main`, then pick a **mode**. Each writes a report to
@@ -171,7 +181,10 @@ holds the bot's one concurrency slot and can replace a queued bot start.
 ## Known limits
 - GitHub may start a scheduled run late or drop it (hours late on Nov 27-30, 2026), so the Cloudflare Worker starts
   the job (see "Who starts the job"). If Cloudflare or the GitHub token fails, the 8:57 morning check says so.
-  Between 14:15 and the afternoon start nothing is watched except the broker stops.
+  Between 14:15 and the afternoon start nothing is watched except the broker stops. If the afternoon job never
+  starts, nothing flattens at 15:50: the position is held overnight with its stop and closed at the next open (see
+  Assumptions, Overnight). A separate 15:52 close that doesn't depend on the job is not built yet (it would need
+  Alpaca paper keys on the Cloudflare Worker).
 - GitHub disables schedules in a public repo after 60 days with no commits; the bot's daily state commits count.
 - Unverified until the first live run: Alpaca's daily bars vs Webull's. The order path (stop, replace, partial, cancel,
   close) is verified by the **smoke** check mode on the real paper account, not by the tests (the test broker replaces

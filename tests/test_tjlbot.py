@@ -373,3 +373,159 @@ def test_no_partial_sale_when_the_stop_filled_during_the_shrink(tmp_path):
     n = len(api.submitted)
     bot.tick(at(clk, "10:41"))
     assert "MU" not in api.pos and len(api.submitted) == n           # no sell order after the stop filled
+
+
+# ---------- safety fixes (audit 2026-11-30) ----------
+class _Sync:
+    def __init__(self):
+        self.forced = 0
+
+    def __call__(self, force=False):
+        self.forced += bool(force)
+
+
+DAY2 = dt.date(2026, 12, 2)
+
+
+def _saved(tmp_path, tid):
+    return json.load(open(os.path.join(tmp_path, "runs", "tjl-bot", "book.json")))["trades"][tid]
+
+
+def test_stop_changes_are_saved_and_pushed_at_once(tmp_path):
+    """A runner that dies between 10-minute syncs must not leave a stale stop id in the saved state."""
+    bot, api, mk, clk = make(tmp_path, ab_last="A")          # version B: partial, then breakeven
+    bot.sync = sync = _Sync()
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-B"]
+    n = sync.forced
+    mk.bars["MU"].append(m5(DAY, "10:35", 105, 110.5, 104.9, 110))
+    api.move("MU", 110.0, high=110.5)
+    bot.tick(at(clk, "10:41"))
+    assert t["partials_filled"] == 1 and t["stop_now"] >= round(t["fill"], 2)
+    assert sync.forced >= n + 2                               # the partial and the stop move each pushed
+    saved = _saved(tmp_path, t["id"])
+    assert saved["stop_id"] == t["stop_id"] and saved["stop_now"] == t["stop_now"] and saved["partials_filled"] == 1
+
+
+def _stale_state(tmp_path):
+    """Entry, a partial and a stop move happened, but the saved state is from before them (lost sync)."""
+    bot, api, mk, clk = make(tmp_path)
+    api.cancel_lag = 1                                        # act like Alpaca (async cancels, 403 on oversell)
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    stale = json.loads(json.dumps(t))
+    mk.bars["MU"] += series(DAY, "10:35", [(108, 109.5, 109)] * 63)
+    api.move("MU", 109.0, high=109.5)
+    bot.tick(at(clk, "10:41"))                                # partial 1 sold, stop shrunk (new id)
+    bot.move_stop(t, t["stop_now"] + 0.5, "test")            # and moved (another new id)
+    live = (t["stop_id"], t["stop_now"])
+    t.clear()
+    t.update(stale)                                           # the job restarts on the old state
+    return bot, api, mk, clk, t, live
+
+
+def test_reconcile_adopts_the_live_stop_after_a_lost_sync(tmp_path):
+    bot, api, mk, clk, t, live = _stale_state(tmp_path)
+    bot.reconcile(api.positions(), at(clk, "10:45"))
+    assert (t["stop_id"], t["stop_now"]) == live and t["status"] == "open" and "MU" in api.pos
+    assert t["targets"][0]["done"] and t["partials_filled"] == 1     # the sold third is not sold again
+    kinds = [e["kind"] for e in _events(bot)]
+    assert "stop adopted" in kinds and "stop missing" not in kinds
+
+
+def test_close_cancels_every_order_for_the_ticker(tmp_path):
+    """close() used to cancel only the remembered stop; a live stop with another id kept the shares, so the sale was
+    refused and the position stayed open."""
+    bot, api, mk, clk, t, live = _stale_state(tmp_path)
+    bot.close(t, "Manual", "test")
+    assert "MU" not in api.pos and not api.orders("open")
+
+
+def _day2(tmp_path, api, mk, now, carry_date):
+    """The next session with the A trade from DAY still open (carried, or left open by a missed afternoon job)."""
+    clk = {"t": et(DAY2, now)}
+    api.now = lambda: clk["t"]
+    mk.clock = lambda: clk["t"]
+    tid = f"{DAY}-MU-A"
+    book = json.load(open(os.path.join(tmp_path, "runs", "tjl-bot", "book.json")))
+    book["trades"][tid].update(carry_date=carry_date, carried=bool(carry_date))
+    json.dump(book, open(os.path.join(tmp_path, "runs", "tjl-bot", "book.json"), "w"))
+    bot = Bot(api, mk, str(tmp_path), clock=lambda: clk["t"], sleep=lambda s: None, log=lambda m: None)
+    bot.load_calendar()
+    return bot, clk, bot.book["trades"][tid]
+
+
+def test_carried_position_is_not_managed_before_the_open(tmp_path):
+    """At 9:16 a premarket 5m close below the 21 EMA used to cancel the stop and queue a sale for the open."""
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    bot.save()
+    mk.bars["MU"] = series(DAY2, "08:00", [110] * 12 + [104], "PRE")         # premarket drop below the EMA
+    api.px["MU"] = 104.0
+    bot2, clk2, t = _day2(tmp_path, api, mk, "09:16", DAY.isoformat())
+    n = len(api.submitted)
+    bot2.tick(clk2["t"])
+    assert len(api.submitted) == n and "MU" in api.pos
+    assert api.order(t["stop_id"])["status"] == "new"                        # the stop still protects it
+
+
+def test_unplanned_carry_is_closed_at_the_open(tmp_path):
+    """No 15:45 decision ran (no afternoon job), so the position was held overnight by accident: close it at 9:30."""
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    bot.save()
+    mk.bars["MU"] = series(DAY2, "09:00", [105] * 7, "PRE") + series(DAY2, "09:30", [105])
+    api.px["MU"] = 105.0
+    bot2, clk2, t = _day2(tmp_path, api, mk, "09:16", None)
+    bot2.tick(clk2["t"])
+    assert "MU" in api.pos                                                    # nothing before the open
+    clk2["t"] = et(DAY2, "09:31")
+    bot2.tick(clk2["t"])
+    bot2.tick(clk2["t"])
+    assert "MU" not in api.pos and t["status"] == "closed" and t["exit_reason"] == "Overnight exit"
+    assert "unplanned carry" in [e["kind"] for e in _events(bot2)]
+
+
+def _earnings(tmp_path, as_of, names=None):
+    json.dump({"as_of": as_of, "earnings": names or {}}, open(os.path.join(tmp_path, "earnings.json"), "w"))
+
+
+def test_carry_cap_counts_every_position_carried_tonight(tmp_path):
+    bot, api, mk, clk = make(tmp_path, now="15:46")
+    _earnings(tmp_path, DAY.isoformat())                      # fresh, and no earnings coming: carry allowed
+    mu = {"id": "Y", "ticker": "MU"}
+    assert bot.carry_policy(mu, 100.0, 30) == (True, "")     # $3,000 alone fits the $5,000 cap
+    api.px["NVDA"] = 150.0
+    api.pos["NVDA"] = {"qty": 20, "avg": 150.0}
+    bot.book["trades"]["X"] = {"id": "X", "ticker": "NVDA", "status": "open", "date": DAY.isoformat(),
+                               "carry_date": DAY.isoformat()}
+    ok, why = bot.carry_policy(mu, 100.0, 30)                # + $3,000 NVDA already carried tonight
+    assert not ok and "5,000" in why
+
+
+def test_no_carry_on_a_stale_earnings_calendar(tmp_path):
+    bot, api, mk, clk = make(tmp_path, now="15:46")
+    _earnings(tmp_path, "2026-11-20", {"AAPL": "2027-01-28"})
+    ok, why = bot.carry_policy({"id": "Y", "ticker": "MU"}, 100.0, 30)
+    assert not ok and "old" in why
+
+
+def test_report_lists_problems_and_a_missing_plan(tmp_path):
+    """A crashed scan used to read exactly like a quiet day."""
+    bot, api, mk, clk = make(tmp_path)
+    bot.event("error", where="premarket", error="ConnectionError('data API down')")
+    at(clk, "16:12")
+    bot.eod()
+    md = open(os.path.join(bot.dd, "report.md")).read()
+    assert "data API down" in md and "no 9:15 plan" in md.lower()
+
+
+def test_report_tells_an_unplanned_overnight_hold_from_a_carry(tmp_path):
+    """A job that only writes the report after a missed afternoon run used to print 'OPEN (carried)'."""
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    bot.event("closed", trade="some-other-trade", reason="Stop")     # a trade close is not a 9:15 plan
+    at(clk, "16:40")
+    bot.eod()
+    md = open(os.path.join(bot.dd, "report.md")).read()
+    assert "NOT a planned carry" in md and "OPEN (carried)" not in md and "no 9:15 plan" in md.lower()
