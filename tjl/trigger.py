@@ -144,9 +144,7 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
     boxes = {int(k): v for k, v in boxes.items()}
     boxes[6] = catalyst
     grade = "A+" if all(boxes.values()) else "Normal"
-    # SPY below its 200-day: A+ trades at full risk; normal-grade ones at reduced risk, tagged (user 2026-12-01)
-    outside_spy_rule = grade != "A+" and not ms["spy"]["above200"]
-    risk = C.RISK_APLUS if grade == "A+" else (C.RISK_OUTSIDE_SPY if outside_spy_rule else C.RISK_NORMAL)
+    risk, outside_spy_rule = C.risk_for(grade, ms["spy"])   # SPY is a confidence ruler: it sizes, never blocks
     risk_target = risk
     if risk_cap is not None and risk_cap < risk:
         risk = max(0.0, float(risk_cap))
@@ -204,8 +202,7 @@ def _r1(x, d=2):
 
 
 def outside_note(st):
-    return (f"Outside SPY rule (SPY below its 200-day; normal grade at ${C.RISK_OUTSIDE_SPY} risk); "
-            if st.get("outside_spy_rule") else "")
+    return ("Outside SPY rule (SPY below its 200-day or sideways: half risk); " if st.get("outside_spy_rule") else "")
 
 
 def notion_rows(st):

@@ -31,8 +31,10 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
 - **Daily loss -$500, no matter what** (user, 2026-11-26). Day P&L = account equity vs last close (realized + open, carried positions included). Each new trade's risk is cut to what is left: `500 + day P&L - (loss still possible down to every open stop)`. Below $50 left, no trade. If day P&L reaches -$500 anyway (slippage, a gap through a stop), everything is closed and the day stops.
 - Max 2 trades a day (doc), max 2 open positions (carried ones count), one entry per ticker per day, max 40 orders a day.
 - Risk $250 normal / $500 A+, notional cap $25,000 per position (same as the Liquid plan).
-- SPY below its 200-day: A+ trades at full risk; normal-grade trades at **$125**, tagged "Outside SPY rule" in
-  the report, the log and the Notion Notes (user, 2026-12-01; before that they were blocked). "Sideways" still blocks all trades.
+- **SPY is a confidence ruler, not a gate** (user, 2026-12-01): every name that passes the rules can trade. Full risk
+  ($250 normal / $500 A+) only when SPY is above its 200-day and not "Sideways"; otherwise half ($125 / $250), tagged
+  "Outside SPY rule" in the plan, the report, the log, Telegram and the Notion Notes (`tjl.config.risk_for`). Before
+  that a sideways SPY blocked every trade and below the 200-day only A+ traded.
 - Test drawdown -$3,000 from the starting equity -> no new trades (doc's pause rule).
 - Paper only: the client refuses any non-paper URL.
 - Any position in the account that the bot didn't open is closed (the account is the bot's alone).

@@ -86,7 +86,7 @@ def notion_rows(bot, touched, sims):
         if v in sim:
             props["MFE R"], props["MAE R"] = sim[v]["mfe_r"], sim[v]["mae_r"]
         props["Notes"] = "; ".join(x for x in (
-            "Outside SPY rule (SPY below its 200-day; normal grade at reduced risk)" if st.get("outside_spy_rule") else "",
+            "Outside SPY rule (SPY below its 200-day or sideways: half risk)" if st.get("outside_spy_rule") else "",
             f"Executor: Alpaca paper bot (feed {S.FEED})",
             f"planned risk ${t['risk_planned']:.0f}" + (f" (target ${st.get('risk_target')})" if st.get("risk_target") else ""),
             f"sim_r={sim[v]['r']:+.3f}" if v in sim else "",
