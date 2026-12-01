@@ -43,6 +43,9 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
 
 ## One-time setup (only you can do these)
 1. Create a free account at alpaca.markets. In the **Paper** dashboard: reset the paper account with a **$25,000** balance, then generate API keys (paper).
+   *Status 2026-12-01:* the paper account shows **$100,000** equity (not reset). Sizing is unaffected (risk per trade, the
+   $25,000 position cap and the $500 daily cap are fixed dollar amounts). Keys were **regenerated on 2026-12-01**; they
+   live in **two places**, the GitHub repository secrets and the `tjl-starter` Worker secrets: rotate both together.
 2. In GitHub, repo Settings > Secrets and variables > Actions:
    - Secrets: `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY`.
    - Variables: `TJL_BOT_ENABLED` = `true`. Optional: `TJL_FEED` = `sip` if you buy Alpaca's real-time data plan.
@@ -74,9 +77,11 @@ start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it a
   command `npx wrangler deploy`, build token "gameday-hub build token" (Cloudflare's token for deploying Workers).
   Every push to `main` rebuilds and redeploys it (the bot's state commits go to `tjl-state` and don't).
 - **Secret:** `GITHUB_TOKEN` on the Worker (Settings > Variables and Secrets, type Secret). It is a GitHub fine-grained
-  token named `tjl-starter`: repository access only `valdezemanuel25/Trading`, permission Actions: Read and write
-  (Metadata: Read-only is added by GitHub). Secrets survive redeploys. It is not used by the Game Day Hub Worker.
-- **Check the token:** https://tjl-starter.valdezemanuel25-534.workers.dev/check asks GitHub to start the workflow on a
+  token named `tjl-starter`: repository access only `valdezemanuel25/Trading`, permissions **Actions: Read and write**
+  (starts) and **Contents: Read and write** (the console's pause / resume file, added 2026-12-01); Metadata: Read-only is
+  added by GitHub. Secrets survive redeploys. It is not used by the Game Day Hub Worker.
+- **Check the token:** https://tjl-starter.valdezemanuel25-534.workers.dev/check (sign in through Cloudflare Access first:
+  since 2026-12-01 Access covers every path of the Worker) asks GitHub to start the workflow on a
   branch that doesn't exist, so it never starts a run. "OK: token is valid..." means it works; "HTTP 401" means a bad
   or expired token; "HTTP 403/404" means the token lacks this repo or Actions: Read and write. `/slot` shows the New
   York time and the slot it is in, and never starts anything. The Worker's main page is the live console (next section).
@@ -107,20 +112,48 @@ every minute.
 - **Close all positions:** not in the console yet (decision pending). Use the Alpaca app, or a `FLATTEN` file.
 - **Locked by default:** every console route needs Cloudflare Access. Without the Access settings below the page
   answers "Console locked"; a missing or invalid Access token gets 401. Buttons also need the page's own request header
-  and same-site origin. `/check` and `/slot` stay open and never start anything.
+  and same-site origin. `/check` and `/slot` never start anything; in the Worker's code they need no Access token, but
+  the Access app (scope "All traffic") puts the Cloudflare sign-in in front of them too. Cron starts don't go through
+  the web address, so Access never blocks them.
 
-### One-time setup (only you can do these)
-1. **GitHub token:** edit the fine-grained token `tjl-starter` (GitHub Settings > Developer settings > Fine-grained
-   tokens) and add **Contents: Read and write** next to Actions: Read and write. Same repository only.
-2. **Alpaca keys on the Worker:** Cloudflare > Workers & Pages > `tjl-starter` > Settings > Variables and Secrets: add
-   secrets `ALPACA_KEY_ID` and `ALPACA_SECRET_KEY` (the same **paper** keys as the GitHub secrets).
-3. **Cloudflare Access:** Zero Trust > Access > Applications > Add an application > Self-hosted, domain
-   `tjl-starter.valdezemanuel25-534.workers.dev`, policy "Allow" with your email only. Copy the application's
-   **Audience (AUD) tag**. On the Worker add variables (type Text): `ACCESS_TEAM_DOMAIN` = `<your team>.cloudflareaccess.com`,
-   `ACCESS_AUD` = the AUD tag. Optional: `ALLOWED_EMAILS` = your email (a second check inside the Worker).
-   `keep_vars = true` in `wrangler.toml` keeps these across deploys.
-4. **Deploy:** merging to `main` redeploys the Worker (Workers Builds). Then open the page, sign in, and press
-   "Start a run" once after the close to see a run appear under Runs.
+### How it is set up (done 2026-12-01; redo the same way if anything is rebuilt)
+1. **GitHub token** `tjl-starter` (github.com/settings/personal-access-tokens): Actions **and** Contents: Read and write,
+   repository `valdezemanuel25/Trading` only.
+2. **Zero Trust:** team name `hidden-band-0081`, plan Zero Trust Free (Cloudflare One dashboard). Team domain
+   `hidden-band-0081.cloudflareaccess.com`.
+3. **Access app:** Workers & Pages > `tjl-starter` > Domains > Production row > Enable Access (or the Worker's Access
+   tab > Manage access). Scope **All traffic** (production and previews). Policy **Cloudflare account members** (Allow).
+   Never use the "Email domain" policy: the owner's address is a gmail.com address, so it would admit every Gmail user.
+4. **Worker variables and secrets** (Settings > Variables and Secrets, Production):
+   | Name | Type | Value |
+   |---|---|---|
+   | `ACCESS_TEAM_DOMAIN` | Text | `hidden-band-0081.cloudflareaccess.com` (no `https://`) |
+   | `ACCESS_AUD` | Secret | the Access app's Application Audience (AUD) tag |
+   | `ALLOWED_EMAILS` | Text | the owner's email (second check inside the Worker; comma-separated list) |
+   | `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY` | Secret | the **paper** keys, same as the GitHub secrets (exact names matter) |
+   | `GITHUB_TOKEN` | Secret | the `tjl-starter` token above |
+   `keep_vars = true` in `wrangler.toml` keeps the dashboard values across deploys; ignore the dashboard's "update your
+   Wrangler configuration" banner.
+5. **Deploy:** Workers Builds, connected to the repo. Pushes to `main` run `npx wrangler deploy` (production). Pushes to
+   other branches (pull requests) run `npx wrangler preview`, which needs the `[previews]` block in `wrangler.toml`
+   (without it every branch build failed on 2026-12-01). Previews get no cron triggers and no Access variables, so a
+   preview can't start the bot and its console stays locked. A failed build leaves the running Worker in place.
+
+**Verified 2026-12-01 (PR #4, merged):** the console loads behind Access with live data (scan, runs, Alpaca equity and
+P&L); Pause and Resume wrote and removed `HALT` on `tjl-state` (commits "console: pause / resume new trades", 11:07 ET).
+Not yet exercised live: the Start-a-run button, and a day with an open position (positions table, stops, P&L colours).
+
+### Troubleshooting the console
+- **"Console locked: Cloudflare Access is not set up"**: `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` missing on the Worker.
+- **"Access token rejected (wrong audience / unknown signing key / ...)"**: `ACCESS_AUD` doesn't match the Access app, or
+  the team domain is wrong. Copy the AUD again from Zero Trust > Access > Applications > tjl-starter.
+- **"This account is not allowed"**: the signed-in email isn't in `ALLOWED_EMAILS`.
+- **Red "Broker (Alpaca paper)" health line**: the Alpaca secrets on the Worker are missing, misnamed or rotated.
+- **Pause / Resume answers "...needs Contents: Read and write"**: the token lost that permission or expired.
+- **The page still shows the old one-line clock text**: the new version isn't deployed yet (check the Workers Builds
+  result on the commit, or the Worker's Deployments tab).
+- Data refreshes every minute; the Worker caches its status for 30 s. Worker logs (Observability) show each console
+  action with the signed-in email; the public `tjl-state` commits never do.
 
 ## Data: free plan vs paid
 Free (default, `TJL_FEED=iex`): prices in real time from IEX; consolidated volume (all exchanges) only 15+ minutes late.

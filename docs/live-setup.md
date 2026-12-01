@@ -1,13 +1,36 @@
-# Live setup and handoff (as of 2026-11-25)
+# Live setup and handoff (as of 2026-12-01)
 
-## New session: start here (updated 2026-11-26)
-- **Trend Join now runs as an unattended bot on Alpaca paper** (`docs/tjl-bot.md`, code `tjlbot/`, workflow `.github/workflows/tjl-bot.yml`, state on branch `tjl-state`). Claude's daily report task (16:37 ET) writes its rows to Notion. The manual Liquid routines below remain for reference. Audit: `docs/audit-2026-11-26.md`.
-- Work lives on branch **`claude/loving-davinci-phos45`** (not merged into main). Check it out first.
-- Trend Join Long paper test: rules and decisions in `docs/intraday-stock-research.md`, daily steps in `docs/tjl-routines.md`, code `tjl/` (`python3 -m pytest tests/test_tjl.py -q`), daily outputs `runs/tjl/<date>/`.
-- Messages the user sends: "after-close check" (also runs the RSI(2) check below), "morning check" (9:00 ET), "TJ trigger <ticker>", "TJ check <ticker>" (the 3:45 check decides overnight holds), "TJ audit".
-- Dashboard: https://claude.ai/artifact/WjNZG5N292zVtoE2cMZkVZ (refresh its status/plan files after each after-close and morning check; see the routines doc). Figma copy: https://www.figma.com/design/gNMWAXQTASKEiqIPMDShkL
-- Trade log: Notion "TJL Trades" (`collection://424af207-66ae-8152-bcb1-000b322dc897`). Webull watchlist "Trend Join" (`469684da9c224d59978706608a36c55a`).
-- Last state: after-close for session 2026-11-25 done; watchlist GME, TWST, MRNA, CRWD, NET; SPY trend down below the 200-day (A+ longs only); 11/27 half day (no trades); first trade day Mon 11/30. No trades logged yet. Shorts on hold.
+## New session: start here (updated 2026-12-01)
+- **Trend Join runs as an unattended bot on Alpaca paper.** Everything about it is in `docs/tjl-bot.md`: code
+  `tjlbot/` (rules from `tjl/`), workflow `.github/workflows/tjl-bot.yml`, state on the public branch `tjl-state`.
+- **Who starts it:** the Cloudflare Worker `tjl-starter` (code `tjl-starter/`), weekdays 8:38, 10:25 and 14:15 ET; GitHub's
+  own cron lines are a late backup. First automatic start worked on Tue 2026-12-01 (8:38:42 ET).
+- **Live console:** https://tjl-starter.valdezemanuel25-534.workers.dev/ (Cloudflare Access, owner only). Status, P&L
+  and positions from Alpaca paper, the day's steps, scan, runs, risk limits, event log; Pause / Resume / Start a run.
+  Setup, secrets and troubleshooting: `docs/tjl-bot.md`, "Live console".
+- **Claude's scheduled tasks:** 8:57 ET morning check (did the run start?), 16:37 ET daily report (Notion "TJL Trades",
+  Webull cross-check, caps and earnings refresh).
+- **Check modes:** `preflight` (read-only) and `smoke` (a tiny real paper trade) from Actions > tjl-bot > Run workflow;
+  see `docs/tjl-bot.md`. The 2026-12-01 10:15 smoke run found that partial exits sold before Alpaca had applied the
+  stop shrink (403 "insufficient qty", run 46676862654). Fixed the same day (PR #5, commit ffb2f57): `take_partials`
+  waits for the old stop to show "replaced", retries the sale, and restores the full stop if the sale is refused.
+  Re-run the smoke check during market hours to confirm it live.
+- **Open decisions:** "Close all positions" is not in the console yet (decision pending; use the Alpaca app or a
+  `FLATTEN` file). Paper equity is $100,000, not the planned $25,000 (sizing unaffected).
+- **Credentials (names only):** Alpaca paper keys `ALPACA_KEY_ID` / `ALPACA_SECRET_KEY` in GitHub repo secrets **and**
+  on the Worker (regenerated 2026-12-01; rotate both together); GitHub token `tjl-starter` (Actions + Contents: Read and
+  write) as the Worker's `GITHUB_TOKEN`; Access settings `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ALLOWED_EMAILS`.
+- **Design files:** console preview (static, 2026-11-30 data, the enterprise design that was built):
+  https://claude.ai/artifact/7dgSoHDskZVUNrDoc3RrQm. Figma file https://www.figma.com/design/gNMWAXQTASKEiqIPMDShkL:
+  page "Dashboard" (old manual-routine tracker) and page "TJL Live preview" (an earlier dark draft of the console, not
+  the shipped design; updating it was blocked by the Figma plan's tool-call limit).
+- **Manual routines (reference only):** rules `docs/intraday-stock-research.md`, steps `docs/tjl-routines.md`, code
+  `tjl/`, outputs `runs/tjl/<date>/`; messages "after-close check", "morning check", "TJ trigger/check <ticker>",
+  "TJ audit". Old dashboard artifact https://claude.ai/artifact/WjNZG5N292zVtoE2cMZkVZ.
+- Trade log: Notion "TJL Trades" (`collection://424af207-66ae-8152-bcb1-000b322dc897`). Webull watchlist "Trend Join"
+  (`469684da9c224d59978706608a36c55a`). Shorts on hold.
+- Last state (2026-12-01): no trades yet in the test. 11/30: SPY trend down below the 200-day, no setup (closest TSLA,
+  6 of 9). 12/1: SPY sideways, no trades allowed, 14 names passed step 1.
 
 Read this first in a new session. Research history: `docs/strategy-search.md` and `docs/backtest-log.md`.
 
