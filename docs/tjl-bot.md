@@ -13,12 +13,13 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 ## What runs, and when (New York time, weekdays)
 | Time | What happens |
 |---|---|
-| 8:40 | GitHub Actions starts the job (`.github/workflows/tjl-bot.yml`) on GitHub's servers. No PC needed. It runs the tests first; a failing test means no trading |
+| 8:38 | The Cloudflare Worker `tjl-starter` starts the job (`.github/workflows/tjl-bot.yml`) on GitHub's servers through the GitHub API; GitHub's own 8:40 cron line is the backup (see "Who starts the job"). No PC needed. The job runs the tests first; a failing test means no trading |
+| 8:57 | **Claude's morning check** (scheduled task): pushes "tjl-bot running" if a run started between 8:30 and 9:05, or "did not start" so you can start it by hand before 9:15 |
 | 9:15 | **Premarket scan**, using consolidated data up to 9:00 (the doc's 9:00 morning check). Daily bars of the 75-name universe -> after-close screen (`tjl.after_close`), then gap / prior-day high / premarket volume and RVOL (`tjl.morning`), the 9 A+ boxes, final 1-2 names. Headlines since yesterday's close classify the catalyst (box 6); a trap headline (offering, probe, miss, denied...) drops the name |
 | 9:15-10:00 | Nothing to do if no name is flagged (and nothing is carried): the report is written and the job ends |
 | 10:00-15:30 | Every 30 s: is a flagged name above max(premarket high, high of day so far)? `tjl.trigger` checks windows (A 10:00, B 10:05), RVOL (A premarket > 1.5, B intraday >= 2.0 vs 14 days), SPY regime, grade, and picks the version (alternating on days both qualify; the other is simulated as Shadow). Entry = market buy with the stop and targets attached at the broker |
 | all day | Management by `tjl.manage`: A exits the last third on a 5m close below the 21 EMA once both targets filled; B moves the stop to breakeven at +1R, then under 5m swing lows. Stops are always at the broker, so a crashed job leaves no position unprotected |
-| 14:15 | The morning job hands over to the afternoon job (GitHub's 6-hour limit). Positions keep their broker stops during the hand-over |
+| 14:15 | The morning job hands over to the afternoon job (GitHub's 6-hour limit), which the Worker starts at 14:15 (10:25 is a backup start for the morning). Positions keep their broker stops during the hand-over |
 | 15:45 | Overnight check (doc line 28 rule plus the limits below); otherwise close |
 | 15:50 | Everything not carried is closed (flat by 15:51) |
 | 16:12 | Report: P&L from the fills, both versions simulated on the day's 5m bars, rows for Notion, `report.md` |
@@ -46,7 +47,42 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
    - Secrets: `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY`.
    - Variables: `TJL_BOT_ENABLED` = `true`. Optional: `TJL_FEED` = `sip` if you buy Alpaca's real-time data plan.
 3. The workflow file must be on `main` (GitHub runs schedules from the default branch only).
+4. Set up the Cloudflare Worker that starts the job on time (next section).
 Then it runs by itself from the next weekday. To test right away: Actions tab > tjl-bot > Run workflow.
+
+## Who starts the job: Cloudflare Worker `tjl-starter` (set up 2026-11-30)
+GitHub's own schedule for this workflow ran hours late on Nov 27-30, 2026 (every scheduled run came after 16:15 ET,
+so the bot only ran its end-of-day step). A Cloudflare Worker now starts the workflow instead: its cron fires within
+seconds and calls GitHub's API (`workflow_dispatch` on `main`; the run shows as "workflow_dispatch" in the Actions tab).
+GitHub's cron lines stay in the workflow as a second backup. Extra or late starts are harmless: the bot decides by the
+New York clock, and the workflow's concurrency group runs one job at a time. While the morning job runs, the 10:25
+start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it and the replaced run shows as
+"cancelled" in the Actions tab. That is expected.
+
+- **Code:** `tjl-starter/` (`src/index.js`, `wrangler.toml`, tests: `node --test tjl-starter/test/index.test.mjs`).
+- **Start times (ET, weekdays):** 8:38 main start, 10:25 backup, 14:15 afternoon hand-over. Cloudflare crons are UTC
+  only, so each slot has two lines (`38 12,13`, `25 14,15`, `15 18,19`, days `1-5`); the Worker starts the workflow
+  only from the line that matches the New York clock (EST in winter, EDT in summer). The dashboard shows these in UTC:
+  in winter 13:38, 15:25 and 19:15 are the real starts, and the other line of each pair does nothing.
+- **Deploy:** Cloudflare Workers Builds, connected to this repo: Workers & Pages > `tjl-starter` (account subdomain
+  `valdezemanuel25-534`). Build settings: branch `main`, root directory `/tjl-starter`, build command none, deploy
+  command `npx wrangler deploy`, build token "gameday-hub build token" (Cloudflare's token for deploying Workers).
+  Every push to `main` rebuilds and redeploys it (the bot's state commits go to `tjl-state` and don't).
+- **Secret:** `GITHUB_TOKEN` on the Worker (Settings > Variables and Secrets, type Secret). It is a GitHub fine-grained
+  token named `tjl-starter`: repository access only `valdezemanuel25/Trading`, permission Actions: Read and write
+  (Metadata: Read-only is added by GitHub). Secrets survive redeploys. It is not used by the Game Day Hub Worker.
+- **Check the token:** https://tjl-starter.valdezemanuel25-534.workers.dev/check asks GitHub to start the workflow on a
+  branch that doesn't exist, so it never starts a run. "OK: token is valid..." means it works; "HTTP 401" means a bad
+  or expired token; "HTTP 403/404" means the token lacks this repo or Actions: Read and write. The page without
+  `/check` shows the New York time and the slot it is in, and never starts anything.
+- **When the token expires:** starts fail and the 8:57 check reports "did not start". Make a new token with the same
+  settings in GitHub (Settings > Developer settings > Fine-grained tokens), replace `GITHUB_TOKEN` on the Worker,
+  open `/check`, then delete the old token in GitHub.
+- **If a start fails:** the Worker's Logs / Observability tab in Cloudflare shows the error line (for example
+  `GitHub dispatch failed: HTTP 401`). Start the run by hand (Actions > tjl-bot > Run workflow) before 9:15.
+- **To pause the starts:** set `TJL_BOT_ENABLED` to anything but `true` (the job then skips, see Kill switches).
+  Deleting the Worker's cron triggers in the dashboard also works, but the next deploy from `main` puts them back
+  from `wrangler.toml`.
 
 ## Data: free plan vs paid
 Free (default, `TJL_FEED=iex`): prices in real time from IEX; consolidated volume (all exchanges) only 15+ minutes late.
@@ -78,10 +114,8 @@ holds the trades across days. Notion rows use the existing "TJL Trades" schema; 
 catalyst read. "Liquid order IDs" holds the Alpaca order ids.
 
 ## Known limits
-- GitHub may start a scheduled run late or drop it: on Nov 27-30, 2026 its scheduled runs came hours late (all after
-  16:15 ET), so the bot missed its scan. The Cloudflare Worker in `tjl-starter/` now starts the workflow by API at
-  8:38, 10:25 and 14:15 ET on weekdays (secret GITHUB_TOKEN: fine-grained, this repo only, Actions: write); the
-  GitHub cron lines stay as a second backup. Extra or late starts are harmless (ET clock logic, one job at a time).
+- GitHub may start a scheduled run late or drop it (hours late on Nov 27-30, 2026), so the Cloudflare Worker starts
+  the job (see "Who starts the job"). If Cloudflare or the GitHub token fails, the 8:57 morning check says so.
   Between 14:15 and the afternoon start nothing is watched except the broker stops.
 - GitHub disables schedules in a public repo after 60 days with no commits; the bot's daily state commits count.
 - Unverified until the first live run: Alpaca's daily bars vs Webull's, and that bracket legs replace and cancel as expected on paper.
