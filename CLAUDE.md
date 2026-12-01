@@ -80,6 +80,8 @@ Worker also serves a live console (`tjl-starter/src/console.js`, `page.js`; behi
   (asynchronous replace/cancel, HTTP 403 on an oversized sell): the instant fake once hid a bug that only the real
   account showed. After any change to order code, run `smoke` on the paper account (10:00-14:00 ET, on a day the 9:15
   plan has no names; it refuses otherwise).
+- The workflow runs the tests before every bot run, with its secrets around. `tests/conftest.py` strips the Alpaca and
+  Telegram credentials so no test reaches a real service (a test once texted fake check results to the user).
 - Cloudflare cron weekday numbers start at 1 = Sunday: write day names (`MON-FRI`); a Worker test enforces it.
 - The repo and `tjl-state` are public: no account balances or secrets in files. Secrets live in GitHub Actions
   (`ALPACA_*`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) and on the Worker (`GITHUB_TOKEN`, `ALPACA_*`, Access settings).

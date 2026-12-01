@@ -41,6 +41,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Tests (no trading if the rules code is broken)
+        env:   # tests never get the real keys (tests/conftest.py removes them too): no fake alert reaches the phone
+          ALPACA_KEY_ID: ""
+          ALPACA_SECRET_KEY: ""
+          TELEGRAM_BOT_TOKEN: ""
+          TELEGRAM_CHAT_ID: ""
         run: python -m pip install -q pytest && python -m pytest tests/ -q
       - name: Check out the state branch
         run: |

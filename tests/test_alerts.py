@@ -93,3 +93,12 @@ def test_cli_check_modes_push_their_result(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         main(["preflight", "--state", str(tmp_path)])
     assert sent and "preflight" in sent[-1] and "PASS" in sent[-1]
+
+
+def test_tests_never_see_real_credentials():
+    """The workflow runs the tests with its secrets in the environment. A test that built alerts.Telegram() or
+    broker.Alpaca() from it sent fake messages to the user's phone (2026-12-01). tests/conftest.py removes them."""
+    for name in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ALPACA_KEY_ID", "ALPACA_SECRET_KEY", "ALPACA_TRADE_URL",
+                 "TJL_LIVE"):
+        assert name not in os.environ, name
+    assert not alerts.Telegram().enabled
