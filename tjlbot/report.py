@@ -155,6 +155,27 @@ def _open_label(t, today):
             "at the next open; check the Actions tab for the missing afternoon job")
 
 
+def summary(bot, touched):
+    """The end-of-day push alert: regime, names, each trade's result, problems."""
+    today = bot.day.isoformat()
+    plan = bot.plan or {}
+    lines = [f"📊 TJL {today}: SPY {plan.get('spy', {}).get('state', '?')}. "
+             f"Names: {', '.join(bot.daily['final']) or 'none'}."]
+    for t in touched:
+        tag = ", outside SPY rule" if t["st"].get("outside_spy_rule") else ""
+        if t.get("pnl") is not None and t.get("risk_actual"):
+            lines.append(f"{t['ticker']} {t['version']} ({t['grade']}{tag}): ${t['pnl']:+,.2f} "
+                         f"({t['pnl'] / t['risk_actual']:+.2f}R), {t.get('exit_reason')}")
+        else:
+            lines.append(f"{t['ticker']} {t['version']} ({t['grade']}{tag}): {t['status'].upper()}")
+    if not touched:
+        lines.append("No trades.")
+    issues = problems(day_events(bot))
+    if issues:
+        lines.append(f"⚠️ {len(issues)} problem(s): see report.md on tjl-state.")
+    return "\n".join(lines)
+
+
 def markdown(bot, touched, sims):
     today = bot.day.isoformat()
     d = bot.daily

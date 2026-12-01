@@ -39,7 +39,8 @@ def main(argv=None):
         print(md)
         return
 
-    from . import broker, market
+    from . import alerts, broker, market
+    notify = alerts.Telegram()
     if a.cmd in ("preflight", "smoke"):
         from . import smoke
         api = broker.Alpaca()
@@ -50,12 +51,16 @@ def main(argv=None):
             res = smoke.run_preflight(api, mk, a.state, clock=None, **kw)
         else:
             res = smoke.run_smoke(api, mk, a.state, clock=None, **kw)
+        verdict = "REFUSED" if res["refused"] else ("PASS" if res["ok"] else "FAIL")
+        bad = [f"{r['step']}: {r['detail'][:200]}" for r in res["steps"] if r["result"] in ("FAIL", "REFUSED", "WARN")]
+        notify(f"{'✅' if verdict == 'PASS' else '❌'} tjl-bot {a.cmd}: {verdict}" + "".join(f"\n- {b}" for b in bad))
         raise SystemExit(0 if res["ok"] else 1)
 
     from .engine import Bot
     from .sync import GitSync
     api = broker.Alpaca()
-    bot = Bot(api, market.Market(api), a.state, sync=None if a.no_sync else GitSync(a.state))
+    bot = Bot(api, market.Market(api), a.state, sync=None if a.no_sync else GitSync(a.state),
+              notify=notify if notify.enabled else None)
     if a.cmd == "auto":
         bot.auto()
     else:

@@ -163,6 +163,26 @@ broken day doesn't read like a quiet one. The state is pushed to `tjl-state` rig
 adopts the stop it finds at Alpaca and counts the partials the position shows as already sold. Before 9:30 the bot
 manages nothing (no exits or partials on premarket prices); only the broker stops act.
 
+## Telegram alerts (push to your phone)
+The bot pushes to Telegram (`tjlbot/alerts.py`): the 9:15 plan (also "no names today"), breakouts it saw but didn't
+take and why, every entry (with "outside SPY rule" when it applies), partial, stop move, overnight carry, close and
+stop-out at Alpaca, every problem (errors, refused orders, stops missing or adopted, unplanned carries, kills), the
+end-of-day summary, the result of `preflight`/`smoke`, and a message when a GitHub run fails (including a failed
+test step, which means no trading that day). The same text is sent at most once per 10 minutes, and a failed send
+never stops trading. Without the two secrets nothing is sent. A job that never starts can't alert: the 8:57 Claude
+check still covers that.
+
+One-time setup (5 minutes, only you can do it):
+1. In Telegram, open **@BotFather**, send `/newbot`, pick a name and a username ending in `bot`. It replies with a
+   **token** like `123456789:AA...`. Treat it like a password (anyone with it can post as your bot; `/revoke` in
+   BotFather replaces it).
+2. Open your new bot's chat and press **Start** (a bot can only message people who wrote to it first).
+3. Find your chat id: open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser (your token in place of
+   `<TOKEN>`) and copy the number after `"chat":{"id":`.
+4. GitHub repo > Settings > Secrets and variables > Actions > **New repository secret**: `TELEGRAM_BOT_TOKEN` (the
+   token) and `TELEGRAM_CHAT_ID` (the number). Don't paste the token into a chat or a file in the repo.
+5. Test: Actions > tjl-bot > Run workflow > mode **preflight**. Your phone gets "✅ tjl-bot preflight: PASS".
+
 ## Check modes (Run workflow > mode)
 Actions tab > tjl-bot > Run workflow, branch `main`, then pick a **mode**. Each writes a report to
 `runs/tjl-bot/checks/<date>-<HHMM>-<mode>.md` on `tjl-state`, and the run turns red if the check fails or refuses.

@@ -20,7 +20,7 @@ from tjl import after_close, manage, morning, sessions, shadow, trigger
 from tjl import config as C
 from tjl.webull import ET, minutes_et
 
-from . import catalyst, risk, report
+from . import alerts, catalyst, risk, report
 from . import settings as S
 from .broker import AlpacaError
 from .market import et
@@ -69,8 +69,9 @@ def split_legs(qty, version, partial_prices):
 
 
 class Bot:
-    def __init__(self, api, market, state_dir, clock=None, sleep=time.sleep, sync=None, log=print):
+    def __init__(self, api, market, state_dir, clock=None, sleep=time.sleep, sync=None, log=print, notify=None):
         self.api, self.mk = api, market
+        self.notify = notify          # push alerts (tjlbot/alerts.py); None = off
         self.state_dir = state_dir
         self.root = os.path.join(state_dir, "runs", "tjl-bot")
         self.clock = clock or (lambda: dt.datetime.now(ET))
@@ -100,6 +101,11 @@ class Bot:
         with open(os.path.join(self.dd, "events.jsonl"), "a") as f:
             f.write(json.dumps(rec, default=str) + "\n")
         self.log(f"[{rec['ts']}] {kind}: " + ", ".join(f"{k}={v}" for k, v in kw.items()))
+        if self.notify:
+            try:
+                self.notify(alerts.message(kind, rec))
+            except Exception as e:   # noqa: BLE001  an alert must never stop trading
+                self.log(f"alert failed: {e!r}"[:200])
 
     def _sync(self, force=False):
         if self.sync:
@@ -595,13 +601,14 @@ class Bot:
             if t["ticker"] not in pos:
                 t["status"] = "closed"
                 t["closed_at"] = now.isoformat()
+                by = "bot" if t.get("exit_reason") else "broker"   # no exit reason yet: the stop filled at Alpaca
                 if not t.get("exit_reason"):
                     s, f = t["stop_now"], t["fill"]
                     t["exit_reason"] = "Stop" if s < f - 0.005 else ("Breakeven" if abs(s - f) <= 0.01 else "Trail")
                     if t["date"] != self.day.isoformat():
                         t["exit_reason"] = "Overnight exit"
                 self.cancel_all(t["ticker"])   # no orphan orders left behind
-                self.event("closed", trade=t["id"], reason=t["exit_reason"])
+                self.event("closed", trade=t["id"], reason=t["exit_reason"], by=by)
                 continue
             t["qty_open"] = int(float(pos[t["ticker"]]["qty"]))
             self._sync_partials(t)
@@ -687,6 +694,11 @@ class Bot:
             f.write(report.markdown(self, touched, sims) + "\n")
         self.daily["eod_done"] = True
         self.event("eod", trades=len(touched), rows=len(rows))
+        if self.notify:
+            try:
+                self.notify(report.summary(self, touched))
+            except Exception as e:   # noqa: BLE001
+                self.log(f"alert failed: {e!r}"[:200])
         self.save()
         self._sync(force=True)
 

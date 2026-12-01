@@ -32,6 +32,8 @@ jobs:
       ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       TJL_FEED: ${{ vars.TJL_FEED || 'iex' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}   # push alerts (docs/tjl-bot.md); optional
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -70,3 +72,12 @@ jobs:
           git diff --cached --quiet || git commit -qm "tjl-bot state (job end)"
           git pull -q --rebase origin tjl-state || true
           git push -q origin HEAD:tjl-state
+      - name: Alert on a failed run
+        if: failure() && env.TELEGRAM_BOT_TOKEN != ''
+        env:
+          MODE: ${{ inputs.mode || 'auto' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -sS -m 15 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=❌ tjl-bot run failed (mode ${MODE}). Log: ${RUN_URL}" || true
