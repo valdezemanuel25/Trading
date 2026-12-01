@@ -1,0 +1,9 @@
+name = "tjl-starter"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# UTC. Each ET slot appears twice (EDT and EST); the Worker starts the workflow only from the line that matches
+# the New York clock. Slots: 8:38 ET main start, 10:25 ET backup, 14:15 ET afternoon hand-over. Weekdays only.
+[triggers]
+crons = ["38 12,13 * * 1-5", "25 14,15 * * 1-5", "15 18,19 * * 1-5"]

@@ -78,8 +78,11 @@ holds the trades across days. Notion rows use the existing "TJL Trades" schema; 
 catalyst read. "Liquid order IDs" holds the Alpaca order ids.
 
 ## Known limits
-- GitHub may start a scheduled run 5-20 minutes late, and rarely drops one; the 10:27 backup and the clock-based
-  logic cover that. Between 14:15 and the afternoon start nothing is watched except the broker stops.
+- GitHub may start a scheduled run late or drop it: on Nov 27-30, 2026 its scheduled runs came hours late (all after
+  16:15 ET), so the bot missed its scan. The Cloudflare Worker in `tjl-starter/` now starts the workflow by API at
+  8:38, 10:25 and 14:15 ET on weekdays (secret GITHUB_TOKEN: fine-grained, this repo only, Actions: write); the
+  GitHub cron lines stay as a second backup. Extra or late starts are harmless (ET clock logic, one job at a time).
+  Between 14:15 and the afternoon start nothing is watched except the broker stops.
 - GitHub disables schedules in a public repo after 60 days with no commits; the bot's daily state commits count.
 - Unverified until the first live run: Alpaca's daily bars vs Webull's, and that bracket legs replace and cancel as expected on paper.
 
