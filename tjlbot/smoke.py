@@ -333,13 +333,16 @@ def _cleanup(bot, api, symbol, steps, sleep):
         acted = bool(api.orders("open", symbols=[symbol])) or _qty(api, symbol) != 0
         if not acted:
             return
-        bot.cancel_all(symbol)
-        _wait(lambda: not api.orders("open", symbols=[symbol]), sleep)
+        for _ in range(30):   # Alpaca cancels asynchronously ("pending_cancel"), and a pending replace can still land
+            if not api.orders("open", symbols=[symbol]):
+                break
+            bot.cancel_all(symbol)
+            sleep(1)
         q = _qty(api, symbol)
         if q:
             api.submit({"symbol": symbol, "qty": str(abs(q)), "side": "sell" if q > 0 else "buy", "type": "market",
                         "time_in_force": "day"})
-            _wait(lambda: _qty(api, symbol) == 0, sleep)
+        _wait(lambda: _qty(api, symbol) == 0 and not api.orders("open", symbols=[symbol]), sleep, tries=15)
         q, left = _qty(api, symbol), api.orders("open", symbols=[symbol])
         if q or left:
             steps.add("cleanup", "FAIL", f"still open: {symbol} position {q}, {len(left)} orders. Close them in the "

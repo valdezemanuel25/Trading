@@ -134,3 +134,26 @@ def test_smoke_needs_three_shares_to_test_the_partials(tmp_path):
     api, mk, clk = make(tmp_path)
     res = smoke.run_smoke(api, mk, str(tmp_path), clock=lambda: clk["t"], sleep=lambda s: None, log=lambda m: None, qty=2)
     assert res["refused"] and not api.submitted and "3" in res["steps"][0]["detail"]
+
+
+def test_smoke_passes_when_alpaca_replaces_and_cancels_asynchronously(tmp_path):
+    api, mk, clk = make(tmp_path)
+    api.replace_lag = api.cancel_lag = 2
+    res = run("smoke", api, mk, clk, tmp_path)
+    assert res["ok"], res["steps"]
+    assert not api.pos and not api.orders("open")
+
+
+def test_smoke_cleanup_waits_for_slow_cancels(tmp_path):
+    """Seen live: the cleanup sold everything but reported an order 'still open' that was only a cancel Alpaca had
+    not finished. The cleanup has to wait for cancels to settle before it judges."""
+    api, mk, clk = make(tmp_path)
+    api.cancel_lag = 25
+
+    def broken_replace(oid, **fields):
+        raise AlpacaError("PATCH /v2/orders -> 403: insufficient qty available for order", 403)
+    api.replace = broken_replace
+    res = run("smoke", api, mk, clk, tmp_path)
+    cleanup = [s for s in res["steps"] if s["step"] == "cleanup"]
+    assert cleanup and cleanup[0]["result"] == "PASS", res["steps"]
+    assert not api.pos and not api.orders("open")
