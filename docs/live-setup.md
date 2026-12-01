@@ -1,13 +1,25 @@
-# Live setup and handoff (as of 2026-11-25)
+# Live setup and handoff (updated 2026-12-01)
 
-## New session: start here (updated 2026-11-26)
-- **Trend Join now runs as an unattended bot on Alpaca paper** (`docs/tjl-bot.md`, code `tjlbot/`, workflow `.github/workflows/tjl-bot.yml`, state on branch `tjl-state`). Claude's daily report task (16:37 ET) writes its rows to Notion. The manual Liquid routines below remain for reference. Audit: `docs/audit-2026-11-26.md`.
-- Work lives on branch **`claude/loving-davinci-phos45`** (not merged into main). Check it out first.
-- Trend Join Long paper test: rules and decisions in `docs/intraday-stock-research.md`, daily steps in `docs/tjl-routines.md`, code `tjl/` (`python3 -m pytest tests/test_tjl.py -q`), daily outputs `runs/tjl/<date>/`.
-- Messages the user sends: "after-close check" (also runs the RSI(2) check below), "morning check" (9:00 ET), "TJ trigger <ticker>", "TJ check <ticker>" (the 3:45 check decides overnight holds), "TJ audit".
-- Dashboard: https://claude.ai/artifact/WjNZG5N292zVtoE2cMZkVZ (refresh its status/plan files after each after-close and morning check; see the routines doc). Figma copy: https://www.figma.com/design/gNMWAXQTASKEiqIPMDShkL
-- Trade log: Notion "TJL Trades" (`collection://424af207-66ae-8152-bcb1-000b322dc897`). Webull watchlist "Trend Join" (`469684da9c224d59978706608a36c55a`).
-- Last state: after-close for session 2026-11-25 done; watchlist GME, TWST, MRNA, CRWD, NET; SPY trend down below the 200-day (A+ longs only); 11/27 half day (no trades); first trade day Mon 11/30. No trades logged yet. Shorts on hold.
+## New session: start here (updated 2026-12-01)
+- **Read `CLAUDE.md` first** (commands, architecture, decisions). The active project is the **unattended Trend Join
+  paper bot on Alpaca**: `docs/tjl-bot.md` (operations), `docs/audit-2026-11-30.md` (latest audit: what was fixed and
+  what is open), `docs/intraday-stock-research.md` (rules, the source of truth).
+- **Code:** everything is on `main`. Bot state is on the public branch `tjl-state`. Each Claude session develops on its
+  own branch and opens a PR; the user merges.
+- **Started by:** a Cloudflare Worker (`tjl-starter`, 8:38 / 10:25 / 14:15 ET, Monday-Friday), which also serves a live
+  console. Alerts go to the user's Telegram. Claude scheduled tasks: 8:57 ET start check; 16:37 ET daily report (Notion
+  "TJL Trades" rows, Webull cross-check, `caps.json`/`earnings.json`).
+- **State on 2026-12-01:**
+  - Order path proven by `smoke` on the paper account.
+  - SPY is a confidence ruler (half risk when SPY is sideways or below its 200-day).
+  - No real trade yet: 11/30 SPY was below its 200-day and only A+ was allowed; 12/01 SPY was sideways with no gappers.
+- **Manual Liquid routines** for Trend Join: superseded by the bot, kept below and in `docs/tjl-routines.md` for
+  reference. The routines' messages were "after-close check", "morning check", "TJ trigger <ticker>",
+  "TJ check <ticker>" and "TJ audit". Trade log: Notion "TJL Trades"
+  (`collection://424af207-66ae-8152-bcb1-000b322dc897`). Webull watchlist "Trend Join"
+  (`469684da9c224d59978706608a36c55a`). Dashboard: https://claude.ai/artifact/WjNZG5N292zVtoE2cMZkVZ (manual
+  routines only).
+- **RSI(2) on Liquid** (section 2 below) is still a manual, message-driven test.
 
 Read this first in a new session. Research history: `docs/strategy-search.md` and `docs/backtest-log.md`.
 
@@ -42,7 +54,7 @@ Decision 2026-11-25: Liquid only for this strategy. **No ToS and no Zapier.**
 
 **Why one manual message a day:**
 - Liquid has no alerts or scheduler. Its "automated trading" tool only saves a spending limit.
-- The user doesn't want scheduled tasks run from Claude sessions.
+- The user didn't want scheduled tasks run from Claude sessions for RSI(2) (2026-11-25; the Trend Join bot now uses two).
 - Every Liquid order needs the user's explicit approval anyway.
 
 **Liquid account state:**
@@ -59,7 +71,7 @@ Decision 2026-11-25: Liquid only for this strategy. **No ToS and no Zapier.**
 - **ToS study alerts can't be emailed.** `Alert()` in a chart study fired in the platform only; no email reached Gmail with "Alert is triggered -> Send e-mail" on. So the email -> Zapier -> Notion plan was dropped.
 - **Zapier's connection can't build Zaps.** It runs single actions only.
 - **Logging:** Journal Triggers E by hand in Notion; RSI(2) uses Liquid's own history.
-- **No scheduled tasks:** the user doesn't want them run from Claude sessions.
+- **No scheduled tasks** (as of 2026-11-25): superseded for the Trend Join bot, which uses two Claude scheduled tasks (8:57 and 16:37 ET, see `docs/tjl-bot.md`).
 
 ## Tested, no durable edge (don't revisit without new data)
 - Journal Triggers on default settings.
@@ -72,4 +84,4 @@ Decision 2026-11-25: Liquid only for this strategy. **No ToS and no Zapier.**
 
 ## Open questions for the next session
 - **Notion journal:** its 60 logged trades average +8 pts, but Jun-Oct shows 96% wins (losers probably not logged). The Oct 22 fully-logged day was breakeven. A complete log for 4-6 weeks decides whether the discretionary version has an edge.
-- **Code location:** everything (code, data, docs) is on `main` (merged 2026-11-25 from `claude/real-cvd-plan-bgj7d7`).
+- **Code location:** everything (code, data, docs) is on `main`; the bot's state is on `tjl-state`.
