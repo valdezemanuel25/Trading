@@ -1,5 +1,9 @@
 """python3 -m tjlbot auto   [--state DIR] [--no-sync]   one scheduled job (GitHub Actions)
    python3 -m tjlbot status [--state DIR]               account, positions, today's plan
+   python3 -m tjlbot preflight [--state DIR]            read-only check of the account and every data call
+   python3 -m tjlbot smoke [--state DIR] [--symbol SPY] [--qty 3]
+        a tiny real paper round trip through the bot's order code (tjlbot/smoke.py); refuses unless it is safe.
+        Both exit 1 on FAIL or REFUSED and write runs/tjl-bot/checks/<date>-<HHMM>-<mode>.md under DIR.
    python3 -m tjlbot crosscheck --state DIR --date D --snapshot F [F ...] --pre F [F ...]
         compare the bot's 9:15 scan with Webull data (saved get_stock_snapshot / get_stock_bars M5 PRE results);
         writes runs/tjl-bot/<D>/crosscheck.md and .json under DIR. Needs no Alpaca keys.
@@ -11,12 +15,14 @@ import os
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="tjlbot")
-    p.add_argument("cmd", choices=["auto", "status", "crosscheck"])
+    p.add_argument("cmd", choices=["auto", "status", "crosscheck", "preflight", "smoke"])
     p.add_argument("--state", default=os.environ.get("TJL_STATE_DIR", "state"))
     p.add_argument("--no-sync", action="store_true")
     p.add_argument("--date")
     p.add_argument("--snapshot", nargs="*", default=[])
     p.add_argument("--pre", nargs="*", default=[])
+    p.add_argument("--symbol", default=None, help="smoke/preflight symbol (default SPY)")
+    p.add_argument("--qty", type=int, default=None, help="smoke shares (default 3)")
     a = p.parse_args(argv)
     if a.cmd == "crosscheck":
         from tjl.webull import load_bars, load_snapshot
@@ -33,12 +39,23 @@ def main(argv=None):
         print(md)
         return
 
-    from .broker import Alpaca
+    from . import broker, market
+    if a.cmd in ("preflight", "smoke"):
+        from . import smoke
+        api = broker.Alpaca()
+        mk = market.Market(api)
+        kw = {k: v for k, v in (("symbol", a.symbol), ("qty", a.qty)) if v is not None}
+        if a.cmd == "preflight":
+            kw.pop("qty", None)
+            res = smoke.run_preflight(api, mk, a.state, clock=None, **kw)
+        else:
+            res = smoke.run_smoke(api, mk, a.state, clock=None, **kw)
+        raise SystemExit(0 if res["ok"] else 1)
+
     from .engine import Bot
-    from .market import Market
     from .sync import GitSync
-    api = Alpaca()
-    bot = Bot(api, Market(api), a.state, sync=None if a.no_sync else GitSync(a.state))
+    api = broker.Alpaca()
+    bot = Bot(api, market.Market(api), a.state, sync=None if a.no_sync else GitSync(a.state))
     if a.cmd == "auto":
         bot.auto()
     else:

@@ -9,6 +9,12 @@ on:
     - cron: "27 14,15 * * 1-5"   # 10:27 ET: backup start if the 8:40 run was dropped or failed
     - cron: "17 18,19 * * 1-5"   # 14:17 ET: entries to 15:30, 15:45 overnight check, flat by 15:51, report
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto = the bot's normal job. preflight = read-only check of the account and data. smoke = a 3-share paper round trip through the order code (10:00-14:00 ET, only on a day the 9:15 plan found no names). A check run then does the bot's normal job too."
+        type: choice
+        options: [auto, preflight, smoke]
+        default: auto
 
 concurrency:
   group: tjl-bot              # one job at a time: never two processes managing the same positions
@@ -47,7 +53,15 @@ jobs:
             git add README.md && git commit -qm "start tjl-state" && git push -q origin tjl-state
           fi
       - name: Run the bot
-        run: python -m tjlbot auto --state state
+        env:
+          MODE: ${{ inputs.mode || 'auto' }}   # scheduled runs and the Worker's starts have no input: auto
+        run: |
+          status=0
+          python -m tjlbot "$MODE" --state state || status=$?
+          # A check run holds the bot's concurrency slot and may have replaced its queued start, so it always does
+          # whatever the bot's job is due right now as well (usually nothing). A failed check still fails the run.
+          if [ "$MODE" != "auto" ]; then python -m tjlbot auto --state state || status=$?; fi
+          exit $status
       - name: Save state
         if: always()
         run: |
