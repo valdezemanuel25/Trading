@@ -30,5 +30,6 @@ EOD_AT = 16 * 60 + 12         # consolidated 5m bars through 15:55 are available
 LOOP_SECONDS = 30
 STALE_TRADE_SEC = 180         # no entry on a price older than this
 GIT_SYNC_SECONDS = 600
+FLAG_CHECK_SECONDS = 60      # HALT / FLATTEN set from the console reach a running job within about a minute
 
 ETFS = ["SPY", "QQQ", "SMH", "IGV", "XLE", "XBI"]
