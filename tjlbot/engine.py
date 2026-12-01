@@ -16,7 +16,7 @@ import os
 import time
 import traceback
 
-from tjl import after_close, manage, morning, shadow, trigger
+from tjl import after_close, manage, morning, sessions, shadow, trigger
 from tjl import config as C
 from tjl.webull import ET, minutes_et
 
@@ -107,6 +107,12 @@ class Bot:
                 self.sync(force)
             except Exception as e:   # noqa: BLE001  (a failed push must never stop trading)
                 self.log(f"sync failed: {e}")
+
+    def checkpoint(self):
+        """Save and push the state now. Used after every change at the broker (stop moves, partials, carries) so a
+        runner that dies between the 10-minute syncs can't leave the next job with a stale stop id."""
+        self.save()
+        self._sync(force=True)
 
     def flags(self):
         return {f: os.path.exists(os.path.join(self.state_dir, f)) for f in ("HALT", "FLATTEN")}
@@ -233,7 +239,7 @@ class Bot:
                 self.close(t, "Manual", why)
             self.daily["halted"] = why
             return
-        if live:
+        if live and m >= C.RTH_OPEN:   # before 9:30 only the broker stops act: no exits or partials on premarket bars
             bars, _cut, last = self.mk.today(sorted({t["ticker"] for t in live}), self.day)
             pos = {p["symbol"]: p for p in positions}
             for t in live:
@@ -397,6 +403,12 @@ class Bot:
         if not qty or not price:
             return
         t["qty_open"] = qty
+        if t["date"] != today and t.get("carry_date") != sessions.prev_trading_day(self.day).isoformat():
+            why = (f"unplanned carry: no 15:45 decision kept it (last carry check {t.get('carry_checked') or 'none'}); "
+                   "it should have been flat by 15:51")
+            self.event("unplanned carry", trade=t["id"], why=why)
+            self.close(t, "Overnight exit", why)
+            return
         if m >= self.flatten_at():
             if t.get("carry_date") != today:
                 self.close(t, "Time 3:51", "flat by 15:51")
@@ -449,6 +461,7 @@ class Bot:
             t["partials_filled"] += 1
             t["qty_open"] = keep
             self.event("partial", trade=t["id"], target=tg["n"], qty=tg["qty"], at=tg["price"], fill=tg["fill"])
+            self.checkpoint()
 
     def restore_stop(self, t):
         """Put the stop back over every share still held (after a partial sale was refused)."""
@@ -460,6 +473,7 @@ class Bot:
         t["stop_id"] = r["id"]
         self.daily["orders"] += 1
         self.event("stop restored", trade=t["id"], qty=t["qty_open"], why="the partial sale was refused")
+        self.checkpoint()
 
     def _for_manage(self, t):
         st = json.loads(json.dumps(t["st"]))
@@ -487,20 +501,31 @@ class Bot:
         t["carry_date"] = today
         t["carried"] = True
         self.event("carry", trade=t["id"], qty=qty, stop=t["stop_now"], notes=res["notes"])
+        self.checkpoint()
 
     def carry_policy(self, t, price, qty):
         """Assumptions where the doc is silent (docs/tjl-bot.md): no carry into a weekend, holiday or half day, or
         into earnings; carried size capped so a 10% overnight gap stays within the $500 daily cap."""
-        if qty * price > S.CARRY_MAX_NOTIONAL:
-            return False, f"position ${qty * price:,.0f} > ${S.CARRY_MAX_NOTIONAL:,} carry cap"
+        today = self.day.isoformat()
+        pos = {p["symbol"]: p for p in self.api.positions()}
+        others = sum(float(pos[x["ticker"]]["qty"]) * float(pos[x["ticker"]]["current_price"])
+                     for x in self.trades("open") if x["id"] != t["id"] and x.get("carry_date") == today
+                     and x["ticker"] in pos)
+        if others + qty * price > S.CARRY_MAX_NOTIONAL:   # the cap is for everything held overnight together
+            return False, (f"carried total ${others + qty * price:,.0f} (this ${qty * price:,.0f}) > "
+                           f"${S.CARRY_MAX_NOTIONAL:,} carry cap")
         nxt = self.api.calendar(self.day + dt.timedelta(days=1), self.day + dt.timedelta(days=10))
         if not nxt or nxt[0]["date"] != (self.day + dt.timedelta(days=1)).isoformat():
             return False, "next session is not tomorrow (weekend or holiday)"
         if nxt[0]["close"] != "16:00":
             return False, "next session is a half day"
-        earn = self.earnings()
-        if not earn:
+        info = _load(os.path.join(self.state_dir, "earnings.json"), None)
+        if not isinstance(info, dict) or not info.get("as_of"):
             return False, "no earnings calendar (earnings.json) to check"
+        age = (self.day - dt.date.fromisoformat(str(info["as_of"])[:10])).days
+        if age > S.EARNINGS_MAX_AGE_DAYS:
+            return False, f"earnings calendar is {age} days old (written by the 16:37 Claude task)"
+        earn = info.get("earnings", {})
         when = str(earn.get(t["ticker"], ""))[:10]
         if when and when <= nxt[0]["date"]:
             return False, f"earnings {earn[t['ticker']]}"
@@ -517,19 +542,22 @@ class Bot:
         self.daily["orders"] += 1
         self.event("move stop", trade=t["id"], frm=t["stop_now"], to=to, why=why)
         t["stop_now"] = to
+        self.checkpoint()
 
     def close(self, t, reason, why):
-        if t.get("stop_id"):
-            self.api.cancel(t["stop_id"])
-            self._await(t["stop_id"], timeout=20)   # sell only once the stop no longer holds the shares
+        """Cancel every open order for the ticker, not only the remembered stop (after a lost state sync the live
+        stop can have another id and would keep the shares), wait until Alpaca has cancelled them, then sell."""
+        self.cancel_all(t["ticker"])
+        self.wait_no_orders(t["ticker"])
         pos = {p["symbol"]: p for p in self.api.positions()}.get(t["ticker"])
         qty = int(float(pos["qty"])) if pos else 0
         if qty > 0:
             r = self._submit(t, {"symbol": t["ticker"], "qty": str(qty), "side": "sell", "type": "market",
-                                 "time_in_force": "day"}, "X")
+                                 "time_in_force": "day"}, "X", retries=5)
             if not r:
-                if t.get("stop_id") and self.api.order(t["stop_id"]).get("status") in TERMINAL:
-                    self.place_stop(t)    # the close failed: put the stop back
+                t["qty_open"] = qty
+                self.place_stop(t)    # the close failed: put a stop back over what is still held
+                self.checkpoint()
                 return
             self._await(r["id"])
         t["exit_reason"], t["exit_why"] = reason, why
@@ -575,11 +603,19 @@ class Bot:
                 self.event("closed", trade=t["id"], reason=t["exit_reason"])
                 continue
             t["qty_open"] = int(float(pos[t["ticker"]]["qty"]))
+            self._sync_partials(t)
             st = self.api.order(t["stop_id"]).get("status") if t.get("stop_id") else None
             if st is None or (st in TERMINAL and st != "filled"):   # every position keeps a stop at the broker
+                live_stop = self._live_stop(t["ticker"])
+                if live_stop:   # the saved id is stale (lost sync): the stop at the broker is still there
+                    t["stop_id"], t["stop_now"] = live_stop["id"], float(live_stop["stop_price"])
+                    self.event("stop adopted", trade=t["id"], stop=t["stop_now"], qty=live_stop["qty"], was=st)
+                    self.checkpoint()
+                    continue
                 self.event("stop missing", trade=t["id"], status=st)
                 if not self.place_stop(t):
                     self.close(t, "Manual", "no stop at the broker and it could not be replaced")
+                self.checkpoint()
         for sym, p in pos.items():   # the account is the bot's alone: nothing runs unmanaged
             if sym not in mine and float(p["qty"]) != 0:
                 self.event("kill", why=f"unknown position {sym} {p['qty']}: closing it")
@@ -587,6 +623,31 @@ class Bot:
                 self.api.submit({"symbol": sym, "qty": str(abs(int(float(p["qty"])))),
                                  "side": "sell" if float(p["qty"]) > 0 else "buy", "type": "market",
                                  "time_in_force": "day"})
+
+    def _live_stop(self, sym):
+        stops = [o for o in self.api.orders("open", symbols=[sym])
+                 if o["side"] == "sell" and o["type"] == "stop" and o["status"] not in TERMINAL]
+        return stops[-1] if stops else None
+
+    def _sync_partials(self, t):
+        """Mark the partial targets the position size shows are already sold (a lost sync or a restart must not sell
+        the same third twice)."""
+        sold = (t.get("qty") or 0) - t["qty_open"]
+        done = 0
+        for tg in sorted(t.get("targets", []), key=lambda x: x["n"]):
+            done += tg["qty"]
+            if sold >= done and not tg["done"]:
+                tg["done"] = True
+                t["partials_filled"] = sum(1 for x in t["targets"] if x["done"])
+                self.event("partial recovered", trade=t["id"], target=tg["n"], why="position already reduced")
+
+    def wait_no_orders(self, sym, tries=20):
+        """Alpaca cancels asynchronously ("pending_cancel"); wait until no order for the ticker is open."""
+        for _ in range(tries):
+            if not self.api.orders("open", symbols=[sym]):
+                return True
+            self.sleep(1)
+        return False
 
     def cancel_all(self, sym):
         for o in self.api.orders("open", symbols=[sym]):

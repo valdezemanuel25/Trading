@@ -18,7 +18,8 @@ MAX_OPEN_POSITIONS = 2        # carried positions count
 MAX_ORDERS_PER_DAY = 40       # runaway-loop guard
 NOTIONAL_CAP = C.MARGIN_CAP * C.LEV_MAX     # $25,000, same cap as the Liquid plan ($2,500 margin at 10x)
 TEST_DRAWDOWN_PAUSE = -3000   # go/no-go: pause new trades at -$3,000 from the test's starting equity
-CARRY_MAX_NOTIONAL = 5000     # overnight: carry only if a 10% gap would cost <= $500 (see docs/tjl-bot.md)
+CARRY_MAX_NOTIONAL = 5000     # overnight: everything carried together <= $5,000, so a 10% gap costs <= $500
+EARNINGS_MAX_AGE_DAYS = 3     # no carry on an earnings calendar older than this (the 16:37 task refreshes it)
 
 # --- clock (ET minutes after midnight) ---
 SCAN_AT = 9 * 60 + 15         # premarket scan; uses consolidated data up to 9:00 (the doc's 9:00 morning check)

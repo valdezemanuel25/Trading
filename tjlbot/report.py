@@ -1,6 +1,8 @@
 """End-of-day output: P&L from Alpaca fills, both versions simulated on the day's 5m bars (sim vs sim for A/B),
 rows in the Notion "TJL Trades" schema (same keys the manual routine writes), and a markdown report."""
 import datetime as dt
+import json
+import os
 
 from tjl import shadow
 from tjl import config as C
@@ -119,10 +121,46 @@ def notion_rows(bot, touched, sims):
     return rows
 
 
+PROBLEMS = ("error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "kill",
+            "unplanned carry", "partial skipped", "partial recovered")
+
+
+def day_events(bot):
+    try:
+        with open(os.path.join(bot.dd, "events.jsonl")) as f:
+            return [json.loads(x) for x in f if x.strip()]
+    except OSError:
+        return []
+
+
+def problems(events):
+    """What needs a look in today's log, so a crashed or half-working day doesn't read like a quiet one."""
+    out = []
+    if not any(e["kind"] == "plan" or (e["kind"] == "closed" and "market closed" in str(e.get("why", "")))
+               for e in events):
+        out.append("No 9:15 plan was made today: the morning job didn't run or stopped before the scan "
+                   "(check the Actions tab).")
+    for e in events:
+        if e["kind"] in PROBLEMS:
+            detail = ", ".join(f"{k}={v}" for k, v in e.items() if k not in ("ts", "kind", "trace"))
+            out.append(f"{e['ts'][11:16]} {e['kind']}: {detail}"[:400])
+    return out
+
+
+def _open_label(t, today):
+    if t.get("carry_date") == today:
+        return "OPEN (carried by the 15:45 decision)"
+    return ("OPEN, NOT a planned carry (no 15:45 decision ran, so it missed the 15:51 flatten): the bot closes it "
+            "at the next open; check the Actions tab for the missing afternoon job")
+
+
 def markdown(bot, touched, sims):
     today = bot.day.isoformat()
     d = bot.daily
     out = [f"## Trend Join bot: {today}", ""]
+    issues = problems(day_events(bot))
+    if issues:
+        out += ["**Problems today** (details in events.jsonl)"] + [f"- {x}" for x in issues] + [""]
     plan = bot.plan or {}
     out.append(f"SPY regime: {plan.get('spy', {}).get('state', '?')}. Final names: {', '.join(d['final']) or 'none'}."
                + (f" Halted: {d['halted']}." if d["halted"] else ""))
@@ -142,7 +180,8 @@ def markdown(bot, touched, sims):
         out.append(f"- {t['id']} ({t['grade']}): {t['qty']} @ {t['fill']:.2f}, stop {t['stop0']} -> {t['stop_now']}, "
                    f"risk ${t.get('risk_actual', 0):.0f}; "
                    + (f"P&L ${t['pnl']:+.2f} ({r:+.2f}R), exit {t.get('exit_reason')} ({t.get('exit_why', '')})"
-                      if t.get("pnl") is not None else "OPEN (carried)" if t["status"] == "open" else "closed, fills missing")
+                      if t.get("pnl") is not None else _open_label(t, today) if t["status"] == "open"
+                      else "closed, fills missing")
                    + "".join(f"; sim {v} {x['r']:+.2f}R" for v, x in sim.items()))
     if d["skipped"]:
         out += ["", "**Setups not taken**"] + [f"- {k}: {v['why']}" for k, v in d["skipped"].items()]
