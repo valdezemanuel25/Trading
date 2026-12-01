@@ -529,3 +529,64 @@ def test_report_tells_an_unplanned_overnight_hold_from_a_carry(tmp_path):
     bot.eod()
     md = open(os.path.join(bot.dd, "report.md")).read()
     assert "NOT a planned carry" in md and "OPEN (carried)" not in md and "no 9:15 plan" in md.lower()
+
+
+def test_outside_spy_rule_trade_is_sized_down_and_tagged(tmp_path):
+    bot, api, mk, clk = make(tmp_path, catalyst_ok=False)
+    bot.plan["spy"] = {"state": "Trend down", "above200": False}
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    assert t["grade"] == "Normal" and t["risk_actual"] <= 125 * 1.01
+    at(clk, "16:12")
+    bot.eod()
+    rows = json.load(open(os.path.join(bot.dd, "notion_rows.json")))
+    real = [r["properties"] for r in rows if r["properties"]["Status"] in ("Open", "Closed")][0]
+    assert real["Notes"].startswith("Outside SPY rule")
+    assert "outside SPY rule" in open(os.path.join(bot.dd, "report.md")).read()
+
+
+# ---------- "Rule followed" from the log (go/no-go criterion 4) ----------
+def _real_row(bot):
+    rows = json.load(open(os.path.join(bot.dd, "notion_rows.json")))
+    return [r["properties"] for r in rows if r["properties"]["Status"] in ("Open", "Closed")][0]
+
+
+def test_rule_followed_yes_on_a_clean_trade(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    at(clk, "16:12")
+    bot.eod()
+    assert _real_row(bot)["Rule followed"] == "__YES__"
+
+
+def test_rule_followed_no_when_execution_went_off_plan(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    real_submit = api.submit
+
+    def refuse_market_sells(order):
+        if order["side"] == "sell" and order["type"] == "market":
+            raise AlpacaError("POST /v2/orders -> 403: insufficient qty available for order", 403)
+        return real_submit(order)
+    t = _to_1r(bot, api, mk, clk)
+    api.submit = refuse_market_sells
+    bot.tick(at(clk, "10:41"))                                # the partial is refused: stop restored
+    api.submit = real_submit
+    at(clk, "16:12")
+    bot.eod()
+    row = _real_row(bot)
+    assert row["Rule followed"] == "__NO__" and "stop restored" in row["Notes"]
+    assert "rule deviation" in open(os.path.join(bot.dd, "report.md")).read()
+
+
+def test_a_position_closed_outside_the_bot_is_not_called_a_stop_out(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    api.cancel(t["stop_id"])                                  # closed by hand in the Alpaca app
+    api.submit({"symbol": "MU", "qty": str(api.pos["MU"]["qty"]), "side": "sell", "type": "market",
+                "time_in_force": "day"})
+    bot.tick(at(clk, "10:40"))
+    assert t["status"] == "closed" and t["exit_reason"] == "Manual" and "outside" in t["exit_why"]
+    at(clk, "16:12")
+    bot.eod()
+    assert _real_row(bot)["Rule followed"] == "__NO__"

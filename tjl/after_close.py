@@ -177,9 +177,9 @@ def run(stock_bars, etf_bars, snapshot, earnings=None, asof=None, top_n=5):
 
     notes = []
     if spy["state"] == "Sideways":
-        notes.append("SPY sideways: no new Trend Join trades next session.")
+        notes.append("SPY sideways: trades next session at half risk, tagged \"Outside SPY rule\".")
     if not spy["above200"]:
-        notes.append("SPY below its 200-day SMA: longs only with an A+ grade.")
+        notes.append("SPY below its 200-day SMA: trades at half risk, tagged \"Outside SPY rule\".")
     status = sessions.day_status(nxt)
     if status != "full day":
         notes.append(f"Next session {nxt} is a {status}. Plan below is for {sessions.next_full_day(session_date)}.")

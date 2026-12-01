@@ -74,7 +74,8 @@ def notion_rows(bot, touched, sims):
                  "Entry price": round(t["fill"], 2), "Stop price": t["stop0"],
                  "Stop %": round((t["fill"] - t["stop0"]) / t["fill"] * 100, 2), "Risk $": t.get("risk_actual"),
                  "Position $": round(t["fill"] * t["qty"], 2), "Fees $": 0, "Funding $": 0,
-                 "Held overnight": "__YES__" if t.get("carried") else "__NO__", "Rule followed": "__YES__",
+                 "Held overnight": "__YES__" if t.get("carried") else "__NO__",
+                 "Rule followed": "__NO__" if t.get("deviations") else "__YES__",
                  "Liquid order IDs": ", ".join(t.get("order_ids", []))}
         tps = [x["price"] for x in sorted(t.get("targets", []), key=lambda x: x["n"])]
         props["Partial 1 price"] = tps[0] if tps else None
@@ -86,12 +87,14 @@ def notion_rows(bot, touched, sims):
         if v in sim:
             props["MFE R"], props["MAE R"] = sim[v]["mfe_r"], sim[v]["mae_r"]
         props["Notes"] = "; ".join(x for x in (
+            "Outside SPY rule (SPY below its 200-day or sideways: half risk)" if st.get("outside_spy_rule") else "",
             f"Executor: Alpaca paper bot (feed {S.FEED})",
             f"planned risk ${t['risk_planned']:.0f}" + (f" (target ${st.get('risk_target')})" if st.get("risk_target") else ""),
             f"sim_r={sim[v]['r']:+.3f}" if v in sim else "",
             f"catalyst auto: {cat.get('type', 'None')} - {cat.get('headline', '')}"[:300],
             f"exit: {t.get('exit_why', '')}" if t.get("exit_why") else "",
-            f"stop moved to {t['stop_now']}" if t["stop_now"] != t["stop0"] else "") if x)
+            f"stop moved to {t['stop_now']}" if t["stop_now"] != t["stop0"] else "",
+            ("rule deviations: " + " | ".join(t["deviations"]))[:900] if t.get("deviations") else "") if x)
         if t["date"] == today or t["status"] == "closed":
             rows.append({"key": props["Trade"], "action": "upsert", "properties": _clean(props)})
         sv = st.get("shadow")
@@ -122,7 +125,7 @@ def notion_rows(bot, touched, sims):
 
 
 PROBLEMS = ("error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "kill",
-            "unplanned carry", "partial skipped", "partial recovered")
+            "unplanned carry", "partial skipped", "partial recovered", "closed outside")
 
 
 def day_events(bot):
@@ -154,6 +157,27 @@ def _open_label(t, today):
             "at the next open; check the Actions tab for the missing afternoon job")
 
 
+def summary(bot, touched):
+    """The end-of-day push alert: regime, names, each trade's result, problems."""
+    today = bot.day.isoformat()
+    plan = bot.plan or {}
+    lines = [f"📊 TJL {today}: SPY {plan.get('spy', {}).get('state', '?')}. "
+             f"Names: {', '.join(bot.daily['final']) or 'none'}."]
+    for t in touched:
+        tag = ", outside SPY rule" if t["st"].get("outside_spy_rule") else ""
+        if t.get("pnl") is not None and t.get("risk_actual"):
+            lines.append(f"{t['ticker']} {t['version']} ({t['grade']}{tag}): ${t['pnl']:+,.2f} "
+                         f"({t['pnl'] / t['risk_actual']:+.2f}R), {t.get('exit_reason')}")
+        else:
+            lines.append(f"{t['ticker']} {t['version']} ({t['grade']}{tag}): {t['status'].upper()}")
+    if not touched:
+        lines.append("No trades.")
+    issues = problems(day_events(bot))
+    if issues:
+        lines.append(f"⚠️ {len(issues)} problem(s): see report.md on tjl-state.")
+    return "\n".join(lines)
+
+
 def markdown(bot, touched, sims):
     today = bot.day.isoformat()
     d = bot.daily
@@ -177,12 +201,13 @@ def markdown(bot, touched, sims):
     for t in touched:
         sim = sims.get(t["id"], {})
         r = (t["pnl"] / t["risk_actual"]) if t.get("pnl") is not None and t.get("risk_actual") else None
-        out.append(f"- {t['id']} ({t['grade']}): {t['qty']} @ {t['fill']:.2f}, stop {t['stop0']} -> {t['stop_now']}, "
+        out.append(f"- {t['id']} ({t['grade']}{', outside SPY rule' if t['st'].get('outside_spy_rule') else ''}): {t['qty']} @ {t['fill']:.2f}, stop {t['stop0']} -> {t['stop_now']}, "
                    f"risk ${t.get('risk_actual', 0):.0f}; "
                    + (f"P&L ${t['pnl']:+.2f} ({r:+.2f}R), exit {t.get('exit_reason')} ({t.get('exit_why', '')})"
                       if t.get("pnl") is not None else _open_label(t, today) if t["status"] == "open"
                       else "closed, fills missing")
-                   + "".join(f"; sim {v} {x['r']:+.2f}R" for v, x in sim.items()))
+                   + "".join(f"; sim {v} {x['r']:+.2f}R" for v, x in sim.items())
+                   + (f"; ⚠ {len(t['deviations'])} rule deviation(s): {t['deviations'][0]}" if t.get("deviations") else ""))
     if d["skipped"]:
         out += ["", "**Setups not taken**"] + [f"- {k}: {v['why']}" for k, v in d["skipped"].items()]
     closed = [t for t in bot.book["trades"].values() if t["status"] == "closed" and t.get("pnl") is not None

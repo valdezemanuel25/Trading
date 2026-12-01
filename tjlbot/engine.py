@@ -20,13 +20,17 @@ from tjl import after_close, manage, morning, sessions, shadow, trigger
 from tjl import config as C
 from tjl.webull import ET, minutes_et
 
-from . import catalyst, risk, report
+from . import alerts, catalyst, risk, report
 from . import settings as S
 from .broker import AlpacaError
 from .market import et
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TERMINAL = {"filled", "canceled", "expired", "rejected", "replaced", "done_for_day"}
+# Events that mean a trade's execution went off-plan: its Notion row gets "Rule followed" = NO with the reasons
+# (go/no-go criterion 4), so an execution problem is never mistaken for the strategy's result.
+DEVIATIONS = ("order error", "stop missing", "stop adopted", "stop restored", "entry failed", "unplanned carry",
+              "partial skipped", "partial recovered", "closed outside")
 
 
 def cents(p):
@@ -69,8 +73,9 @@ def split_legs(qty, version, partial_prices):
 
 
 class Bot:
-    def __init__(self, api, market, state_dir, clock=None, sleep=time.sleep, sync=None, log=print):
+    def __init__(self, api, market, state_dir, clock=None, sleep=time.sleep, sync=None, log=print, notify=None):
         self.api, self.mk = api, market
+        self.notify = notify          # push alerts (tjlbot/alerts.py); None = off
         self.state_dir = state_dir
         self.root = os.path.join(state_dir, "runs", "tjl-bot")
         self.clock = clock or (lambda: dt.datetime.now(ET))
@@ -100,6 +105,15 @@ class Bot:
         with open(os.path.join(self.dd, "events.jsonl"), "a") as f:
             f.write(json.dumps(rec, default=str) + "\n")
         self.log(f"[{rec['ts']}] {kind}: " + ", ".join(f"{k}={v}" for k, v in kw.items()))
+        tr = self.book["trades"].get(kw.get("trade")) if kind in DEVIATIONS else None
+        if tr is not None:
+            note = f"{kind} {rec['ts'][5:16]}: {kw.get('error') or kw.get('why') or kw.get('status') or ''}"[:200]
+            tr.setdefault("deviations", []).append(note)
+        if self.notify:
+            try:
+                self.notify(alerts.message(kind, rec))
+            except Exception as e:   # noqa: BLE001  an alert must never stop trading
+                self.log(f"alert failed: {e!r}"[:200])
 
     def _sync(self, force=False):
         if self.sync:
@@ -344,7 +358,8 @@ class Bot:
             self.book["ab_last"] = v     # alternation advances on paired days only (audit I3)
         self.event("entry", trade=tid, grade=st["grade"], qty=filled, fill=round(t["fill"], 2), stop=stop,
                    risk=t["risk_actual"], targets=[(x["n"], x["qty"], x["price"]) for x in t["targets"]],
-                   shadow=st["shadow"], catalyst=t["catalyst"].get("type"))
+                   shadow=st["shadow"], catalyst=t["catalyst"].get("type"),
+                   outside_spy_rule=bool(st.get("outside_spy_rule")))
         if not self.place_stop(t):
             self.close(t, "Manual", "the stop order was rejected, so the position was closed")
         self.save()
@@ -594,13 +609,20 @@ class Bot:
             if t["ticker"] not in pos:
                 t["status"] = "closed"
                 t["closed_at"] = now.isoformat()
+                by = "bot" if t.get("exit_reason") else "broker"   # no exit reason yet: the stop filled at Alpaca
+                stop_st = self.api.order(t["stop_id"]).get("status") if t.get("stop_id") and by == "broker" else None
+                if by == "broker" and stop_st is not None and stop_st != "filled" and stop_st != "replaced":
+                    # the stop didn't fill (still open, or cancelled by someone else): closed outside the bot
+                    by = "outside"
+                    t["exit_reason"], t["exit_why"] = "Manual", f"closed outside the bot (its stop was {stop_st})"
+                    self.event("closed outside", trade=t["id"], why=t["exit_why"])
                 if not t.get("exit_reason"):
                     s, f = t["stop_now"], t["fill"]
                     t["exit_reason"] = "Stop" if s < f - 0.005 else ("Breakeven" if abs(s - f) <= 0.01 else "Trail")
                     if t["date"] != self.day.isoformat():
                         t["exit_reason"] = "Overnight exit"
                 self.cancel_all(t["ticker"])   # no orphan orders left behind
-                self.event("closed", trade=t["id"], reason=t["exit_reason"])
+                self.event("closed", trade=t["id"], reason=t["exit_reason"], by=by)
                 continue
             t["qty_open"] = int(float(pos[t["ticker"]]["qty"]))
             self._sync_partials(t)
@@ -686,6 +708,11 @@ class Bot:
             f.write(report.markdown(self, touched, sims) + "\n")
         self.daily["eod_done"] = True
         self.event("eod", trades=len(touched), rows=len(rows))
+        if self.notify:
+            try:
+                self.notify(report.summary(self, touched))
+            except Exception as e:   # noqa: BLE001
+                self.log(f"alert failed: {e!r}"[:200])
         self.save()
         self._sync(force=True)
 
@@ -734,5 +761,6 @@ def _slim(st):
     """The parts of a trigger state that management, simulation and the Notion rows need."""
     keep = ("kind", "date", "time_et", "ticker", "liquid", "group", "chart", "pmh", "trigger_level", "confirm_5m",
             "rvol_b", "rvol_days", "pm_rvol", "conditions", "blocks", "eligible", "real", "shadow", "grade", "boxes",
-            "risk", "risk_target", "legs", "spy_state", "catalyst", "catalyst_type", "gap", "row", "notion")
+            "risk", "risk_target", "legs", "spy_state", "catalyst", "catalyst_type", "gap", "row", "notion",
+            "outside_spy_rule")
     return {k: st.get(k) for k in keep}

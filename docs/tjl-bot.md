@@ -31,6 +31,10 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
 - **Daily loss -$500, no matter what** (user, 2026-11-26). Day P&L = account equity vs last close (realized + open, carried positions included). Each new trade's risk is cut to what is left: `500 + day P&L - (loss still possible down to every open stop)`. Below $50 left, no trade. If day P&L reaches -$500 anyway (slippage, a gap through a stop), everything is closed and the day stops.
 - Max 2 trades a day (doc), max 2 open positions (carried ones count), one entry per ticker per day, max 40 orders a day.
 - Risk $250 normal / $500 A+, notional cap $25,000 per position (same as the Liquid plan).
+- **SPY is a confidence ruler, not a gate** (user, 2026-12-01): every name that passes the rules can trade. Full risk
+  ($250 normal / $500 A+) only when SPY is above its 200-day and not "Sideways"; otherwise half ($125 / $250), tagged
+  "Outside SPY rule" in the plan, the report, the log, Telegram and the Notion Notes (`tjl.config.risk_for`). Before
+  that a sideways SPY blocked every trade and below the 200-day only A+ traded.
 - Test drawdown -$3,000 from the starting equity -> no new trades (doc's pause rule).
 - Paper only: the client refuses any non-paper URL.
 - Any position in the account that the bot didn't open is closed (the account is the bot's alone).
@@ -152,7 +156,10 @@ Branch `tjl-state` (public, like the repo): `runs/tjl-bot/<date>/` holds `mornin
 manual routine), `events.jsonl` (every decision and order), `report.md`, `notion_rows.json`; `runs/tjl-bot/book.json`
 holds the trades across days. Notion rows use the existing "TJL Trades" schema; the Notes field says
 `Executor: Alpaca paper bot`, the planned risk, `sim_r` (the trade's own simulation, for fair A/B pairs) and the
-catalyst read. "Liquid order IDs" holds the Alpaca order ids.
+catalyst read. "Liquid order IDs" holds the Alpaca order ids. **Rule followed** (go/no-go criterion 4) is set from the
+bot's own log: NO, with the reasons in Notes, when the trade's execution went off-plan (a refused order, a stop missing,
+adopted or restored, a partial skipped or recovered after a restart, an unplanned overnight hold, or a position closed
+outside the bot, e.g. by hand in the Alpaca app). Kills and the daily loss limit are rules, so they don't count.
 
 `report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
 unplanned carries, kills, and a line saying when no 9:15 plan was made (the morning job didn't run or crashed), so a
@@ -160,6 +167,26 @@ broken day doesn't read like a quiet one. The state is pushed to `tjl-state` rig
 (entry, partial, stop move, carry, close) as well as every 10 minutes. If a job still starts on an older state, it
 adopts the stop it finds at Alpaca and counts the partials the position shows as already sold. Before 9:30 the bot
 manages nothing (no exits or partials on premarket prices); only the broker stops act.
+
+## Telegram alerts (push to your phone)
+The bot pushes to Telegram (`tjlbot/alerts.py`): the 9:15 plan (also "no names today"), breakouts it saw but didn't
+take and why, every entry (with "outside SPY rule" when it applies), partial, stop move, overnight carry, close and
+stop-out at Alpaca, every problem (errors, refused orders, stops missing or adopted, unplanned carries, kills), the
+end-of-day summary, the result of `preflight`/`smoke`, and a message when a GitHub run fails (including a failed
+test step, which means no trading that day). The same text is sent at most once per 10 minutes, and a failed send
+never stops trading. Without the two secrets nothing is sent. A job that never starts can't alert: the 8:57 Claude
+check still covers that.
+
+One-time setup (5 minutes, only you can do it):
+1. In Telegram, open **@BotFather**, send `/newbot`, pick a name and a username ending in `bot`. It replies with a
+   **token** like `123456789:AA...`. Treat it like a password (anyone with it can post as your bot; `/revoke` in
+   BotFather replaces it).
+2. Open your new bot's chat and press **Start** (a bot can only message people who wrote to it first).
+3. Find your chat id: open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser (your token in place of
+   `<TOKEN>`) and copy the number after `"chat":{"id":`.
+4. GitHub repo > Settings > Secrets and variables > Actions > **New repository secret**: `TELEGRAM_BOT_TOKEN` (the
+   token) and `TELEGRAM_CHAT_ID` (the number). Don't paste the token into a chat or a file in the repo.
+5. Test: Actions > tjl-bot > Run workflow > mode **preflight**. Your phone gets "✅ tjl-bot preflight: PASS".
 
 ## Check modes (Run workflow > mode)
 Actions tab > tjl-bot > Run workflow, branch `main`, then pick a **mode**. Each writes a report to

@@ -144,10 +144,7 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
     boxes = {int(k): v for k, v in boxes.items()}
     boxes[6] = catalyst
     grade = "A+" if all(boxes.values()) else "Normal"
-    if grade != "A+" and not ms["spy"]["above200"]:
-        blocks.append("SPY below 200d and the grade isn't A+")
-        eligible = []
-    risk = C.RISK_APLUS if grade == "A+" else C.RISK_NORMAL
+    risk, outside_spy_rule = C.risk_for(grade, ms["spy"])   # SPY is a confidence ruler: it sizes, never blocks
     risk_target = risk
     if risk_cap is not None and risk_cap < risk:
         risk = max(0.0, float(risk_cap))
@@ -171,6 +168,7 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
           "rvol_b": rvol_b, "rvol_days": rvol_days, "pm_rvol": r["pm_rvol"], "conditions": conds,
           "blocks": blocks, "eligible": eligible, "real": real, "shadow": shadow_v, "grade": grade,
           "boxes": boxes, "risk": risk, "risk_target": risk_target, "legs": legs, "spy_state": ms["spy"]["state"],
+          "outside_spy_rule": outside_spy_rule,
           "catalyst": catalyst_text, "catalyst_type": catalyst_type, "gap": r["gap"],
           "row": {k: r.get(k) for k in ("adr20", "ext20", "pos52", "prior_close", "pdh", "pm_vol")}}
     st["orders"] = orders(st) if real else []
@@ -203,6 +201,10 @@ def _r1(x, d=2):
     return None if x is None else round(x, d)
 
 
+def outside_note(st):
+    return ("Outside SPY rule (SPY below its 200-day or sideways: half risk); " if st.get("outside_spy_rule") else "")
+
+
 def notion_rows(st):
     rows = []
     for v, status in ((st["real"], "Planned"), (st["shadow"], "Shadow")):
@@ -228,7 +230,7 @@ def notion_rows(st):
             "Margin $": leg["margin"], "Trail method": TRAIL[v],
             "Partial 1 price": leg["partials"][0]["price"],
             "Partial 2 price": leg["partials"][1]["price"] if len(leg["partials"]) > 1 else None,
-            "Notes": (f"Webull entry ref {st['chart']['last']:.2f}, Webull stop {leg['webull_stop']:.2f}; "
+            "Notes": (outside_note(st) + f"Webull entry ref {st['chart']['last']:.2f}, Webull stop {leg['webull_stop']:.2f}; "
                       f"RVOL B {st['rvol_b'] and round(st['rvol_b'], 2)}; "
                       + ("shadow: result simulated from Webull 5m bars after the close" if status == "Shadow"
                          else "entry price = Liquid mark at trigger; replace with the fill")),

@@ -42,7 +42,8 @@ def build(after_close, morning=None, rsi2=None):
                "no_trade_days": "" if st["next_session"] == st["next_full_day"] else
                f"{st['next_session']} ({st['next_session_status'].split(' (')[0]})", "spy_state": s["state"], "spy_dist20_pct": s["dist20_pct"],
                "spy_above200": "yes" if s["above200"] else "no", "longs_allowed": (
-                   "None (sideways)" if s["state"] == "Sideways" else ("A+ only" if not s["above200"] else "All grades")),
+                   "All grades at full risk" if s["above200"] and s["state"] != "Sideways"
+                   else "All grades at half risk (outside SPY rule)"),
                "hot_groups": ", ".join(st["hot_groups"]), "step1_pass": len(st["step1_pass"]),
                "rsi2_sp": rsi2.get("sp"), "rsi2_sp_action": rsi2.get("sp_action"),
                "rsi2_nq": rsi2.get("nq"), "rsi2_nq_action": rsi2.get("nq_action")}]

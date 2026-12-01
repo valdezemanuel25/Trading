@@ -48,7 +48,6 @@ def evaluate(m, pm, spy, half_day):
         "gap >= 3%": gap >= C.GAP_MIN,
         "above prior-day high": pm["pm_last"] > lv["pdh"],
         "premarket vol >= 20k": pm["pm_vol"] >= C.PM_VOL_MIN,
-        "SPY not sideways": spy["state"] != "Sideways",
         "full session": not half_day,
     }
     core = all(checks.values())
@@ -57,14 +56,14 @@ def evaluate(m, pm, spy, half_day):
     others = [boxes[k] for k in (2, 3, 4, 5, 7, 8, 9)]
     aplus_if_catalyst = core and all(others)
     blocked = None
-    if not spy["above200"] and not aplus_if_catalyst:
-        blocked = "SPY below 200d: A+ only"
+    _risk, outside_spy_rule = C.risk_for("A+" if aplus_if_catalyst else "Normal", spy)   # SPY sizes, never blocks
     rvol = pm["pm_rvol"]
     return {"ticker": m["ticker"], "liquid": m["liquid"], "group": m["group"], "prior_close": prior,
             "pdh": lv["pdh"], "gap": gap, **pm, "checks": checks, "core": core,
             "a_rvol_ok": rvol is not None and rvol > C.RVOL_A,
             "boxes": boxes, "box_count": sum(1 for v in boxes.values() if v),
-            "aplus_if_catalyst": aplus_if_catalyst, "blocked": blocked, "near_resistance": near_res,
+            "aplus_if_catalyst": aplus_if_catalyst, "blocked": blocked, "outside_spy_rule": outside_spy_rule,
+            "near_resistance": near_res,
             "adr20": m["adr20"], "ext20": m["ext20"], "pos52": m["pos52"], "mcap": m["mcap"],
             "earnings": m.get("earnings")}
 
@@ -74,6 +73,8 @@ def plan(r):
     trig = r["pmh"]
     lod = r["pml"]
     risk = C.RISK_APLUS if r["aplus_if_catalyst"] else C.RISK_NORMAL
+    if r.get("outside_spy_rule"):
+        risk *= C.SPY_LOW_CONFIDENCE_FACTOR
     out = {"trigger": trig, "risk_planned": risk}
     for v, stop in (("A", min(r["pmh"] * 0.99, lod)), ("B", lod * 0.99)):
         try:
@@ -143,6 +144,8 @@ def report(st):
         note = []
         if r["blocked"]:
             note.append(r["blocked"])
+        if r.get("outside_spy_rule"):
+            note.append("outside SPY rule: half risk")
         if r["near_resistance"]:
             note.append(f"resistance {r['near_resistance']:.2f} within 1 ADR")
         failed = [k for k, v in r["checks"].items() if not v]
@@ -160,7 +163,8 @@ def report(st):
     for t in st["final"]:
         r = st["final_rows"][t]
         p = r["plan"]
-        grade = "A+ if the catalyst holds up" if r["aplus_if_catalyst"] else "Normal"
+        grade = ("A+ if the catalyst holds up" if r["aplus_if_catalyst"]
+                 else "Normal, outside SPY rule" if r.get("outside_spy_rule") else "Normal")
         rv = "-" if r["pm_rvol"] is None else f"{r['pm_rvol']:.1f}"
         out += ["", f"### {t} ({r['liquid']}): trigger **{p['trigger']:.2f}**, {grade}, risk ${p['risk_planned']}",
                 f"Gap {_p(r['gap'])}, PM high {r['pmh']:.2f}, PM low {r['pml']:.2f}, PM RVOL {rv}"

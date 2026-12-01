@@ -8,11 +8,25 @@ Change a rule there first, then here.
 SIZING_BASE = 25_000
 RISK_APLUS = 500          # A+ (all 9 boxes)
 RISK_NORMAL = 250         # everything else that passes the core rules
+SPY_LOW_CONFIDENCE_FACTOR = 0.5   # SPY is a confidence ruler (user 2026-12-01): see risk_for()
 MARGIN_CAP = 2_500        # per position
 LEV_MIN, LEV_MAX = 2, 10
 MAX_TRADES_PER_DAY = 2
 DAILY_LOSS_LIMIT = -500   # realized + open, Trend Join trades only
 FEE_ROUND_TRIP_EST = 0.0015   # 0.15% of notional, estimate until the first paper fills confirm it
+
+
+
+def risk_for(grade, spy):
+    """$ risk for a trade that passes the rules. SPY is a confidence ruler, not a gate (user 2026-12-01): full risk
+    only when SPY is above its 200-day and not sideways; otherwise half (A+ $250, normal $125), tagged
+    "Outside SPY rule". Before 2026-12-01 a sideways SPY blocked every trade and below the 200-day only A+ traded.
+    Returns (risk $, outside_spy_rule)."""
+    base = RISK_APLUS if grade == "A+" else RISK_NORMAL
+    if spy.get("above200") and spy.get("state") != "Sideways":
+        return base, False
+    return base * SPY_LOW_CONFIDENCE_FACTOR, True
+
 
 # --- Rule thresholds ---
 MIN_PRICE = 5.0

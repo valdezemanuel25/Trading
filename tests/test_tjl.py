@@ -118,7 +118,7 @@ def test_morning_evaluate():
     r = morning.evaluate(_m(), pm, spy, True)                   # half day
     assert not r["core"]
     r = morning.evaluate(_m(), pm, {"state": "Sideways", "above200": True}, False)
-    assert not r["core"]
+    assert r["core"] and r["outside_spy_rule"]                  # SPY sizes the trade, it doesn't block it
 
 
 def test_pre_stats_rvol():
@@ -345,3 +345,47 @@ def test_risk_cap_and_cent_rounding():
     leg = st["legs"][st["real"]]
     assert st["risk"] == 120 and st["risk_target"] == 500 and leg["risk"] <= 120 and leg["quantity"] == int(leg["quantity"])
     assert leg["liquid_stop"] == round(leg["liquid_stop"], 2)
+
+
+# ---------- SPY is a confidence ruler (user 2026-12-01) ----------
+# Full risk only when SPY is above its 200-day and not sideways; otherwise half risk, tagged "Outside SPY rule".
+# SPY never blocks a trade that passes the rules.
+FULL = {"state": "Trend up", "above200": True}
+BELOW = {"state": "Trend down", "above200": False}
+SIDEWAYS = {"state": "Sideways", "above200": True}
+
+
+def test_risk_for_follows_the_spy_confidence_ruler():
+    from tjl import config as C
+    assert C.risk_for("A+", FULL) == (500, False) and C.risk_for("Normal", FULL) == (250, False)
+    assert C.risk_for("A+", BELOW) == (250, True) and C.risk_for("Normal", BELOW) == (125, True)
+    assert C.risk_for("Normal", SIDEWAYS) == (125, True)
+    assert C.risk_for("Normal", {"state": "Sideways", "above200": False}) == (125, True)
+
+
+def test_morning_low_spy_confidence_trades_at_half_risk():
+    pm = {"pmh": 104, "pml": 102, "pm_last": 103.5, "pm_vol": 50_000, "pm_rvol": 2.0}
+    m = _m()
+    m["boxes"]["3"] = False                                       # not an A+ candidate
+    for spy in (BELOW, SIDEWAYS):
+        r = morning.evaluate(m, pm, spy, False)
+        assert r["core"] and not r["blocked"] and r["outside_spy_rule"] and morning.plan(r)["risk_planned"] == 125
+    r = morning.evaluate(_m(), pm, BELOW, False)                  # A+ candidate below the 200-day: half of $500
+    assert r["outside_spy_rule"] and morning.plan(r)["risk_planned"] == 250
+    r = morning.evaluate(m, pm, FULL, False)                      # full confidence: normal size, no tag
+    assert not r["outside_spy_rule"] and morning.plan(r)["risk_planned"] == 250
+
+
+def test_trigger_low_spy_confidence_trades_at_half_risk():
+    for spy in (BELOW, SIDEWAYS):
+        ms = _ms()
+        ms["spy"] = spy
+        st = trigger.run("MU", ms, _today(), _hist(), 105.0, now="10:33", catalyst=False)   # no catalyst: Normal
+        assert st["real"] and st["grade"] == "Normal" and st["outside_spy_rule"] and st["risk"] == 125
+        assert st["notion"][0]["Notes"].startswith("Outside SPY rule")
+    ms = _ms()
+    ms["spy"] = BELOW
+    st = trigger.run("MU", ms, _today(), _hist(), 105.0, now="10:33", catalyst=True)        # A+ below the 200-day
+    assert st["grade"] == "A+" and st["outside_spy_rule"] and st["risk"] == 250
+    st = trigger.run("MU", _ms(), _today(), _hist(), 105.0, now="10:33", catalyst=True)     # full confidence
+    assert st["grade"] == "A+" and not st["outside_spy_rule"] and st["risk"] == 500
