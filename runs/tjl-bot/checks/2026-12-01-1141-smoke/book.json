@@ -1,0 +1,101 @@
+{
+ "trades": {
+  "2026-12-01-smoke1141-SPY-A": {
+   "id": "2026-12-01-smoke1141-SPY-A",
+   "date": "2026-12-01-smoke1141",
+   "ticker": "SPY",
+   "version": "A",
+   "shadow": null,
+   "grade": "smoke",
+   "status": "open",
+   "entry_time": "2026-12-01T11:41:41.885026-05:00",
+   "st": {
+    "kind": "smoke",
+    "date": "2026-12-01-smoke1141",
+    "time_et": "11:41",
+    "ticker": "SPY",
+    "liquid": null,
+    "group": null,
+    "chart": null,
+    "pmh": null,
+    "trigger_level": null,
+    "confirm_5m": null,
+    "rvol_b": null,
+    "rvol_days": null,
+    "pm_rvol": null,
+    "conditions": null,
+    "blocks": null,
+    "eligible": null,
+    "real": "A",
+    "shadow": null,
+    "grade": "smoke",
+    "boxes": null,
+    "risk": null,
+    "risk_target": null,
+    "legs": {
+     "A": {
+      "quantity": 3,
+      "liquid_stop": 723.23,
+      "risk": 44.26,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 737.25
+       },
+       {
+        "r": 2.0,
+        "price": 737.25
+       }
+      ]
+     }
+    },
+    "spy_state": null,
+    "catalyst": null,
+    "catalyst_type": null,
+    "gap": null,
+    "row": null,
+    "notion": null
+   },
+   "risk_planned": 44.26,
+   "stop0": 723.23,
+   "stop_now": 726.92,
+   "partials_filled": 2,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 1,
+     "price": 737.25,
+     "done": true,
+     "fill": "737.89"
+    },
+    {
+     "n": 2,
+     "qty": 1,
+     "price": 737.25,
+     "done": true,
+     "fill": "737.87"
+    }
+   ],
+   "entry_id": "e3cbc221-f4cf-41c2-aa55-f8c34be7c526",
+   "stop_id": "fe66e835-8422-4f9b-84bd-56081997a042",
+   "order_ids": [
+    "e3cbc221-f4cf-41c2-aa55-f8c34be7c526",
+    "74c6573a-7400-4283-b458-847e0740d38f",
+    "8ae84d28-ef87-4f91-9e47-1208b1f5afdd",
+    "673c98ea-a226-4c5c-896a-f9c138211688",
+    "b9c44374-8141-439c-9b0d-fdcd97195bba"
+   ],
+   "n": 5,
+   "catalyst": {},
+   "fill": 737.91,
+   "qty": 3,
+   "qty_open": 1,
+   "risk_actual": 44.04,
+   "hi_seen": 737.985,
+   "exit_reason": "Manual",
+   "exit_why": "smoke test: close the last share"
+  }
+ },
+ "ab_last": null,
+ "start_equity": null
+}

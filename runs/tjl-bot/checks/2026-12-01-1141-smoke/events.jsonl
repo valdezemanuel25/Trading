@@ -1,0 +1,6 @@
+{"ts": "2026-12-01T11:41:43-05:00", "kind": "entry", "trade": "2026-12-01-smoke1141-SPY-A", "grade": "smoke", "qty": 3, "fill": 737.91, "stop": 723.23, "risk": 44.04, "targets": [[1, 1, 737.25], [2, 1, 737.25]], "shadow": null, "catalyst": null}
+{"ts": "2026-12-01T11:41:45-05:00", "kind": "partial", "trade": "2026-12-01-smoke1141-SPY-A", "target": 1, "qty": 1, "at": 737.25, "fill": "737.89"}
+{"ts": "2026-12-01T11:41:46-05:00", "kind": "partial", "trade": "2026-12-01-smoke1141-SPY-A", "target": 2, "qty": 1, "at": 737.25, "fill": "737.87"}
+{"ts": "2026-12-01T11:41:46-05:00", "kind": "move stop", "trade": "2026-12-01-smoke1141-SPY-A", "frm": 723.23, "to": 726.92, "why": "smoke: raise the stop"}
+{"ts": "2026-12-01T11:41:47-05:00", "kind": "close", "trade": "2026-12-01-smoke1141-SPY-A", "reason": "Manual", "why": "smoke test: close the last share", "qty": 1}
+{"ts": "2026-12-01T11:41:47-05:00", "kind": "closed", "trade": "2026-12-01-smoke1141-SPY-A", "reason": "Manual"}
