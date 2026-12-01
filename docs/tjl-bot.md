@@ -36,7 +36,7 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
 - Any position in the account that the bot didn't open is closed (the account is the bot's alone).
 
 ## Kill switches
-- **Stop new trades:** create a file named `HALT` at the top of the `tjl-state` branch (GitHub web: Add file). Remove it to resume. Or tell Claude "halt the bot".
+- **Stop new trades:** press **Pause new trades** in the live console, or create a file named `HALT` at the top of the `tjl-state` branch (GitHub web: Add file). Remove it (or press Resume) to resume. A running job sees the change within about a minute.
 - **Close everything now:** a file named `FLATTEN`, same place. It stays in force until removed.
 - **Turn the bot off:** set the repository variable `TJL_BOT_ENABLED` to anything but `true` (Settings > Secrets and variables > Actions > Variables), or disable the workflow in the Actions tab.
 - In the Alpaca app you can always close positions by hand; the bot then sees the position gone and records the exit.
@@ -59,7 +59,7 @@ New York clock, and the workflow's concurrency group runs one job at a time. Whi
 start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it and the replaced run shows as
 "cancelled" in the Actions tab. That is expected.
 
-- **Code:** `tjl-starter/` (`src/index.js`, `wrangler.toml`, tests: `node --test tjl-starter/test/index.test.mjs`).
+- **Code:** `tjl-starter/` (`src/index.js`, `wrangler.toml`, tests: `node --test tjl-starter/test/*.test.mjs`).
 - **Start times (ET, weekdays):** 8:38 main start, 10:25 backup, 14:15 afternoon hand-over. Cloudflare crons are UTC
   only, so each slot has two lines (`38 12,13`, `25 14,15`, `15 18,19`, days `1-5`); the Worker starts the workflow
   only from the line that matches the New York clock (EST in winter, EDT in summer). The dashboard shows these in UTC:
@@ -73,8 +73,8 @@ start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it a
   (Metadata: Read-only is added by GitHub). Secrets survive redeploys. It is not used by the Game Day Hub Worker.
 - **Check the token:** https://tjl-starter.valdezemanuel25-534.workers.dev/check asks GitHub to start the workflow on a
   branch that doesn't exist, so it never starts a run. "OK: token is valid..." means it works; "HTTP 401" means a bad
-  or expired token; "HTTP 403/404" means the token lacks this repo or Actions: Read and write. The page without
-  `/check` shows the New York time and the slot it is in, and never starts anything.
+  or expired token; "HTTP 403/404" means the token lacks this repo or Actions: Read and write. `/slot` shows the New
+  York time and the slot it is in, and never starts anything. The Worker's main page is the live console (next section).
 - **When the token expires:** starts fail and the 8:57 check reports "did not start". Make a new token with the same
   settings in GitHub (Settings > Developer settings > Fine-grained tokens), replace `GITHUB_TOKEN` on the Worker,
   open `/check`, then delete the old token in GitHub.
@@ -83,6 +83,39 @@ start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it a
 - **To pause the starts:** set `TJL_BOT_ENABLED` to anything but `true` (the job then skips, see Kill switches).
   Deleting the Worker's cron triggers in the dashboard also works, but the next deploy from `main` puts them back
   from `wrangler.toml`.
+
+## Live console (tjl-starter Worker, built 2026-12-01)
+https://tjl-starter.valdezemanuel25-534.workers.dev/ is a status page for the bot, served by the same Worker that starts
+the runs (`tjl-starter/src/console.js` for the data and actions, `tjl-starter/src/page.js` for the page). It refreshes
+every minute.
+
+- **Shows:** a one-line status (flat, watching, in a trade, paused, stopped), P&L today, open positions with their
+  stops, trades and daily loss used against the limits, the day's steps, the SPY regime, the 9:15 scan with each
+  name's A+ checks, the run history, the risk limits and the day's event log.
+- **Reads:** `tjl-state` (day.json, events.jsonl, morning.json, book.json, HALT / FLATTEN) and the run history from
+  GitHub; equity, P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
+  an order). The account balance is never written to `tjl-state`, which is public.
+- **Buttons** (each asks to confirm): **Pause new trades** writes `HALT` on `tjl-state`, **Resume** deletes it, **Start
+  a run** starts the workflow like the scheduler does. A running bot sees `HALT` within about a minute: between its
+  10-minute state pushes it fetches the branch every `FLAG_CHECK_SECONDS` (60) and copies only `HALT` / `FLATTEN`
+  (`tjlbot/sync.py`). Commit messages say "console: pause new trades" / "console: resume new trades", never who.
+- **Close all positions:** not in the console yet (decision pending). Use the Alpaca app, or a `FLATTEN` file.
+- **Locked by default:** every console route needs Cloudflare Access. Without the Access settings below the page
+  answers "Console locked"; a missing or invalid Access token gets 401. Buttons also need the page's own request header
+  and same-site origin. `/check` and `/slot` stay open and never start anything.
+
+### One-time setup (only you can do these)
+1. **GitHub token:** edit the fine-grained token `tjl-starter` (GitHub Settings > Developer settings > Fine-grained
+   tokens) and add **Contents: Read and write** next to Actions: Read and write. Same repository only.
+2. **Alpaca keys on the Worker:** Cloudflare > Workers & Pages > `tjl-starter` > Settings > Variables and Secrets: add
+   secrets `ALPACA_KEY_ID` and `ALPACA_SECRET_KEY` (the same **paper** keys as the GitHub secrets).
+3. **Cloudflare Access:** Zero Trust > Access > Applications > Add an application > Self-hosted, domain
+   `tjl-starter.valdezemanuel25-534.workers.dev`, policy "Allow" with your email only. Copy the application's
+   **Audience (AUD) tag**. On the Worker add variables (type Text): `ACCESS_TEAM_DOMAIN` = `<your team>.cloudflareaccess.com`,
+   `ACCESS_AUD` = the AUD tag. Optional: `ALLOWED_EMAILS` = your email (a second check inside the Worker).
+   `keep_vars = true` in `wrangler.toml` keeps these across deploys.
+4. **Deploy:** merging to `main` redeploys the Worker (Workers Builds). Then open the page, sign in, and press
+   "Start a run" once after the close to see a run appear under Runs.
 
 ## Data: free plan vs paid
 Free (default, `TJL_FEED=iex`): prices in real time from IEX; consolidated volume (all exchanges) only 15+ minutes late.

@@ -2,6 +2,9 @@ name = "tjl-starter"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+# Keep the variables set in the dashboard (ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_EMAILS) across deploys from main.
+# Secrets (GITHUB_TOKEN, ALPACA_KEY_ID, ALPACA_SECRET_KEY) are kept anyway.
+keep_vars = true
 
 # UTC. Each ET slot appears twice (EDT and EST); the Worker starts the workflow only from the line that matches
 # the New York clock. Slots: 8:38 ET main start, 10:25 ET backup, 14:15 ET afternoon hand-over. Weekdays only.

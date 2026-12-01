@@ -5,7 +5,13 @@
 // A start at the wrong time is harmless anyway: the bot decides by the ET clock, and the workflow's
 // concurrency group runs one job at a time.
 //
-// Secret: GITHUB_TOKEN = fine-grained token, repository valdezemanuel25/Trading only, permission "Actions: write".
+// Secret: GITHUB_TOKEN = fine-grained token, repository valdezemanuel25/Trading only, permissions "Actions: Read and write"
+// (starts) and "Contents: Read and write" (the console's pause / resume file on tjl-state).
+// The console (src/console.js, src/page.js) also needs ALPACA_KEY_ID / ALPACA_SECRET_KEY (paper, read only use)
+// and the Cloudflare Access settings ACCESS_TEAM_DOMAIN / ACCESS_AUD (docs/tjl-bot.md, "Live console").
+
+import { verifyAccess, buildStatus, act } from "./console.js";
+import { PAGE } from "./page.js";
 
 export const REPO = "valdezemanuel25/Trading";
 export const WORKFLOW = "tjl-bot.yml";
@@ -96,23 +102,60 @@ export async function checkToken(token, fetchImpl = fetch) {
   return { ok: false, text: `UNKNOWN: HTTP ${res.status} ${body}` };
 }
 
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const text = (body, status = 200) => new Response(body + "\n", { status, headers: { "content-type": "text/plain", "cache-control": "no-store" } });
+
+let statusCache = { at: 0, data: null };
+const STATUS_TTL_MS = 30000; // the page polls every minute; GitHub and Alpaca see at most two reads a minute
+
+async function cachedStatus(env, fetchImpl) {
+  const now = Date.now();
+  if (!statusCache.data || now - statusCache.at > STATUS_TTL_MS) statusCache = { at: now, data: await buildStatus(env, new Date(), fetchImpl) };
+  return statusCache.data;
+}
+
+// Routes. /check and /slot are open and never start anything. Everything else (the console page, its data and its
+// buttons) needs Cloudflare Access; POSTs also need the page's own header, so another site can't press a button.
+export async function handle(request, env, fetchImpl = fetch) {
+  const url = new URL(request.url);
+  if (url.pathname === "/check") {
+    const r = await checkToken(env.GITHUB_TOKEN, fetchImpl);
+    return text(r.text, r.ok ? 200 : 500);
+  }
+  if (url.pathname === "/slot") {
+    const now = new Date();
+    const slot = slotFor(now);
+    return text(`tjl-starter: ${nyClock(now).text}; slot now: ${slot ? slot.name : "none"}; ` +
+      `slots ET: ${SLOTS.map((s) => `${s.name} ${Math.floor(s.et / 60)}:${String(s.et % 60).padStart(2, "0")}`).join(", ")}`);
+  }
+  const auth = await verifyAccess(request, env, fetchImpl);
+  if (!auth.ok) return text(auth.why, auth.status);
+  if (request.method === "GET" && url.pathname === "/") {
+    return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  }
+  if (request.method === "GET" && url.pathname === "/api/status") return json(await cachedStatus(env, fetchImpl));
+  const m = url.pathname.match(/^\/api\/(pause|resume|run)$/);
+  if (m && request.method === "POST") {
+    const origin = request.headers.get("Origin");
+    if (request.headers.get("X-Console") !== "1" || (origin && origin !== url.origin)) return json({ ok: false, message: "Refused: request did not come from the console page." }, 403);
+    try {
+      const message = await act(m[1], env, new Date(), fetchImpl);
+      statusCache = { at: 0, data: null };
+      console.log(`console ${m[1]} by ${auth.email}: ${message}`);
+      return json({ ok: true, message });
+    } catch (e) {
+      console.log(`console ${m[1]} by ${auth.email} failed: ${e.message}`);
+      return json({ ok: false, message: e.message }, 502);
+    }
+  }
+  return text("Not found", 404);
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(run(new Date(event.scheduledTime), env));
   },
-  // Status page: says which slot "now" is. /check tests the token without starting a run. Neither starts anything.
-  async fetch(request, env) {
-    if (new URL(request.url).pathname === "/check") {
-      const r = await checkToken(env.GITHUB_TOKEN);
-      return new Response(r.text + "\n", { status: r.ok ? 200 : 500, headers: { "content-type": "text/plain" } });
-    }
-    const now = new Date();
-    const slot = slotFor(now);
-    return new Response(
-      `tjl-starter: ${nyClock(now).text}; slot now: ${slot ? slot.name : "none"}; ` +
-        `slots ET: ${SLOTS.map((s) => `${s.name} ${Math.floor(s.et / 60)}:${String(s.et % 60).padStart(2, "0")}`).join(", ")}\n`,
-      { headers: { "content-type": "text/plain" } },
-    );
-  },
+  fetch: (request, env) => handle(request, env),
   _run: run,
 };

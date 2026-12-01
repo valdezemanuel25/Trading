@@ -1,4 +1,4 @@
-// node --test tjl-starter/test
+// node --test tjl-starter/test/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { slotFor, nyClock, checkToken, CHECK_REF } from "../src/index.js";
@@ -14,14 +14,14 @@ test("token check dispatches only on a branch that doesn't exist and reads the a
   assert.match((await checkToken("", reply(422))).text, /not set/);
 });
 
-test("fetch: /check runs the check, other paths only show status", async () => {
+test("fetch: /check runs the check, /slot only shows the clock", async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("", { status: 422 });
   try {
     const r = await worker.fetch(new Request("https://x.workers.dev/check"), { GITHUB_TOKEN: "t" });
     assert.equal(r.status, 200);
     assert.match(await r.text(), /^OK/);
-    const s = await worker.fetch(new Request("https://x.workers.dev/"), {});
+    const s = await worker.fetch(new Request("https://x.workers.dev/slot"), {});
     assert.match(await s.text(), /^tjl-starter:/);
   } finally {
     globalThis.fetch = realFetch;
