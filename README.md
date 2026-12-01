@@ -1,5 +1,10 @@
 # Trading
 
+**Active project: the Trend Join Long paper bot.** It scans large-cap stocks each morning, flags breakouts by fixed
+rules and trades them on an Alpaca paper account, unattended. Start with `CLAUDE.md`, then `docs/tjl-bot.md` (how it
+runs) and `docs/audit-2026-11-30.md` (status and open items). Everything below is earlier research on ES futures
+indicators.
+
 ## Journal Triggers (TradingView indicator)
 
 `pine/journal_triggers.pine` flags the setups behind the winning trades in the Notion trading journal. `docs/journal-setups.md` explains where each rule came from.

@@ -47,6 +47,7 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
 
 ## One-time setup (only you can do these)
 1. Create a free account at alpaca.markets. In the **Paper** dashboard: reset the paper account with a **$25,000** balance, then generate API keys (paper).
+   (As of 2026-12-01 the account actually holds about $100,000. Sizing uses fixed $ risk, so either works.)
 2. In GitHub, repo Settings > Secrets and variables > Actions:
    - Secrets: `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY`.
    - Variables: `TJL_BOT_ENABLED` = `true`. Optional: `TJL_FEED` = `sip` if you buy Alpaca's real-time data plan.
@@ -187,6 +188,9 @@ One-time setup (5 minutes, only you can do it):
 4. GitHub repo > Settings > Secrets and variables > Actions > **New repository secret**: `TELEGRAM_BOT_TOKEN` (the
    token) and `TELEGRAM_CHAT_ID` (the number). Don't paste the token into a chat or a file in the repo.
 5. Test: Actions > tjl-bot > Run workflow > mode **preflight**. Your phone gets "✅ tjl-bot preflight: PASS".
+Set up 2026-12-01. If no message arrives, open the run's log: the "Run the bot" step must show both
+`TELEGRAM_BOT_TOKEN: ***` and `TELEGRAM_CHAT_ID: ***`. An empty value there means that secret is missing or misnamed
+(for example, saved as a variable). The bot then sends nothing, and `preflight` doesn't warn about it yet.
 
 ## Check modes (Run workflow > mode)
 Actions tab > tjl-bot > Run workflow, branch `main`, then pick a **mode**. Each writes a report to

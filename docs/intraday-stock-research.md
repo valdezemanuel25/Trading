@@ -1,6 +1,6 @@
 # Intraday stock strategy: research notes (started 2026-11-26)
 
-Status: **built 2026-11-26, paper test ready to start** (routines in `docs/tjl-routines.md`, code in `tjl/`). Goal: add an intraday stock strategy next to the after-market (after-close) analysis.
+Status (2026-12-01): **running as an unattended paper bot on Alpaca** (`docs/tjl-bot.md`, code `tjlbot/` + rules in `tjl/`); latest audit `docs/audit-2026-11-30.md`. No real trade yet. The rules have never been backtested on stock data. Goal: add an intraday stock strategy next to the after-market (after-close) analysis.
 Read this first in a new session that continues this work.
 
 ## Decisions so far (from the user)
