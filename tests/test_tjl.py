@@ -345,3 +345,28 @@ def test_risk_cap_and_cent_rounding():
     leg = st["legs"][st["real"]]
     assert st["risk"] == 120 and st["risk_target"] == 500 and leg["risk"] <= 120 and leg["quantity"] == int(leg["quantity"])
     assert leg["liquid_stop"] == round(leg["liquid_stop"], 2)
+
+
+# ---------- SPY below its 200-day (user 2026-12-01) ----------
+def test_morning_below_200d_normal_grade_is_traded_outside_the_spy_rule():
+    """Below the 200-day, normal-grade setups are no longer blocked: they trade at reduced risk, tagged."""
+    from tjl import config as C
+    spy = {"state": "Trend down", "above200": False}
+    pm = {"pmh": 104, "pml": 102, "pm_last": 103.5, "pm_vol": 50_000, "pm_rvol": 2.0}
+    m = _m()
+    m["boxes"]["3"] = False                                       # not an A+ candidate
+    r = morning.evaluate(m, pm, spy, False)
+    assert r["core"] and not r["blocked"] and r["outside_spy_rule"]
+    assert morning.plan(r)["risk_planned"] == C.RISK_OUTSIDE_SPY == 125
+    r = morning.evaluate(_m(), pm, spy, False)                    # an A+ candidate is inside the rule
+    assert not r["outside_spy_rule"] and morning.plan(r)["risk_planned"] == C.RISK_APLUS
+
+
+def test_trigger_below_200d_normal_grade_trades_at_reduced_risk():
+    ms = _ms()
+    ms["spy"] = {"state": "Trend down", "above200": False}
+    st = trigger.run("MU", ms, _today(), _hist(), 105.0, now="10:33", catalyst=False)    # no catalyst: Normal
+    assert st["real"] and st["grade"] == "Normal" and st["outside_spy_rule"] and st["risk"] == 125
+    assert st["notion"][0]["Notes"].startswith("Outside SPY rule")
+    st = trigger.run("MU", ms, _today(), _hist(), 105.0, now="10:33", catalyst=True)     # A+: inside the rule
+    assert st["grade"] == "A+" and not st["outside_spy_rule"] and st["risk"] == 500

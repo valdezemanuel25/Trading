@@ -344,7 +344,8 @@ class Bot:
             self.book["ab_last"] = v     # alternation advances on paired days only (audit I3)
         self.event("entry", trade=tid, grade=st["grade"], qty=filled, fill=round(t["fill"], 2), stop=stop,
                    risk=t["risk_actual"], targets=[(x["n"], x["qty"], x["price"]) for x in t["targets"]],
-                   shadow=st["shadow"], catalyst=t["catalyst"].get("type"))
+                   shadow=st["shadow"], catalyst=t["catalyst"].get("type"),
+                   outside_spy_rule=bool(st.get("outside_spy_rule")))
         if not self.place_stop(t):
             self.close(t, "Manual", "the stop order was rejected, so the position was closed")
         self.save()
@@ -734,5 +735,6 @@ def _slim(st):
     """The parts of a trigger state that management, simulation and the Notion rows need."""
     keep = ("kind", "date", "time_et", "ticker", "liquid", "group", "chart", "pmh", "trigger_level", "confirm_5m",
             "rvol_b", "rvol_days", "pm_rvol", "conditions", "blocks", "eligible", "real", "shadow", "grade", "boxes",
-            "risk", "risk_target", "legs", "spy_state", "catalyst", "catalyst_type", "gap", "row", "notion")
+            "risk", "risk_target", "legs", "spy_state", "catalyst", "catalyst_type", "gap", "row", "notion",
+            "outside_spy_rule")
     return {k: st.get(k) for k in keep}

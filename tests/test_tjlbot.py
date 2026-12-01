@@ -529,3 +529,17 @@ def test_report_tells_an_unplanned_overnight_hold_from_a_carry(tmp_path):
     bot.eod()
     md = open(os.path.join(bot.dd, "report.md")).read()
     assert "NOT a planned carry" in md and "OPEN (carried)" not in md and "no 9:15 plan" in md.lower()
+
+
+def test_outside_spy_rule_trade_is_sized_down_and_tagged(tmp_path):
+    bot, api, mk, clk = make(tmp_path, catalyst_ok=False)
+    bot.plan["spy"] = {"state": "Trend down", "above200": False}
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    assert t["grade"] == "Normal" and t["risk_actual"] <= 125 * 1.01
+    at(clk, "16:12")
+    bot.eod()
+    rows = json.load(open(os.path.join(bot.dd, "notion_rows.json")))
+    real = [r["properties"] for r in rows if r["properties"]["Status"] in ("Open", "Closed")][0]
+    assert real["Notes"].startswith("Outside SPY rule")
+    assert "outside SPY rule" in open(os.path.join(bot.dd, "report.md")).read()

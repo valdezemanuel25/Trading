@@ -57,14 +57,14 @@ def evaluate(m, pm, spy, half_day):
     others = [boxes[k] for k in (2, 3, 4, 5, 7, 8, 9)]
     aplus_if_catalyst = core and all(others)
     blocked = None
-    if not spy["above200"] and not aplus_if_catalyst:
-        blocked = "SPY below 200d: A+ only"
+    outside_spy_rule = not spy["above200"] and not aplus_if_catalyst   # traded at reduced risk, tagged (2026-12-01)
     rvol = pm["pm_rvol"]
     return {"ticker": m["ticker"], "liquid": m["liquid"], "group": m["group"], "prior_close": prior,
             "pdh": lv["pdh"], "gap": gap, **pm, "checks": checks, "core": core,
             "a_rvol_ok": rvol is not None and rvol > C.RVOL_A,
             "boxes": boxes, "box_count": sum(1 for v in boxes.values() if v),
-            "aplus_if_catalyst": aplus_if_catalyst, "blocked": blocked, "near_resistance": near_res,
+            "aplus_if_catalyst": aplus_if_catalyst, "blocked": blocked, "outside_spy_rule": outside_spy_rule,
+            "near_resistance": near_res,
             "adr20": m["adr20"], "ext20": m["ext20"], "pos52": m["pos52"], "mcap": m["mcap"],
             "earnings": m.get("earnings")}
 
@@ -73,7 +73,8 @@ def plan(r):
     """Provisional trigger, stops, 1R and size for both versions (premarket low stands in for LOD)."""
     trig = r["pmh"]
     lod = r["pml"]
-    risk = C.RISK_APLUS if r["aplus_if_catalyst"] else C.RISK_NORMAL
+    risk = (C.RISK_APLUS if r["aplus_if_catalyst"]
+            else C.RISK_OUTSIDE_SPY if r.get("outside_spy_rule") else C.RISK_NORMAL)
     out = {"trigger": trig, "risk_planned": risk}
     for v, stop in (("A", min(r["pmh"] * 0.99, lod)), ("B", lod * 0.99)):
         try:
@@ -143,6 +144,8 @@ def report(st):
         note = []
         if r["blocked"]:
             note.append(r["blocked"])
+        if r.get("outside_spy_rule"):
+            note.append(f"outside SPY rule (below 200d): risk ${C.RISK_OUTSIDE_SPY}")
         if r["near_resistance"]:
             note.append(f"resistance {r['near_resistance']:.2f} within 1 ADR")
         failed = [k for k, v in r["checks"].items() if not v]
@@ -160,7 +163,8 @@ def report(st):
     for t in st["final"]:
         r = st["final_rows"][t]
         p = r["plan"]
-        grade = "A+ if the catalyst holds up" if r["aplus_if_catalyst"] else "Normal"
+        grade = ("A+ if the catalyst holds up" if r["aplus_if_catalyst"]
+                 else "Normal, outside SPY rule" if r.get("outside_spy_rule") else "Normal")
         rv = "-" if r["pm_rvol"] is None else f"{r['pm_rvol']:.1f}"
         out += ["", f"### {t} ({r['liquid']}): trigger **{p['trigger']:.2f}**, {grade}, risk ${p['risk_planned']}",
                 f"Gap {_p(r['gap'])}, PM high {r['pmh']:.2f}, PM low {r['pml']:.2f}, PM RVOL {rv}"

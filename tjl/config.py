@@ -8,6 +8,8 @@ Change a rule there first, then here.
 SIZING_BASE = 25_000
 RISK_APLUS = 500          # A+ (all 9 boxes)
 RISK_NORMAL = 250         # everything else that passes the core rules
+RISK_OUTSIDE_SPY = 125    # SPY below its 200-day: normal-grade trades at this risk, tagged "Outside SPY rule"
+                          # (user 2026-12-01; until then they were blocked: A+ only below the 200-day)
 MARGIN_CAP = 2_500        # per position
 LEV_MIN, LEV_MAX = 2, 10
 MAX_TRADES_PER_DAY = 2
