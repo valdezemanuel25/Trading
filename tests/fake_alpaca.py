@@ -53,7 +53,16 @@ class FakeAlpaca:
     # ---- trading API ----
     def account(self):
         eq = self.cash + sum(p["qty"] * self.px[s] for s, p in self.pos.items())
-        return {"equity": str(eq), "last_equity": str(self.last_equity)}
+        return {"equity": str(eq), "last_equity": str(self.last_equity), "status": "ACTIVE",
+                "trading_blocked": False, "account_blocked": False, "pattern_day_trader": False,
+                "daytrade_count": 0, "buying_power": str(2 * eq)}
+
+    def clock(self):
+        t = self.now()
+        cal = self.calendar(t.date(), t.date())
+        m = t.hour * 60 + t.minute
+        close = 13 * 60 if cal and cal[0]["close"] == "13:00" else 16 * 60
+        return {"timestamp": t.isoformat(), "is_open": bool(cal) and 9 * 60 + 30 <= m < close}
 
     def calendar(self, start, end):
         out, d = [], start if isinstance(start, dt.date) else dt.date.fromisoformat(start)
@@ -170,6 +179,9 @@ class FakeMarket:
 
     def hist5(self, symbols, day):
         return {s: self.h.get(s, []) for s in symbols}
+
+    def last(self, symbols):
+        return {s: (self.api.px[s], self.clock()) for s in symbols if s in self.api.px}
 
     def news(self, symbols, start, end):
         return self.items

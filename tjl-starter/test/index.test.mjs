@@ -1,4 +1,4 @@
-// node --test tjl-starter/test
+// node --test tjl-starter/test/index.test.mjs   (give the file: Node 22 doesn't take the folder)
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { slotFor, nyClock, checkToken, CHECK_REF } from "../src/index.js";
@@ -67,4 +67,29 @@ test("dispatch call: POST to the workflow with ref main; errors surface", async 
   const bad = async () => new Response("Bad credentials", { status: 401 });
   await assert.rejects(worker._run(at("2026-12-01T13:38:00Z"), { GITHUB_TOKEN: "t" }, bad), /HTTP 401/);
   await assert.rejects(worker._run(at("2026-12-01T13:38:00Z"), {}, ok), /GITHUB_TOKEN/);
+});
+
+// Cloudflare numbers cron weekdays 1 = Sunday ... 7 = Saturday (Quartz style), unlike GitHub and Unix cron where
+// 1 = Monday. "1-5" on Cloudflare is Sunday-Thursday, so Friday would get no start. Read the deployed config.
+const CF_DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+function cloudflareDays(field) {
+  const idx = (x) => (/^\d+$/.test(x) ? Number(x) - 1 : CF_DAYS.indexOf(x.toUpperCase()));
+  if (field === "*") return new Set(CF_DAYS);
+  const out = new Set();
+  for (const part of field.split(",")) {
+    const [a, b] = part.split("-");
+    for (let i = idx(a); i <= idx(b ?? a); i++) out.add(CF_DAYS[i]);
+  }
+  return out;
+}
+
+test("wrangler.toml: every start cron fires Monday to Friday (Cloudflare day numbering)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const toml = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const crons = JSON.parse(toml.match(/^crons\s*=\s*(\[.*\])\s*$/m)[1]);
+  assert.equal(crons.length, 3);
+  for (const c of crons) {
+    const days = [...cloudflareDays(c.split(/\s+/)[4])].sort();
+    assert.deepEqual(days, ["FRI", "MON", "THU", "TUE", "WED"], `cron "${c}" fires on ${days.join(",")}`);
+  }
 });
