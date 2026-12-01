@@ -1,7 +1,32 @@
 // node --test tjl-starter/test
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { slotFor, nyClock } from "../src/index.js";
+import worker, { slotFor, nyClock, checkToken, CHECK_REF } from "../src/index.js";
+
+test("token check dispatches only on a branch that doesn't exist and reads the answer", async () => {
+  let sent;
+  const reply = (status, text = "") => async (url, init) => { sent = JSON.parse(init.body); return new Response(text, { status }); };
+  const ok = await checkToken("t", reply(422, '{"message":"No ref found"}'));
+  assert.equal(ok.ok, true);
+  assert.equal(sent.ref, CHECK_REF);
+  assert.match((await checkToken("t", reply(401))).text, /HTTP 401/);
+  assert.match((await checkToken("t", reply(403))).text, /Actions: Read and write/);
+  assert.match((await checkToken("", reply(422))).text, /not set/);
+});
+
+test("fetch: /check runs the check, other paths only show status", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("", { status: 422 });
+  try {
+    const r = await worker.fetch(new Request("https://x.workers.dev/check"), { GITHUB_TOKEN: "t" });
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /^OK/);
+    const s = await worker.fetch(new Request("https://x.workers.dev/"), {});
+    assert.match(await s.text(), /^tjl-starter:/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
 
 const at = (iso) => new Date(iso);
 

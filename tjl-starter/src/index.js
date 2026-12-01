@@ -71,12 +71,41 @@ async function run(when, env, fetchImpl) {
   return `started ${slot.name}`;
 }
 
+// Token check that can never start a run: ask GitHub to dispatch the workflow on a branch that doesn't exist.
+// GitHub checks the token before the ref, so 422 "No ref found" means the token is valid and has Actions: write.
+export const CHECK_REF = "tjl-starter-token-check-no-such-branch";
+
+export async function checkToken(token, fetchImpl = fetch) {
+  if (!token) return { ok: false, text: "FAIL: GITHUB_TOKEN secret is not set on this Worker" };
+  const res = await fetchImpl(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "tjl-starter",
+    },
+    body: JSON.stringify({ ref: CHECK_REF }),
+  });
+  const body = (await res.text()).slice(0, 200);
+  if (res.status === 422) return { ok: true, text: "OK: token is valid and can start tjl-bot.yml (Actions: write). No run was started." };
+  if (res.status === 401) return { ok: false, text: `FAIL: GitHub rejected the token (HTTP 401, bad or expired). ${body}` };
+  if (res.status === 403 || res.status === 404)
+    return { ok: false, text: `FAIL: token can't start workflows in ${REPO} (HTTP ${res.status}): check repository access and Actions: Read and write. ${body}` };
+  if (res.status === 204) return { ok: true, text: `OK, but GitHub accepted a dispatch on ${CHECK_REF}; delete that branch if it exists.` };
+  return { ok: false, text: `UNKNOWN: HTTP ${res.status} ${body}` };
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(run(new Date(event.scheduledTime), env));
   },
-  // Read-only status page: says which slot "now" is. It never starts anything.
-  async fetch() {
+  // Status page: says which slot "now" is. /check tests the token without starting a run. Neither starts anything.
+  async fetch(request, env) {
+    if (new URL(request.url).pathname === "/check") {
+      const r = await checkToken(env.GITHUB_TOKEN);
+      return new Response(r.text + "\n", { status: r.ok ? 200 : 500, headers: { "content-type": "text/plain" } });
+    }
     const now = new Date();
     const slot = slotFor(now);
     return new Response(
