@@ -11,9 +11,10 @@
 - **Claude's scheduled tasks:** 8:57 ET morning check (did the run start?), 16:37 ET daily report (Notion "TJL Trades",
   Webull cross-check, caps and earnings refresh).
 - **Check modes:** `preflight` (read-only) and `smoke` (a tiny real paper trade) from Actions > tjl-bot > Run workflow;
-  see `docs/tjl-bot.md`. The 2026-12-01 10:15 smoke run showed partial exits can fail: `take_partials` in
-  `tjlbot/engine.py` sells right after replacing the stop, before Alpaca frees the shares (403 "insufficient qty",
-  run 46676862654). Another session owns that fix; check `main` for it before relying on second partials.
+  see `docs/tjl-bot.md`. The 2026-12-01 10:15 smoke run found that partial exits sold before Alpaca had applied the
+  stop shrink (403 "insufficient qty", run 46676862654). Fixed the same day (PR #5, commit ffb2f57): `take_partials`
+  waits for the old stop to show "replaced", retries the sale, and restores the full stop if the sale is refused.
+  Re-run the smoke check during market hours to confirm it live.
 - **Open decisions:** "Close all positions" is not in the console yet (decision pending; use the Alpaca app or a
   `FLATTEN` file). Paper equity is $100,000, not the planned $25,000 (sizing unaffected).
 - **Credentials (names only):** Alpaca paper keys `ALPACA_KEY_ID` / `ALPACA_SECRET_KEY` in GitHub repo secrets **and**
