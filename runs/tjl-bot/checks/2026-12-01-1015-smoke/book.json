@@ -1,0 +1,93 @@
+{
+ "trades": {
+  "2026-12-01-smoke1015-SPY-A": {
+   "id": "2026-12-01-smoke1015-SPY-A",
+   "date": "2026-12-01-smoke1015",
+   "ticker": "SPY",
+   "version": "A",
+   "shadow": null,
+   "grade": "smoke",
+   "status": "open",
+   "entry_time": "2026-12-01T10:15:31.777194-05:00",
+   "st": {
+    "kind": "smoke",
+    "date": "2026-12-01-smoke1015",
+    "time_et": "10:15",
+    "ticker": "SPY",
+    "liquid": null,
+    "group": null,
+    "chart": null,
+    "pmh": null,
+    "trigger_level": null,
+    "confirm_5m": null,
+    "rvol_b": null,
+    "rvol_days": null,
+    "pm_rvol": null,
+    "conditions": null,
+    "blocks": null,
+    "eligible": null,
+    "real": "A",
+    "shadow": null,
+    "grade": "smoke",
+    "boxes": null,
+    "risk": null,
+    "risk_target": null,
+    "legs": {
+     "A": {
+      "quantity": 3,
+      "liquid_stop": 718.87,
+      "risk": 44.01,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 732.81
+       },
+       {
+        "r": 2.0,
+        "price": 732.81
+       }
+      ]
+     }
+    },
+    "spy_state": null,
+    "catalyst": null,
+    "catalyst_type": null,
+    "gap": null,
+    "row": null,
+    "notion": null
+   },
+   "risk_planned": 44.01,
+   "stop0": 718.87,
+   "stop_now": 718.87,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 1,
+     "price": 732.81,
+     "done": false
+    },
+    {
+     "n": 2,
+     "qty": 1,
+     "price": 732.81,
+     "done": false
+    }
+   ],
+   "entry_id": "87637fb0-4341-4d08-807a-d8ee68a0556c",
+   "stop_id": "fcfb39cc-75b9-4bcd-be3b-7c687e686291",
+   "order_ids": [
+    "87637fb0-4341-4d08-807a-d8ee68a0556c",
+    "fcfb39cc-75b9-4bcd-be3b-7c687e686291"
+   ],
+   "n": 2,
+   "catalyst": {},
+   "fill": 733.84,
+   "qty": 3,
+   "qty_open": 3,
+   "risk_actual": 44.91
+  }
+ },
+ "ab_last": null,
+ "start_equity": null
+}

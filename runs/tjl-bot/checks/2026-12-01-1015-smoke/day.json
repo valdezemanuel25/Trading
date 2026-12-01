@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-01",
+ "orders": 2,
+ "halted": null,
+ "plan_done": false,
+ "eod_done": false,
+ "final": [],
+ "catalyst": {},
+ "skipped": {},
+ "notes": []
+}
