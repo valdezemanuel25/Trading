@@ -11,6 +11,7 @@ from test_tjl import DAY, _hist, _ms, _today, m5, series
 from tjl import sessions
 from tjl.webull import ET
 from tjlbot import catalyst, risk
+from tjlbot.broker import AlpacaError
 from tjlbot.engine import Bot, split_legs
 from tjlbot.market import _with_current_bar, et
 
@@ -310,3 +311,65 @@ def test_crosscheck_agrees_and_finds_misses(tmp_path):
     issues = {d["ticker"]: " ".join(d["issues"]) for d in st["data_issues"]}
     assert "gap" in issues["NVDA"] and "prior close" in issues["AMD"] and "MU" not in issues
     assert os.path.exists(os.path.join(bot.dd, "crosscheck.md"))
+
+
+# ---------- Alpaca replaces and cancels asynchronously (smoke run 2026-12-01) ----------
+def _events(bot):
+    with open(os.path.join(bot.dd, "events.jsonl")) as f:
+        return [json.loads(x) for x in f]
+
+
+def _to_1r(bot, api, mk, clk):
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    mk.bars["MU"] += series(DAY, "10:35", [(108, 109.5, 109)] * 63)
+    api.move("MU", 109.0, high=109.5)
+    return t
+
+
+def test_partial_waits_until_alpaca_has_shrunk_the_stop(tmp_path):
+    """The old stop keeps holding the shares until it shows "replaced"; selling before that is refused with
+    'insufficient qty available' (seen live). The partial must wait for the replace, not fail."""
+    bot, api, mk, clk = make(tmp_path)
+    api.replace_lag = 2
+    t = _to_1r(bot, api, mk, clk)
+    bot.tick(at(clk, "10:41"))
+    assert t["partials_filled"] == 1
+    assert int(api.order(t["stop_id"])["qty"]) == api.pos["MU"]["qty"] == t["qty"] - t["targets"][0]["qty"]
+    assert not [e for e in _events(bot) if e["kind"] == "order error"]
+
+
+def test_partial_that_cannot_sell_puts_the_stop_back_over_the_whole_position(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    real_submit = api.submit
+
+    def refuse_market_sells(order):
+        if order["side"] == "sell" and order["type"] == "market":
+            raise AlpacaError("POST /v2/orders -> 403: insufficient qty available for order", 403)
+        return real_submit(order)
+    t = _to_1r(bot, api, mk, clk)
+    api.submit = refuse_market_sells
+    bot.tick(at(clk, "10:41"))
+    assert t["partials_filled"] == 0 and not t["targets"][0]["done"]
+    assert int(api.order(t["stop_id"])["qty"]) == api.pos["MU"]["qty"] == t["qty"]     # every share covered again
+    assert "stop restored" in [e["kind"] for e in _events(bot)]
+
+
+def test_no_partial_sale_when_the_stop_filled_during_the_shrink(tmp_path):
+    """If the price falls through the stop while Alpaca is replacing it, the position is gone: selling a partial
+    then would open a short."""
+    bot, api, mk, clk = make(tmp_path)
+    t = _to_1r(bot, api, mk, clk)
+    real_replace = api.replace
+
+    def replace_then_old_stop_fills(oid, **fields):
+        r = real_replace(oid, **fields)
+        old = api.o[oid]
+        old["status"] = "new"
+        api._fill(old, float(old["stop_price"]))
+        api.o[r["id"]]["status"] = "canceled"
+        return r
+    api.replace = replace_then_old_stop_fills
+    n = len(api.submitted)
+    bot.tick(at(clk, "10:41"))
+    assert "MU" not in api.pos and len(api.submitted) == n           # no sell order after the stop filled

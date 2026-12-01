@@ -1,8 +1,14 @@
-"""In-memory stand-ins for Alpaca (orders, brackets, fills) and the bot's market data, for engine tests."""
+"""In-memory stand-ins for Alpaca (orders, brackets, fills) and the bot's market data, for engine tests.
+
+By default replace and cancel take effect at once. Set replace_lag / cancel_lag (number of later API reads) to act
+like real Alpaca, seen in the 2026-12-01 smoke run: a replaced order stays "pending_replace" and keeps holding its
+shares until it turns "replaced", a cancel shows "pending_cancel" for a while, and a sell larger than the shares not
+held by other orders is refused with HTTP 403 "insufficient qty available for order"."""
 import copy
 import datetime as dt
 
 from tjl import sessions
+from tjlbot.broker import AlpacaError
 
 TERMINAL = {"filled", "canceled", "expired", "rejected", "replaced"}
 
@@ -19,6 +25,24 @@ class FakeAlpaca:
         self.n = 0
         self.half_days = set(half_days)
         self.submitted = []
+        self.replace_lag = 0      # API reads until a replace settles (0 = at once)
+        self.cancel_lag = 0       # API reads until a cancel settles (0 = at once)
+        self.pending = []         # [reads left, "replace" | "cancel", order id, new order id]
+
+    def _tick(self):
+        """One API read: asynchronous replaces and cancels move along."""
+        keep = []
+        for p in self.pending:
+            p[0] -= 1
+            if p[0] > 0:
+                keep.append(p)
+            elif p[1] == "replace":
+                self.o[p[2]]["status"] = "replaced"
+                if self.o[p[3]]["status"] == "pending_new":
+                    self.o[p[3]]["status"] = "new"
+            elif self.o[p[2]]["status"] == "pending_cancel":
+                self.o[p[2]]["status"] = "canceled"
+        self.pending = keep
 
     # ---- helpers ----
     def _id(self):
@@ -52,6 +76,7 @@ class FakeAlpaca:
 
     # ---- trading API ----
     def account(self):
+        self._tick()
         eq = self.cash + sum(p["qty"] * self.px[s] for s, p in self.pos.items())
         return {"equity": str(eq), "last_equity": str(self.last_equity), "status": "ACTIVE",
                 "trading_blocked": False, "account_blocked": False, "pattern_day_trader": False,
@@ -75,6 +100,7 @@ class FakeAlpaca:
         return out
 
     def positions(self):
+        self._tick()
         return [{"symbol": s, "qty": str(p["qty"]), "current_price": str(self.px[s]), "avg_entry_price": str(p["avg"]),
                  "unrealized_pl": str((self.px[s] - p["avg"]) * p["qty"])} for s, p in self.pos.items()]
 
@@ -89,8 +115,13 @@ class FakeAlpaca:
                                           x["status"] in ("new", "held") for x in self.o.values()):
             raise AssertionError("potential wash trade: buy while a sell order rests")   # Alpaca rejects this
         sells = sum(int(x["qty"]) for x in self.o.values() if x["symbol"] == order["symbol"] and x["side"] == "sell"
-                    and x["status"] == "new" and x["type"] != "market")
+                    and x["status"] in ("new", "pending_replace") and x["type"] != "market")
         if order["side"] == "sell" and sells + int(order["qty"]) > self.pos.get(order["symbol"], {}).get("qty", 0):
+            if self.replace_lag or self.cancel_lag:   # act like Alpaca: refuse the order
+                self.submitted.pop()
+                held = self.pos.get(order["symbol"], {}).get("qty", 0)
+                raise AlpacaError(f"POST /v2/orders -> 403: insufficient qty available for order (requested: "
+                                  f"{order['qty']}, available: {max(0, held - sells)})", 403)
             raise AssertionError("sell orders would exceed the position")
         o["_t"] = self.now().isoformat()
         self.o[oid] = o
@@ -107,9 +138,11 @@ class FakeAlpaca:
         return self._view(oid)
 
     def order(self, oid):
+        self._tick()
         return self._view(oid)
 
     def orders(self, status="open", after=None, symbols=None, limit=500):
+        self._tick()
         out = []
         for oid, o in self.o.items():
             if "_parent" in o or (symbols and o["symbol"] not in symbols):
@@ -126,7 +159,11 @@ class FakeAlpaca:
         old = self.o[oid]
         assert old["status"] not in TERMINAL, "replace of a closed order"
         new = dict(old, id=self._id(), **{k: str(v) for k, v in fields.items()})
-        old["status"] = "replaced"
+        if self.replace_lag:
+            old["status"], new["status"] = "pending_replace", "pending_new"
+            self.pending.append([self.replace_lag, "replace", oid, new["id"]])
+        else:
+            old["status"] = "replaced"
         self.o[new["id"]] = new
         if "_parent" in old:
             par = self.o[old["_parent"]]
@@ -135,11 +172,16 @@ class FakeAlpaca:
 
     def cancel(self, oid):
         o = self.o.get(oid)
-        if not o or o["status"] in TERMINAL:
-            return None
-        o["status"] = "canceled"
+        if not o or o["status"] in TERMINAL or o["status"] == "pending_replace":
+            return None        # Alpaca answers 422 here; the client treats that as "nothing to cancel"
+        if self.cancel_lag:
+            o["status"] = "pending_cancel"
+            self.pending.append([self.cancel_lag, "cancel", oid, None])
+        else:
+            o["status"] = "canceled"
 
     def fills(self, after):
+        self._tick()
         return [f for f in self.fill_log if f["transaction_time"] >= after]
 
     # ---- the market moves ----

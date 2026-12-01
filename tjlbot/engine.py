@@ -351,17 +351,25 @@ class Bot:
                  targets=[{"n": n, "qty": q, "price": tp, "done": False}
                           for n, q, tp in split_legs(filled, t["version"], prices) if tp])
 
-    def _submit(self, t, order, tag):
-        t["n"] += 1
-        order = dict(order, client_order_id=f"{t['id']}-{tag}{t['n']}")
-        try:
-            r = self.api.submit(order)
-        except AlpacaError as e:
-            self.event("order error", trade=t["id"], order=tag, error=str(e))
-            return None
-        self.daily["orders"] += 1
-        t["order_ids"].append(r["id"])
-        return r
+    def _submit(self, t, order, tag, retries=0):
+        """retries: how often to retry, 1 s apart, an order refused for "insufficient qty" (shares still held by an
+        order Alpaca is replacing or cancelling; it does both asynchronously)."""
+        for attempt in range(retries + 1):
+            t["n"] += 1
+            o = dict(order, client_order_id=f"{t['id']}-{tag}{t['n']}")
+            try:
+                r = self.api.submit(o)
+            except AlpacaError as e:
+                if attempt < retries and e.code == 403 and "insufficient qty" in str(e):
+                    self.event("order retry", trade=t["id"], order=tag, error=str(e)[:300])
+                    self.sleep(1)
+                    continue
+                self.event("order error", trade=t["id"], order=tag, error=str(e))
+                return None
+            self.daily["orders"] += 1
+            t["order_ids"].append(r["id"])
+            return r
+        return None
 
     def _await(self, oid, timeout=45):
         end = time.monotonic() + timeout
@@ -412,26 +420,46 @@ class Bot:
                 self.close(t, "Overnight exit" if t["date"] != today else "Trail", a["why"])
 
     def take_partials(self, t):
+        """Shrink the stop, wait until Alpaca has done it, then sell the partial at market. Alpaca replaces orders
+        asynchronously: until the old stop shows "replaced" it still holds the shares, and a sale is refused with
+        "insufficient qty" (smoke run 2026-12-01). If the sale is still refused, the stop goes back over the whole
+        position, so no share is left without a stop; the next tick tries again."""
         for tg in t["targets"]:
             if tg["done"] or t["hi_seen"] < tg["price"] or tg["qty"] >= t["qty_open"]:
                 continue
             keep = t["qty_open"] - tg["qty"]
+            old = t["stop_id"]
             try:   # shrink the stop first, so the stop plus the sale never exceed the position
-                r = self.api.replace(t["stop_id"], qty=keep)
+                r = self.api.replace(old, qty=keep)
                 t["stop_id"] = r["id"]
                 self.daily["orders"] += 1
             except AlpacaError as e:
                 self.event("order error", trade=t["id"], action="partial: shrink stop", error=str(e))
                 return
+            if self._await(old, timeout=10).get("status") == "filled":   # the stop was hit meanwhile: nothing to sell
+                self.event("partial skipped", trade=t["id"], target=tg["n"], why="the stop filled while it was shrunk")
+                return
             r = self._submit(t, {"symbol": t["ticker"], "qty": str(tg["qty"]), "side": "sell", "type": "market",
-                                 "time_in_force": "day"}, f"P{tg['n']}-")
+                                 "time_in_force": "day"}, f"P{tg['n']}-", retries=5)
             if not r:
+                self.restore_stop(t)
                 return
             o = self._await(r["id"])
             tg.update(done=True, fill=o.get("filled_avg_price"))
             t["partials_filled"] += 1
             t["qty_open"] = keep
             self.event("partial", trade=t["id"], target=tg["n"], qty=tg["qty"], at=tg["price"], fill=tg["fill"])
+
+    def restore_stop(self, t):
+        """Put the stop back over every share still held (after a partial sale was refused)."""
+        try:
+            r = self.api.replace(t["stop_id"], qty=t["qty_open"])
+        except AlpacaError as e:
+            self.event("order error", trade=t["id"], action="partial refused: restore stop", error=str(e))
+            return
+        t["stop_id"] = r["id"]
+        self.daily["orders"] += 1
+        self.event("stop restored", trade=t["id"], qty=t["qty_open"], why="the partial sale was refused")
 
     def _for_manage(self, t):
         st = json.loads(json.dumps(t["st"]))
