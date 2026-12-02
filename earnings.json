@@ -1,10 +1,8 @@
 {
- "as_of": "2026-12-01",
+ "as_of": "2026-12-02",
  "earnings": {
   "AVGO": "2026-12-09 time n/a (Webull gives no before/after)",
   "CIEN": "2026-12-10 time n/a (Webull gives no before/after)",
-  "COST": "2026-12-10 time n/a (Webull gives no before/after)",
-  "CRDO": "2026-12-01 time n/a (Webull gives no before/after)",
-  "MRVL": "2026-12-01 time n/a (Webull gives no before/after)"
+  "COST": "2026-12-10 time n/a (Webull gives no before/after)"
  }
 }
