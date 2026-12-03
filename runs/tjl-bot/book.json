@@ -239,9 +239,10 @@
    "stop_id": "a1e6bc2e-0136-4c0e-b2f6-81b1411f3c26",
    "order_ids": [
     "fc69294f-86b7-4611-bcf6-b8f2ed7bd3a5",
-    "a1e6bc2e-0136-4c0e-b2f6-81b1411f3c26"
+    "a1e6bc2e-0136-4c0e-b2f6-81b1411f3c26",
+    "d4cdec8e-64b3-4a40-9ec2-c1e7f4b6ab22"
    ],
-   "n": 2,
+   "n": 3,
    "catalyst": {
     "catalyst": false,
     "type": "None",
@@ -252,7 +253,10 @@
    "qty": 5,
    "qty_open": 5,
    "risk_actual": 119.35,
-   "hi_seen": 474.29
+   "hi_seen": 474.29,
+   "carry_checked": "2026-12-03",
+   "exit_reason": "Time 3:51",
+   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51"
   },
   "2026-12-03-NET-B": {
    "id": "2026-12-03-NET-B",
