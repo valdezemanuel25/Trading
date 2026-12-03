@@ -253,8 +253,257 @@
    "qty_open": 5,
    "risk_actual": 119.35,
    "hi_seen": 473.28
+  },
+  "2026-12-03-NET-B": {
+   "id": "2026-12-03-NET-B",
+   "date": "2026-12-03",
+   "ticker": "NET",
+   "version": "B",
+   "shadow": "A",
+   "grade": "Normal",
+   "status": "open",
+   "entry_time": "2026-12-03T10:49:32.115433-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-03",
+    "time_et": "10:49",
+    "ticker": "NET",
+    "liquid": "xyz:NET",
+    "group": "Software",
+    "chart": {
+     "pmh": 372.3394,
+     "hod_before": 378.0,
+     "hod": 378.37,
+     "lod": 363.09,
+     "last": 378.37,
+     "cur_high": 378.37,
+     "last_done_close": 376.71,
+     "last_done_time": "10:40",
+     "vwap": 370.74588280374724,
+     "ema8": 373.43324825938805,
+     "ema21": 370.10828703373164,
+     "rth_vol": 2627221.0
+    },
+    "pmh": 372.3394,
+    "trigger_level": 378.0,
+    "confirm_5m": true,
+    "rvol_b": 3.2177485244506,
+    "rvol_days": 14,
+    "pm_rvol": 13.836002244806963,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": true
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": true
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "A",
+     "B"
+    ],
+    "real": "B",
+    "shadow": "A",
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": true,
+     "7": false,
+     "8": true,
+     "9": false
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 4.04,
+      "notional": 3095.3,
+      "leverage": 2,
+      "margin": 1547.65,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 363.09,
+      "liquid_entry_ref": 378.37,
+      "liquid_stop": 363.09,
+      "one_r_liquid": 15.28,
+      "quantity": 8.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 393.65,
+        "quantity": 2.0
+       },
+       {
+        "r": 2.0,
+        "price": 408.93,
+        "quantity": 2.0
+       }
+      ],
+      "breakeven_at": 393.65
+     },
+     "B": {
+      "stop_pct": 5.0,
+      "notional": 2501.12,
+      "leverage": 2,
+      "margin": 1250.56,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 359.4591,
+      "liquid_entry_ref": 378.37,
+      "liquid_stop": 359.46,
+      "one_r_liquid": 18.91,
+      "quantity": 6.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 392.55,
+        "quantity": 2.0
+       }
+      ],
+      "breakeven_at": 397.28
+     }
+    },
+    "spy_state": "Sideways",
+    "catalyst": "Cloudflare and Major Tech Companies Issue Joint Call for Post-Quantum Cryptography Migration",
+    "catalyst_type": "Earnings/guidance",
+    "gap": 0.08197466513121987,
+    "row": {
+     "adr20": 0.06662136861814828,
+     "ext20": 0.11303374045853021,
+     "pos52": 0.809143343419062,
+     "prior_close": 329.98,
+     "pdh": 332.48,
+     "pm_vol": 514217.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-12-03 NET B",
+      "date:Date:start": "2026-12-03",
+      "date:Date:is_datetime": 0,
+      "Ticker": "NET",
+      "Status": "Planned",
+      "Version": "B: TJL-bot",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "4 Market cap $100B+",
+       "6 Real catalyst",
+       "8 Upper 52-week range"
+      ],
+      "Sector": "Software",
+      "Catalyst": "Cloudflare and Major Tech Companies Issue Joint Call for Post-Quantum Cryptography Migration",
+      "Catalyst type": "Earnings/guidance",
+      "SPY regime": "Sideways",
+      "Gap %": 8.2,
+      "Premarket RVOL": 13.84,
+      "ADR20 %": 6.66,
+      "Extension vs 20d SMA %": 11.3,
+      "52w range position %": 81.0,
+      "Premarket high": 372.3394,
+      "Trigger price": 378.0,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-03T10:49:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 378.37,
+      "Stop price": 359.46,
+      "Stop %": 5.0,
+      "Risk $": 125.0,
+      "Position $": 2501.12,
+      "Leverage": 2,
+      "Margin $": 1250.56,
+      "Trail method": "Swing low 5m",
+      "Partial 1 price": 392.55,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 378.37, Webull stop 359.46; RVOL B 3.22; entry price = Liquid mark at trigger; replace with the fill"
+     },
+     {
+      "Trade": "2026-12-03 NET A (shadow)",
+      "date:Date:start": "2026-12-03",
+      "date:Date:is_datetime": 0,
+      "Ticker": "NET",
+      "Status": "Shadow",
+      "Version": "A: TJL-report",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "4 Market cap $100B+",
+       "6 Real catalyst",
+       "8 Upper 52-week range"
+      ],
+      "Sector": "Software",
+      "Catalyst": "Cloudflare and Major Tech Companies Issue Joint Call for Post-Quantum Cryptography Migration",
+      "Catalyst type": "Earnings/guidance",
+      "SPY regime": "Sideways",
+      "Gap %": 8.2,
+      "Premarket RVOL": 13.84,
+      "ADR20 %": 6.66,
+      "Extension vs 20d SMA %": 11.3,
+      "52w range position %": 81.0,
+      "Premarket high": 372.3394,
+      "Trigger price": 378.0,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-03T10:49:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 378.37,
+      "Stop price": 363.09,
+      "Stop %": 4.04,
+      "Risk $": 125.0,
+      "Position $": 3095.3,
+      "Leverage": 2,
+      "Margin $": 1547.65,
+      "Trail method": "21-EMA 5m",
+      "Partial 1 price": 393.65,
+      "Partial 2 price": 408.93,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 378.37, Webull stop 363.09; RVOL B 3.22; shadow: result simulated from Webull 5m bars after the close"
+     }
+    ],
+    "outside_spy_rule": true
+   },
+   "risk_planned": 125.0,
+   "stop0": 359.46,
+   "stop_now": 359.46,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 2,
+     "price": 392.55,
+     "done": false
+    }
+   ],
+   "entry_id": "60b8b72f-7a28-411f-85d7-3add49a1304c",
+   "stop_id": "35591ba9-dcb9-4a7c-9b5a-c3ecb6131c68",
+   "order_ids": [
+    "60b8b72f-7a28-411f-85d7-3add49a1304c",
+    "35591ba9-dcb9-4a7c-9b5a-c3ecb6131c68"
+   ],
+   "n": 2,
+   "catalyst": {
+    "catalyst": true,
+    "type": "Earnings/guidance",
+    "trap": false,
+    "headline": "Cloudflare and Major Tech Companies Issue Joint Call for Post-Quantum Cryptography Migration"
+   },
+   "fill": 379.21,
+   "qty": 6,
+   "qty_open": 6,
+   "risk_actual": 118.5
   }
  },
- "ab_last": "A",
+ "ab_last": "B",
  "start_equity": 99999.82
 }
