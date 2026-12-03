@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-03",
+ "orders": 0,
+ "halted": null,
+ "plan_done": true,
+ "eod_done": false,
+ "final": [
+  "PANW",
+  "NET"
+ ],
+ "catalyst": {
+  "PANW": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  },
+  "NET": {
+   "catalyst": true,
+   "type": "Earnings/guidance",
+   "trap": false,
+   "headline": "Cloudflare and Major Tech Companies Issue Joint Call for Post-Quantum Cryptography Migration"
+  }
+ },
+ "skipped": {},
+ "notes": [],
+ "spy": "Sideways"
+}
