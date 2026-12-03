@@ -7,6 +7,9 @@
    python3 -m tjlbot crosscheck --state DIR --date D --snapshot F [F ...] --pre F [F ...]
         compare the bot's 9:15 scan with Webull data (saved get_stock_snapshot / get_stock_bars M5 PRE results);
         writes runs/tjl-bot/<D>/crosscheck.md and .json under DIR. Needs no Alpaca keys.
+   python3 -m tjlbot missed --state DIR --date D --bars F [F ...]
+        the daily missed-trades log (tjlbot/missed.py) from saved Webull get_stock_bars M5 PRE,RTH results: writes
+        runs/tjl-bot/<D>/missed.md and .json and updates runs/tjl-bot/missed-log.jsonl and missed-summary.md.
 """
 import argparse
 import json
@@ -15,12 +18,13 @@ import os
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="tjlbot")
-    p.add_argument("cmd", choices=["auto", "status", "crosscheck", "preflight", "smoke"])
+    p.add_argument("cmd", choices=["auto", "status", "crosscheck", "missed", "preflight", "smoke"])
     p.add_argument("--state", default=os.environ.get("TJL_STATE_DIR", "state"))
     p.add_argument("--no-sync", action="store_true")
     p.add_argument("--date")
     p.add_argument("--snapshot", nargs="*", default=[])
     p.add_argument("--pre", nargs="*", default=[])
+    p.add_argument("--bars", nargs="*", default=[])
     p.add_argument("--symbol", default=None, help="smoke/preflight symbol (default SPY)")
     p.add_argument("--qty", type=int, default=None, help="smoke shares (default 3)")
     a = p.parse_args(argv)
@@ -36,6 +40,22 @@ def main(argv=None):
             json.dump(st, f, indent=1, default=str)
         with open(os.path.join(day_dir, "crosscheck.md"), "w") as f:
             f.write(md + "\n")
+        print(md)
+        return
+
+    if a.cmd == "missed":
+        from tjl.webull import load_bars
+        from . import missed
+        root = os.path.join(a.state, "runs", "tjl-bot")
+        day_dir = os.path.join(root, a.date)
+        st = missed.run(day_dir, load_bars(a.bars), a.date)
+        md = missed.report(st)
+        os.makedirs(day_dir, exist_ok=True)
+        with open(os.path.join(day_dir, "missed.json"), "w") as f:
+            json.dump(st, f, indent=1, default=str)
+        with open(os.path.join(day_dir, "missed.md"), "w") as f:
+            f.write(md + "\n")
+        missed.update_log(root, st)
         print(md)
         return
 

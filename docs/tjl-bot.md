@@ -23,7 +23,7 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 | 15:45 | Overnight check (doc line 28 rule plus the limits below); otherwise close |
 | 15:50 | Everything not carried is closed (flat by 15:51) |
 | 16:12 | Report: P&L from the fills, both versions simulated on the day's 5m bars, rows for Notion, `report.md` |
-| 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, sends you a summary |
+| 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, runs the **missed-trades log** (`docs/missed-trades-routine.md`: data only, no rule change until you decide after 20-30 trading days), sends you a summary |
 
 Half days: no new trades (doc). Holidays: the job sees the closed market and stops.
 

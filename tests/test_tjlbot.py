@@ -714,3 +714,50 @@ def test_a_failing_watch_study_does_not_cost_the_report(tmp_path):
     bot.eod()
     assert os.path.exists(os.path.join(bot.dd, "report.md")) and bot.daily["eod_done"]
     assert any(e["kind"] == "error" and e["where"] == "eod watch" for e in _events(bot))
+
+
+# ---------- daily missed-trades log (docs/missed-trades-routine.md) ----------
+def _missed_state(tmp_path):
+    from test_tjl import _ms as ms_row
+    root = os.path.join(tmp_path, "runs", "tjl-bot")
+    dd = os.path.join(root, DAY.isoformat())
+    os.makedirs(dd)
+    mu = ms_row()["all_rows"]["MU"]
+    nvda = dict(mu, ticker="NVDA")
+    ms = {"date": DAY.isoformat(), "spy": {"state": "Sideways", "above200": True}, "final": ["MU"],
+          "rows": [mu, nvda], "all_rows": {"MU": mu, "NVDA": nvda}}
+    ac = {"all": {"MU": {"step1": True, "close": 99, "levels": {"prior_close": 99}},
+                  "NVDA": {"step1": True, "close": 99, "levels": {"prior_close": 99}},
+                  "IONQ": {"step1": False, "step1_fails": ["below 200d"], "close": 99.0, "sma200": 140.0, "adr20": 0.09,
+                           "levels": {"prior_close": 99.0}}}}
+    for name, obj in (("morning.json", ms), ("after_close.json", ac), ("day.json", {"final": ["MU"], "skipped": {}})):
+        json.dump(obj, open(os.path.join(dd, name), "w"))
+    json.dump({"trades": {f"{DAY}-MU-A": {"id": f"{DAY}-MU-A", "date": DAY.isoformat(), "ticker": "MU",
+                                          "status": "closed"}}}, open(os.path.join(root, "book.json"), "w"))
+    bars = {t: _today()["MU"] for t in ("MU", "NVDA", "IONQ")}
+    return root, dd, bars
+
+
+def test_missed_log_places_every_name_in_the_funnel_and_simulates_it(tmp_path):
+    from tjlbot import missed
+    root, dd, bars = _missed_state(tmp_path)
+    st = missed.run(dd, bars, DAY.isoformat())
+    n = st["names"]
+    assert n["MU"]["stage"] == "traded" and n["NVDA"]["stage"] == "unranked" and "ranked 2 of 2" in n["NVDA"]["why"]
+    assert n["IONQ"]["bucket"] == "screen: below 200d" and "200d 140.00" in n["IONQ"]["why"]
+    assert n["IONQ"]["A"]["time"] == "10:30" and n["NVDA"]["A"]["volume_ok"] is True        # bot's PM RVOL 2.0
+    assert n["AAPL"].get("no_bars")
+    assert st["risk"] == 125                                                                 # SPY sideways: half risk
+    assert "Breakouts under the bot's rule: 3 of 75" in missed.report(st)   # the fixture's breakouts don't pay
+
+
+def test_missed_log_is_one_entry_per_name_and_day_and_says_no_rule_change_yet(tmp_path):
+    from tjlbot import missed
+    root, dd, bars = _missed_state(tmp_path)
+    st = missed.run(dd, bars, DAY.isoformat())
+    missed.update_log(root, st)
+    lines = missed.update_log(root, st)                                  # a re-run replaces the day, never doubles it
+    assert sorted(x["ticker"] for x in lines) == ["IONQ", "MU", "NVDA"]
+    s = open(os.path.join(root, "missed-summary.md")).read()
+    assert "Trading days logged: 1" in s and "20-30 trading days" in s and "no rule changes" in s
+    assert "| screen: below 200d | 1 | 1 |" in s

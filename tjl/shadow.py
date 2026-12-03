@@ -75,6 +75,12 @@ def simulate(bars, day, entry_min, entry, stop, version):
             "final_reason": final[2], "final_time": final[3]}
 
 
+def fee_r(entry, stop):
+    """The 0.15% round-trip cost estimate in R. Alpaca charges no commission; on watch-only and missed-trade rows it
+    stands in for slippage (real fills on 2026-12-03 were 0.1-0.3% above the break level)."""
+    return C.FEE_ROUND_TRIP_EST / ((entry - stop) / entry)
+
+
 def breakout(bars, day, version):
     """The bot's trigger replayed on the day's 5m bars, for names it watched but didn't trade (watch-only rows): the
     first bar inside the version's window whose high clears max(premarket high, the earlier high of day). Entry at the

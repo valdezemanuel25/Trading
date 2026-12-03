@@ -825,6 +825,7 @@ class Bot:
                     w[v] = None
                     continue
                 sim = shadow.simulate(b, self.day, bo["start_min"], bo["entry"], bo["stop"], v)
+                r_net = sim["r_gross"] - shadow.fee_r(bo["entry"], bo["stop"])
                 if v == "A":
                     ok = w["pm_rvol"] is not None and w["pm_rvol"] > C.RVOL_A
                     rv = w["pm_rvol"]
@@ -832,7 +833,7 @@ class Bot:
                     rv, _n = trigger.intraday_rvol(h, self.day, max(bo["minutes"] - S.SIP_DELAY_MIN, 9 * 60 + 35), b)
                     ok = rv is not None and rv >= C.RVOL_B
                 w[v] = {"time": bo["time"], "entry": round(bo["entry"], 2), "stop": round(bo["stop"], 2),
-                        "r": round(sim["r_gross"], 3), "usd": round(sim["r_gross"] * risk_usd, 2),
+                        "r": round(r_net, 3), "usd": round(r_net * risk_usd, 2),
                         "mfe_r": round(sim["mfe_r"], 2), "mae_r": round(sim["mae_r"], 2),
                         "exit": sim["final_reason"], "exit_time": sim["final_time"].strftime("%H:%M"),
                         "rvol": round(rv, 2) if rv is not None else None, "volume_ok": ok}
