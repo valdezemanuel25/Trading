@@ -249,7 +249,7 @@
     "trap": false,
     "headline": ""
    },
-   "fill": 468.78,
+   "fill": 468.7799999999999,
    "qty": 5,
    "qty_open": 5,
    "risk_actual": 119.35,
@@ -257,7 +257,13 @@
    "carry_checked": "2026-12-03",
    "exit_reason": "Time 3:51",
    "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51",
-   "closed_at": "2026-12-03T15:46:33.627054-05:00"
+   "closed_at": "2026-12-03T15:46:33.627054-05:00",
+   "bought": 5.0,
+   "sold": 5.0,
+   "pnl": -28.85,
+   "exit_px": 463.01,
+   "final_exit_px": 463.01,
+   "exit_time": "2026-12-03T20:45:43.293769Z"
   },
   "2026-12-03-NET-B": {
    "id": "2026-12-03-NET-B",
@@ -512,7 +518,13 @@
    "carry_checked": "2026-12-03",
    "exit_reason": "Time 3:51",
    "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51",
-   "closed_at": "2026-12-03T15:46:33.627054-05:00"
+   "closed_at": "2026-12-03T15:46:33.627054-05:00",
+   "bought": 6.0,
+   "sold": 6.0,
+   "pnl": -23.1,
+   "exit_px": 375.36,
+   "final_exit_px": 375.36,
+   "exit_time": "2026-12-03T20:46:01.382749Z"
   }
  },
  "ab_last": "B",

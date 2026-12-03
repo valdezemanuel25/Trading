@@ -5,3 +5,4 @@
 {"ts": "2026-12-03T15:46:01-05:00", "kind": "close", "trade": "2026-12-03-NET-B", "reason": "Time 3:51", "why": "15:45 overnight check failed (not in profit): flat by 15:51", "qty": 6}
 {"ts": "2026-12-03T15:46:33-05:00", "kind": "closed", "trade": "2026-12-03-PANW-A", "reason": "Time 3:51", "by": "bot"}
 {"ts": "2026-12-03T15:46:34-05:00", "kind": "closed", "trade": "2026-12-03-NET-B", "reason": "Time 3:51", "by": "bot"}
+{"ts": "2026-12-03T16:12:03-05:00", "kind": "eod", "trades": 2, "rows": 4}

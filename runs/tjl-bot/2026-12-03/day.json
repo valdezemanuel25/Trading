@@ -3,7 +3,7 @@
  "orders": 6,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [
   "PANW",
   "NET"
