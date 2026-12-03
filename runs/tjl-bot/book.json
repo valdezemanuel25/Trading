@@ -7,7 +7,7 @@
    "version": "A",
    "shadow": "B",
    "grade": "Normal",
-   "status": "open",
+   "status": "closed",
    "entry_time": "2026-12-03T10:33:27.591530-05:00",
    "st": {
     "kind": "trigger",
@@ -256,7 +256,8 @@
    "hi_seen": 474.29,
    "carry_checked": "2026-12-03",
    "exit_reason": "Time 3:51",
-   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51"
+   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51",
+   "closed_at": "2026-12-03T15:46:33.627054-05:00"
   },
   "2026-12-03-NET-B": {
    "id": "2026-12-03-NET-B",
@@ -265,7 +266,7 @@
    "version": "B",
    "shadow": "A",
    "grade": "Normal",
-   "status": "open",
+   "status": "closed",
    "entry_time": "2026-12-03T10:49:32.115433-05:00",
    "st": {
     "kind": "trigger",
@@ -510,7 +511,8 @@
    "hi_seen": 389.0,
    "carry_checked": "2026-12-03",
    "exit_reason": "Time 3:51",
-   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51"
+   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51",
+   "closed_at": "2026-12-03T15:46:33.627054-05:00"
   }
  },
  "ab_last": "B",
