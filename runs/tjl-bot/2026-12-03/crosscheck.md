@@ -1,0 +1,25 @@
+### Webull cross-check (2026-12-03)
+Names with Webull premarket data: 75 of 75. Data disagreements: 19. Flagged by both: NET, PANW. Flagged by the bot only: none. Webull gappers the bot didn't flag: 4.
+- data AMD: premarket high 469.76 (bot) vs 465.10 (Webull); premarket volume 796,083 (bot) vs 425,440 (Webull)
+- data AMZN: premarket volume 1,059,031 (bot) vs 659,374 (Webull)
+- data BB: premarket volume 1,189,353 (bot) vs 748,633 (Webull)
+- data BE: premarket volume 1,024,015 (bot) vs 556,751 (Webull)
+- data BX: premarket high 121.00 (bot) vs 122.52 (Webull)
+- data CRWD: premarket volume 1,045,352 (bot) vs 607,538 (Webull)
+- data DELL: premarket volume 243,467 (bot) vs 142,235 (Webull)
+- data EBAY: premarket high 108.25 (bot) vs 109.18 (Webull)
+- data GME: premarket volume 107,466 (bot) vs 61,454 (Webull)
+- data META: premarket high 648.40 (bot) vs 644.50 (Webull); premarket volume 227,760 (bot) vs 130,642 (Webull)
+- data MRNA: premarket volume 182,918 (bot) vs 127,332 (Webull)
+- data MSFT: premarket volume 343,139 (bot) vs 190,041 (Webull)
+- data NET: premarket volume 514,217 (bot) vs 293,500 (Webull)
+- data PANW: premarket volume 931,128 (bot) vs 500,543 (Webull)
+- data PLTR: premarket volume 429,901 (bot) vs 279,743 (Webull)
+- data QCOM: prior close 166.60 (bot) vs 165.68 (Webull)
+- data TSLA: premarket volume 1,003,135 (bot) vs 597,989 (Webull)
+- data TWST: premarket high 118.60 (bot) vs 119.67 (Webull)
+- data ZM: prior close 89.90 (bot) vs 89.65 (Webull)
+- missed BB (Webull gap +3.8%): passed but ranked below the top 2 (A+ boxes, then gap): final = NET, PANW
+- missed CRWD (Webull gap +7.2%): passed but ranked below the top 2 (A+ boxes, then gap): final = NET, PANW
+- missed IBM (Webull gap +4.9%): failed step 1: ADR20 < 3%
+- missed IONQ (Webull gap +6.8%): failed step 1: below 200d
