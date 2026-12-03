@@ -1,1 +1,2 @@
 {"ts": "2026-12-03T09:15:06-05:00", "kind": "plan", "final": ["PANW", "NET"], "spy": "Sideways", "step1": 18, "gappers": ["PANW", "NET", "CRWD", "BB"]}
+{"ts": "2026-12-03T10:33:30-05:00", "kind": "entry", "trade": "2026-12-03-PANW-A", "grade": "Normal", "qty": 5, "fill": 468.78, "stop": 444.91, "risk": 119.35, "targets": [[1, 1, 492.49], [2, 1, 516.28]], "shadow": "B", "catalyst": "None", "outside_spy_rule": true}

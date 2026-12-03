@@ -1,5 +1,259 @@
 {
- "trades": {},
- "ab_last": null,
+ "trades": {
+  "2026-12-03-PANW-A": {
+   "id": "2026-12-03-PANW-A",
+   "date": "2026-12-03",
+   "ticker": "PANW",
+   "version": "A",
+   "shadow": "B",
+   "grade": "Normal",
+   "status": "open",
+   "entry_time": "2026-12-03T10:33:27.591530-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-03",
+    "time_et": "10:33",
+    "ticker": "PANW",
+    "liquid": "xyz:PANW",
+    "group": "Software",
+    "chart": {
+     "pmh": 450.5,
+     "hod_before": 468.33,
+     "hod": 468.7,
+     "lod": 444.9125,
+     "last": 468.7,
+     "cur_high": 468.7,
+     "last_done_close": 466.95,
+     "last_done_time": "10:25",
+     "vwap": 460.3078525834653,
+     "ema8": 463.30882318555894,
+     "ema21": 456.9191780850637,
+     "rth_vol": 5188823.0
+    },
+    "pmh": 450.5,
+    "trigger_level": 468.33,
+    "confirm_5m": true,
+    "rvol_b": 3.0722934078748225,
+    "rvol_days": 14,
+    "pm_rvol": 7.6653579213588525,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": true
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": true
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "A",
+     "B"
+    ],
+    "real": "A",
+    "shadow": "B",
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": false,
+     "7": false,
+     "8": true,
+     "9": false
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 5.08,
+      "notional": 2462.69,
+      "leverage": 2,
+      "margin": 1231.35,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 444.9125,
+      "liquid_entry_ref": 468.7,
+      "liquid_stop": 444.91,
+      "one_r_liquid": 23.79,
+      "quantity": 5.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 492.49,
+        "quantity": 1.0
+       },
+       {
+        "r": 2.0,
+        "price": 516.28,
+        "quantity": 1.0
+       }
+      ],
+      "breakeven_at": 492.49
+     },
+     "B": {
+      "stop_pct": 6.02,
+      "notional": 2074.63,
+      "leverage": 2,
+      "margin": 1037.31,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 440.4634,
+      "liquid_entry_ref": 468.7,
+      "liquid_stop": 440.46,
+      "one_r_liquid": 28.24,
+      "quantity": 4.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 489.88,
+        "quantity": 1.0
+       }
+      ],
+      "breakeven_at": 496.94
+     }
+    },
+    "spy_state": "Sideways",
+    "catalyst": "",
+    "catalyst_type": "None",
+    "gap": 0.08870927875821844,
+    "row": {
+     "adr20": 0.058501900569064534,
+     "ext20": 0.16948380895945192,
+     "pos52": 0.9052277267224677,
+     "prior_close": 404.58,
+     "pdh": 407.05,
+     "pm_vol": 931128.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-12-03 PANW A",
+      "date:Date:start": "2026-12-03",
+      "date:Date:is_datetime": 0,
+      "Ticker": "PANW",
+      "Status": "Planned",
+      "Version": "A: TJL-report",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "4 Market cap $100B+",
+       "8 Upper 52-week range"
+      ],
+      "Sector": "Software",
+      "Catalyst": "",
+      "Catalyst type": "None",
+      "SPY regime": "Sideways",
+      "Gap %": 8.87,
+      "Premarket RVOL": 7.67,
+      "ADR20 %": 5.85,
+      "Extension vs 20d SMA %": 16.95,
+      "52w range position %": 91.0,
+      "Premarket high": 450.5,
+      "Trigger price": 468.33,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-03T10:33:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 468.7,
+      "Stop price": 444.91,
+      "Stop %": 5.08,
+      "Risk $": 125.0,
+      "Position $": 2462.69,
+      "Leverage": 2,
+      "Margin $": 1231.35,
+      "Trail method": "21-EMA 5m",
+      "Partial 1 price": 492.49,
+      "Partial 2 price": 516.28,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 468.70, Webull stop 444.91; RVOL B 3.07; entry price = Liquid mark at trigger; replace with the fill"
+     },
+     {
+      "Trade": "2026-12-03 PANW B (shadow)",
+      "date:Date:start": "2026-12-03",
+      "date:Date:is_datetime": 0,
+      "Ticker": "PANW",
+      "Status": "Shadow",
+      "Version": "B: TJL-bot",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "4 Market cap $100B+",
+       "8 Upper 52-week range"
+      ],
+      "Sector": "Software",
+      "Catalyst": "",
+      "Catalyst type": "None",
+      "SPY regime": "Sideways",
+      "Gap %": 8.87,
+      "Premarket RVOL": 7.67,
+      "ADR20 %": 5.85,
+      "Extension vs 20d SMA %": 16.95,
+      "52w range position %": 91.0,
+      "Premarket high": 450.5,
+      "Trigger price": 468.33,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-03T10:33:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 468.7,
+      "Stop price": 440.46,
+      "Stop %": 6.02,
+      "Risk $": 125.0,
+      "Position $": 2074.63,
+      "Leverage": 2,
+      "Margin $": 1037.31,
+      "Trail method": "Swing low 5m",
+      "Partial 1 price": 489.88,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 468.70, Webull stop 440.46; RVOL B 3.07; shadow: result simulated from Webull 5m bars after the close"
+     }
+    ],
+    "outside_spy_rule": true
+   },
+   "risk_planned": 125.0,
+   "stop0": 444.91,
+   "stop_now": 444.91,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 1,
+     "price": 492.49,
+     "done": false
+    },
+    {
+     "n": 2,
+     "qty": 1,
+     "price": 516.28,
+     "done": false
+    }
+   ],
+   "entry_id": "fc69294f-86b7-4611-bcf6-b8f2ed7bd3a5",
+   "stop_id": "a1e6bc2e-0136-4c0e-b2f6-81b1411f3c26",
+   "order_ids": [
+    "fc69294f-86b7-4611-bcf6-b8f2ed7bd3a5",
+    "a1e6bc2e-0136-4c0e-b2f6-81b1411f3c26"
+   ],
+   "n": 2,
+   "catalyst": {
+    "catalyst": false,
+    "type": "None",
+    "trap": false,
+    "headline": ""
+   },
+   "fill": 468.78,
+   "qty": 5,
+   "qty_open": 5,
+   "risk_actual": 119.35
+  }
+ },
+ "ab_last": "A",
  "start_equity": 99999.82
 }
