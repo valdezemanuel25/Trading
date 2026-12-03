@@ -251,7 +251,8 @@
    "fill": 468.78,
    "qty": 5,
    "qty_open": 5,
-   "risk_actual": 119.35
+   "risk_actual": 119.35,
+   "hi_seen": 473.28
   }
  },
  "ab_last": "A",
