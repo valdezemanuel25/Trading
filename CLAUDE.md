@@ -8,7 +8,7 @@ taken from a YouTube trader's videos and blogs; source of truth: `docs/intraday-
 caps premarket, flags at most 2 names, buys breakouts on Alpaca **paper**, manages them and reports.
 
 Before changing the bot, read `docs/tjl-bot.md` (how it runs, limits, kill switches, setup, known limits) and
-`docs/audit-2026-11-30.md` (latest audit: what was fixed, what is still open, the user's decisions).
+`docs/audit-2026-12-03.md` (latest audit, first live trades: what was fixed, what is still open, the user's decisions; the previous one is `docs/audit-2026-11-30.md`).
 
 Everything else is older research, kept for reference: ES-futures backtests (`backtest/`, `research/`, `data/`,
 `docs/strategy-search.md`, `docs/backtest-log.md`), the "Journal Triggers" TradingView/thinkorswim indicators (`pine/`,

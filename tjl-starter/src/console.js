@@ -104,7 +104,8 @@ export function nextRun(now) {
 const LABEL = { plan: "Morning scan", entry: "Entry", partial: "Partial exit", close: "Exit", closed: "Closed",
   carry: "Held overnight", "move stop": "Stop moved", kill: "Safety stop", eod: "Day closed out", error: "Error",
   "no entries": "Entries blocked", "setup not taken": "Setup skipped", "trigger skipped": "Trigger skipped",
-  "entry failed": "Entry failed", "entry recovered": "Entry recovered", "order error": "Order error", "stop missing": "Stop missing" };
+  "entry failed": "Entry failed", "entry recovered": "Entry recovered", "order error": "Order error", "stop missing": "Stop missing",
+  "stop placed": "Stop placed", "carry check": "15:45 check" };
 
 export function describe(e) {
   const tk = (id) => (id ? String(id).split("-")[3] || id : "");
@@ -114,6 +115,8 @@ export function describe(e) {
     case "partial": return `Sold ${e.qty} ${tk(e.trade)} at target ${e.target} (${e.fill ?? e.at}).`;
     case "close": return `Closed ${tk(e.trade)}: ${e.reason}${e.why ? ` (${e.why})` : ""}.`;
     case "closed": return e.trade ? `${tk(e.trade)} closed at the broker: ${e.reason}.` : "Market closed today.";
+    case "stop placed": return `Stop for ${e.qty} ${tk(e.trade)} at ${e.stop}.`;
+    case "carry check": return `${tk(e.trade)} ${e.carry ? "kept overnight" : "not kept overnight"}${e.why ? `: ${e.why}` : ""}.`;
     case "carry": return `Holding ${e.qty} ${tk(e.trade)} overnight, stop ${e.stop}.`;
     case "move stop": return `${tk(e.trade)} stop ${e.frm} to ${e.to}${e.why ? ` (${e.why})` : ""}.`;
     case "kill": return e.why;
@@ -166,15 +169,17 @@ export async function buildStatus(env, now = new Date(), f = fetch) {
     flags: { halt: names.has("HALT"), flatten: names.has("FLATTEN") },
     account: a ? { equity: num(a.equity), last_equity: num(a.last_equity), day_pnl: num(a.equity) - num(a.last_equity), trading_blocked: !!a.trading_blocked } : null,
     positions: pos.ok ? pos.v.map((p) => ({ symbol: p.symbol, qty: num(p.qty), avg: num(p.avg_entry_price), price: num(p.current_price), upl: num(p.unrealized_pl), stop: stops[p.symbol] ?? null })) : [],
-    day: day.ok && day.v ? { orders: day.v.orders || 0, halted: day.v.halted || null, plan_done: !!day.v.plan_done, eod_done: !!day.v.eod_done, final: day.v.final || [], spy: day.v.spy || null } : null,
+    day: day.ok && day.v ? { orders: day.v.orders || 0, halted: day.v.halted || null, plan_done: !!day.v.plan_done, eod_done: !!day.v.eod_done, final: day.v.final || [], spy: day.v.spy || null, last_tick: day.v.last_tick || null } : null,
     trades: trades.map((t) => ({ id: t.id, ticker: t.ticker, version: t.version, grade: t.grade, status: t.status, fill: t.fill ?? null, stop: t.stop_now ?? null, risk: t.risk_actual ?? t.risk_planned ?? null, exit_reason: t.exit_reason || null })),
-    start_equity: book.ok && book.v ? book.v.start_equity : null,
+    // P&L since the test started, as the bot measures it (Bot.test_pnl): earlier days' closed trades + today's account
+    // change. No balance is stored on the public state branch (audit 2026-12-03).
+    test_pnl: book.ok && book.v && a ? Object.values(book.v.trades || {}).filter((t) => t.status === "closed" && t.pnl != null && t.date < ny.day).reduce((s, t) => s + num(t.pnl), 0) + num(a.equity) - num(a.last_equity) : null,
     scan: m ? {
       spy: m.spy ? { date: m.spy.date, close: m.spy.close, sma200: m.spy.sma200, above200: m.spy.above200, state: m.spy.state } : null,
       final: m.final || [], watchlist: m.watchlist || [],
       rows: (m.rows || []).map((r) => ({ ticker: r.ticker, group: r.group, gap: r.gap, rvol: r.pm_rvol, boxes: r.boxes, count: r.box_count, blocked: r.blocked || null, core: !!r.core })),
     } : null,
-    events: (events.ok ? events.v : []).slice(-40).reverse().map((e) => ({ ts: e.ts, kind: e.kind, label: LABEL[e.kind] || e.kind, text: describe(e) })),
+    events: (events.ok ? events.v : []).filter((e) => e.kind !== "heartbeat").slice(-40).reverse().map((e) => ({ ts: e.ts, kind: e.kind, label: LABEL[e.kind] || e.kind, text: describe(e) })),
     runs: (runs.ok ? runs.v : []).map((r) => ({ id: r.id, event: r.event, status: r.status, conclusion: r.conclusion, created_at: r.created_at, started_at: r.run_started_at, updated_at: r.updated_at, url: r.html_url })),
     next_run: nextRun(now),
     limits: LIMITS,

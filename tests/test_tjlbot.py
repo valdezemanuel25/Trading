@@ -590,3 +590,62 @@ def test_a_position_closed_outside_the_bot_is_not_called_a_stop_out(tmp_path):
     at(clk, "16:12")
     bot.eod()
     assert _real_row(bot)["Rule followed"] == "__NO__"
+
+
+# ---------- audit 2026-12-03 ----------
+def test_shadow_row_counts_as_rule_followed_and_keeps_the_spy_tag(tmp_path):
+    bot, api, mk, clk = make(tmp_path, catalyst_ok=False)
+    bot.plan["spy"] = {"state": "Sideways", "above200": True}
+    bot.tick(clk["t"])
+    at(clk, "16:12")
+    bot.eod()
+    rows = [r["properties"] for r in json.load(open(os.path.join(bot.dd, "notion_rows.json")))]
+    shadow = [r for r in rows if r["Status"] == "Shadow"]
+    assert shadow and all(r["Rule followed"] == "__YES__" for r in shadow)
+    assert all(r["Notes"].startswith("Outside SPY rule") for r in shadow)
+
+
+def test_no_account_balance_in_the_book(tmp_path):
+    root = os.path.join(tmp_path, "runs", "tjl-bot")
+    os.makedirs(root)
+    json.dump({"trades": {}, "ab_last": None, "start_equity": 99999.0}, open(os.path.join(root, "book.json"), "w"))
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    bot.save()
+    assert "start_equity" not in json.load(open(os.path.join(root, "book.json")))
+
+
+def test_test_drawdown_pause_uses_trade_pnl_not_a_stored_balance(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.book["trades"]["old"] = {"id": "old", "date": "2026-11-01", "ticker": "NVDA", "status": "closed",
+                                 "pnl": -2600.0}
+    assert bot.entry_allowed(clk["t"], api.account(), bot.flags())       # -$2,600 so far: still trading
+    api.last_equity = float(api.account()["equity"]) + 400                # today -$400: -$3,000 in all
+    assert not bot.entry_allowed(clk["t"], api.account(), bot.flags())
+    assert "drawdown" in bot.daily["halted"]
+
+
+def test_order_trail_is_in_the_event_log(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    ev = {e["kind"]: e for e in _events(bot)}
+    assert ev["entry"]["client_order_id"] == f"{t['id']}-E1" and ev["entry"]["order_id"] == t["entry_id"]
+    assert ev["stop placed"]["order_id"] == t["stop_id"] and ev["stop placed"]["client_order_id"].endswith("-S2")
+    assert ev["stop placed"]["qty"] == t["qty"] and ev["stop placed"]["stop"] == t["stop0"]
+    bot.tick(at(clk, "15:46"))                                            # not in profit: closed at the carry check
+    ev = {e["kind"]: e for e in _events(bot)}
+    assert ev["carry check"]["carry"] is False and ev["carry check"]["trade"] == t["id"]
+    assert ev["close"]["fill"] and ev["close"]["client_order_id"].startswith(t["id"] + "-X")
+
+
+def test_heartbeat_marks_the_loop_alive(tmp_path):
+    bot, api, mk, clk = make(tmp_path, now="11:00")
+    bot.daily["final"] = []
+    def five_minutes(_s):
+        clk["t"] += dt.timedelta(minutes=5)
+    bot.sleep = five_minutes
+    bot.run_until(11 * 60 + 30)                                           # ticks at 11:00, :05, ... :25
+    beats = [e for e in _events(bot) if e["kind"] == "heartbeat"]
+    assert [b["ts"][11:16] for b in beats] == ["11:00", "11:15"] and beats[-1]["ticks"] == 4
+    assert beats[0]["halt"] is False and bot.daily["last_tick"].startswith(f"{DAY}T11:25")

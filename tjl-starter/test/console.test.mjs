@@ -44,7 +44,7 @@ test("Access: fails closed without settings or token, accepts only a valid token
 // A fake GitHub + Alpaca for the status document.
 function fakeWorld(log = []) {
   const files = {
-    "runs/tjl-bot/book.json": JSON.stringify({ trades: { "2026-12-01-NVDA-A": { id: "2026-12-01-NVDA-A", date: "2026-12-01", ticker: "NVDA", version: "A", grade: "Normal", status: "open", fill: 180.5, stop_now: 176, risk_actual: 248 } }, start_equity: 25000 }),
+    "runs/tjl-bot/book.json": JSON.stringify({ trades: { "2026-12-01-NVDA-A": { id: "2026-12-01-NVDA-A", date: "2026-12-01", ticker: "NVDA", version: "A", grade: "Normal", status: "open", fill: 180.5, stop_now: 176, risk_actual: 248 }, "2026-11-30-MU-B": { id: "2026-11-30-MU-B", date: "2026-11-30", ticker: "MU", version: "B", grade: "Normal", status: "closed", pnl: -40 } } }),
     "runs/tjl-bot/2026-12-01/day.json": JSON.stringify({ orders: 2, halted: null, plan_done: true, eod_done: false, final: ["NVDA"], spy: "Trend up" }),
     "runs/tjl-bot/2026-12-01/events.jsonl": [
       { ts: "2026-12-01T09:15:05-05:00", kind: "plan", final: ["NVDA"], spy: "Trend up", step1: 20 },
@@ -79,6 +79,7 @@ test("status: latest session up to today, account from Alpaca paper, stops match
   assert.deepEqual(s.flags, { halt: true, flatten: false });
   assert.equal(s.account.equity, 25120.4);
   assert.ok(Math.abs(s.account.day_pnl - 120.4) < 1e-9);
+  assert.ok(Math.abs(s.test_pnl - 80.4) < 1e-9);         // earlier closed trades + today, no stored balance
   assert.deepEqual(s.positions, [{ symbol: "NVDA", qty: 55, avg: 180.5, price: 182.7, upl: 121, stop: 176 }]);
   assert.equal(s.trades[0].ticker, "NVDA");
   assert.equal(s.events[0].kind, "entry");

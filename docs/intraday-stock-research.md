@@ -32,6 +32,8 @@ Read this first in a new session that continues this work.
 - **Daily loss -$500 "no matter what"** (user, 2026-11-26, tightens the limit above): realized + open + carried. A new trade's risk is cut to what is left of the $500 (so two stops can never exceed it), and at -$500 everything is closed for the day.
 - **Keep all filters, in tiers** so there is activity most days on paper: the core Trend Join filters are the daily screen (setups on about 65-70% of days); the focus filters (ADR >= 4-6%, $100B+ cap, high liquidity, hot sector, near highs, not extended) grade a setup A+ and size it up. Paper results by grade will show whether the focus filters matter.
 - **SPY is a confidence ruler, not a gate** (user, 2026-12-01): "open a position if it follows the rules; use SPY as a confidence ruler; don't stop every trade". Full risk ($250 normal / $500 A+) only when SPY is above its 200-day and not "Sideways"; otherwise half risk ($125 / $250), tagged "Outside SPY rule". Replaces Claude's draft defaults (sideways = no trades; below the 200-day = A+ only), which left the bot with no tradable name (11/30: 0 of 75 could be A+; 12/01: SPY sideways). Box 9 ("SPY trending") still counts toward A+. Tagged trades can be split out in the go/no-go audit.
+- **No company catalyst needed** (user, 2026-12-03, after the first live day): "any trade is fine as long as it's within the risk and rules defined already". A name with no company news (PANW on 12-03 gapped on sector news) is traded when it passes the other rules; the catalyst only ticks A+ box 6. Replaces the source trader's "no catalyst found = SKIP" (her AI prompts, below). A trap headline (offering, probe, miss, denied rumor) still drops the name.
+- **Overnight carry applies to every grade** (user, 2026-12-03): "if in profit then keep; we will see how overnight holdings impact this project". Normal trades as well as A+ carry under the 15:45 rule above (plus the bot's caps in `docs/tjl-bot.md`); the "Normal: flat by 3:51" line in Step 3 is superseded. The "Held overnight" Notion field splits the results.
 
 ## Sources reviewed (all Humbled Trader, YouTube)
 Videos were watched with the `/watch` skill. Gemini returned HTTP 503 ("high demand") on every model for hours on 2026-11-26, even for plain text calls, so the summaries came from Claude Code on the user's PC (local engine: captions + frames). Timestamps refer to the videos.
@@ -244,7 +246,7 @@ Verbatim rules: "Premarket selection, all required: Gap % vs prev close > 3%; Pr
 - RVOL caveat (hers): free data (yfinance) has almost no premarket volume, so her RVOL is today's volume / 20-day average volume, a full-day stand-in; true premarket RVOL needs a premarket feed. **We use Webull's real extended-hours volume instead.**
 - Her scanner pre-filters movers at |gap| >= 4% and price >= $3 (top 12) before the 3% rule; a quiet morning can be thin ("temporarily lower the gap filter to 2%" for a demo).
 - Swing list (not traded by us yet): gap >= 8%, price > $3, open > prior-day high, open > 200-day SMA, market cap >= $800M, real catalyst (earnings on the gap day, or news with no earnings); entries/exits "still being built". Backtest: 57.6% / PF 5.34 (news), 44.7% / PF 2.57 (earnings).
-- Catalyst handling in her prompts: no catalyst found = SKIP; up on bad news (dilution, probe, miss) = TRAP. Catalyst ranking used by her second AI: earnings/guidance > M&A > FDA > index inclusion > sympathy > analyst upgrade > none.
+- Catalyst handling in her prompts: no catalyst found = SKIP (we don't: user 2026-12-03, see Decisions); up on bad news (dilution, probe, miss) = TRAP. Catalyst ranking used by her second AI: earnings/guidance > M&A > FDA > index inclusion > sympathy > analyst upgrade > none.
 
 ### Version B: "TJL-bot" (IBKR bot, `rules.json`, video 6)
 Verbatim `rules.json`:
@@ -289,7 +291,7 @@ Flag **breakout-ready** daily charts: consolidating just under resistance with r
 - Premarket volume >= 20,000 shares and premarket relative volume >= 1.5 (video 4; video 6 uses >= 2.0, tag which one a trade met).
 - The gap **holds above** a daily level, not gapping **into** one (video 7's AZUL vs BBIO). Long only, so a gap into resistance is a skip.
 - Rank by gap %, take the top ~5 to the Webull "Trend Join" watchlist, trade at most 2 (videos 3, 7).
-- SPY regime "sideways" -> no trades that day (videos 3, 5).
+- ~~SPY regime "sideways" -> no trades that day (videos 3, 5).~~ Superseded 2026-12-01: SPY sets the risk (half risk when sideways or below the 200-day), it doesn't block trades.
 
 ### Step 3: grade (A+ = every box ticked)
 | # | A+ condition | Source |
@@ -305,7 +307,7 @@ Flag **breakout-ready** daily charts: consolidating just under resistance with r
 | 9 | SPY trending (not sideways) | video 3 |
 
 - **A+** -> risk 2% of the account; may carry the trailed last third overnight.
-- **Everything else that passes steps 1-2** -> normal, risk 1%; flat by 3:51.
+- **Everything else that passes steps 1-2** -> normal, risk 1%; ~~flat by 3:51~~ carries under the same 15:45 rule (user, 2026-12-03).
 - Log each condition's tick per trade so the 2-month paper test can show which conditions matter.
 
 ### Step 4: trigger and trade
@@ -313,7 +315,7 @@ Flag **breakout-ready** daily charts: consolidating just under resistance with r
 
 ## After-market analysis: draft defaults (chosen by Claude, 2026-11-26; change freely)
 Run once a day after the close, in the same message as the RSI(2) check (one "daily check" message from the user; no scheduled tasks).
-1. **Regime (SPY = `xyz:SP500`, weekday daily closes):** *trend* if the close is at least 1% from its 20-day SMA and the 20-day SMA's 5-day slope has the same sign; otherwise *sideways* -> no new Trend Join trades tomorrow (video 3: sideways days lost $77k). Also report the 200-day state; longs only below it with an A+ grade.
+1. **Regime (SPY = `xyz:SP500`, weekday daily closes):** *trend* if the close is at least 1% from its 20-day SMA and the 20-day SMA's 5-day slope has the same sign; otherwise *sideways* (video 3: sideways days lost $77k). Also report the 200-day state. ~~Sideways -> no new trades; below the 200-day -> A+ only~~: superseded 2026-12-01, both now mean half risk ("SPY is a confidence ruler" above).
 2. **Sector heat:** rank groups by 5-day and 20-day return (average rank): semis/AI (SMH; NVDA, AMD, AVGO, MU, MRVL, SNDK, WDC, LRCX, AMAT, ARM, TSM), software (IGV; MSFT, ORCL, NOW, CRWD, PANW, NET, PLTR), internet (GOOGL, META, AMZN, NFLX), crypto-linked (COIN, MSTR, HOOD, IREN, CIFR), energy (XLE, CVX, VST, GEV), health (XBI, LLY, MRNA, HIMS). Top 2 groups = hot.
 3. **Watchlist screen** (Liquid's US-listed stocks, weekday daily candles): prior close > $3 and above its own 200-day SMA (computed from weekday candles); ADR20; distance from the 20-day SMA; position in the available high/low range. Rank: hot sector first, then ADR20, then nearness to highs; mark anything > 10% above its 20-day SMA as extended.
 4. **Catalysts:** `upcoming_earnings` (week) and `get_news` headlines for the names on the list.

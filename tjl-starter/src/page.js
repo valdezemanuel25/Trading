@@ -359,7 +359,7 @@ footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:v
   function renderRisk() {
     var L = S.limits, a = S.account, d = S.day || {}, pnl = a ? a.day_pnl : null, used = pnl == null ? null : Math.max(0, -pnl);
     function st(u, lim) { if (u == null) return badge('b-grey', 'No data'); var p = u / lim; return p >= 1 ? badge('b-red', 'Reached') : p >= 0.8 ? badge('b-amber', 'Near limit') : badge('b-green', 'Within limit'); }
-    var dd = S.start_equity && a ? a.equity - S.start_equity : null;
+    var dd = S.test_pnl != null ? S.test_pnl : null;
     var rows = [
       ['Daily loss limit', money(L.daily_max_loss), money(used), st(used, L.daily_max_loss)],
       ['Trades per day', L.max_trades_per_day, tradesToday().length, st(tradesToday().length, L.max_trades_per_day)],
@@ -368,7 +368,7 @@ footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:v
       ['Risk per trade', money(L.risk_normal) + ' · A+ ' + money(L.risk_aplus), '–', badge('b-green', 'Enforced')],
       ['Position size cap', money(L.notional_cap), '–', badge('b-green', 'Enforced')],
       ['Overnight position cap', money(L.carry_max_notional), '–', badge('b-green', 'Enforced')],
-      ['Test drawdown pause', money(L.test_drawdown_pause), dd == null ? 'Starts with first trade' : money(dd, true), dd == null ? badge('b-grey', 'Not started') : st(Math.max(0, -dd), L.test_drawdown_pause)],
+      ['Test drawdown pause', money(L.test_drawdown_pause), dd == null ? 'No data' : money(dd, true), dd == null ? badge('b-grey', 'No data') : st(Math.max(0, -dd), L.test_drawdown_pause)],
       ['Account type', 'Paper only', 'Paper', badge('b-green', 'Enforced')]];
     $('riskrows').innerHTML = rows.map(function (r) { return '<tr><td data-l="Limit">' + esc(r[0]) + '</td><td class="r num" data-l="Setting">' + esc(r[1]) + '</td><td class="r num" data-l="Used today">' + esc(r[2]) + '</td><td data-l="Status">' + r[3] + '</td></tr>'; }).join('');
   }

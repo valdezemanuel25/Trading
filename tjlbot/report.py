@@ -10,6 +10,7 @@ from tjl import config as C
 from . import settings as S
 
 LIQUID_ONLY = ("Leverage", "Margin $")
+OUTSIDE_NOTE = "Outside SPY rule (SPY below its 200-day or sideways: half risk)"
 
 
 def apply_fills(t, fills):
@@ -87,7 +88,7 @@ def notion_rows(bot, touched, sims):
         if v in sim:
             props["MFE R"], props["MAE R"] = sim[v]["mfe_r"], sim[v]["mae_r"]
         props["Notes"] = "; ".join(x for x in (
-            "Outside SPY rule (SPY below its 200-day or sideways: half risk)" if st.get("outside_spy_rule") else "",
+            OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
             f"Executor: Alpaca paper bot (feed {S.FEED})",
             f"planned risk ${t['risk_planned']:.0f}" + (f" (target ${st.get('risk_target')})" if st.get("risk_target") else ""),
             f"sim_r={sim[v]['r']:+.3f}" if v in sim else "",
@@ -104,7 +105,11 @@ def notion_rows(bot, touched, sims):
                   "date:Exit time:start": s["final_time"], "date:Exit time:is_datetime": 1,
                   "Exit reason": _exit_reason(s["final_reason"]), "MFE R": s["mfe_r"], "MAE R": s["mae_r"],
                   "Fees $": 0, "P&L $": round(s["r"] * s["risk"], 2),
-                  "Notes": f"Executor: Alpaca paper bot; shadow simulated from 5m bars; sim_r={s['r']:+.3f}"}
+                  # a simulation follows the rules by construction; unset, Notion's checkbox read as "broken"
+                  "Rule followed": "__YES__",
+                  "Notes": "; ".join(x for x in (
+                      OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
+                      f"Executor: Alpaca paper bot; shadow simulated from 5m bars; sim_r={s['r']:+.3f}") if x)}
             rows.append({"key": sh["Trade"], "action": "upsert", "properties": _clean(sh)})
     for name, sk in bot.daily["skipped"].items():
         if any(t["ticker"] == name and t["date"] == today for t in touched):
