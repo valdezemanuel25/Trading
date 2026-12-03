@@ -252,7 +252,7 @@
    "qty": 5,
    "qty_open": 5,
    "risk_actual": 119.35,
-   "hi_seen": 473.28
+   "hi_seen": 473.3499
   },
   "2026-12-03-NET-B": {
    "id": "2026-12-03-NET-B",
@@ -501,7 +501,8 @@
    "fill": 379.21,
    "qty": 6,
    "qty_open": 6,
-   "risk_actual": 118.5
+   "risk_actual": 118.5,
+   "hi_seen": 382.04
   }
  },
  "ab_last": "B",
