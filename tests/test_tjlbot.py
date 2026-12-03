@@ -649,3 +649,68 @@ def test_heartbeat_marks_the_loop_alive(tmp_path):
     beats = [e for e in _events(bot) if e["kind"] == "heartbeat"]
     assert [b["ts"][11:16] for b in beats] == ["11:00", "11:15"] and beats[-1]["ticks"] == 4
     assert beats[0]["halt"] is False and bot.daily["last_tick"].startswith(f"{DAY}T11:25")
+
+
+# ---------- watch-only study (user 2026-12-03) ----------
+def test_breakout_replay_matches_the_trigger_rule():
+    from tjl import shadow
+    bars = _today()["MU"]                                   # PM high 104; RTH highs 103.5, 103.8, then 105 at 10:30
+    a = shadow.breakout(bars, DAY, "A")
+    # the 10:30 bar opened above the 104 level (the fixture opens each bar at its close), so entry is that open
+    assert a["time"] == "10:30" and a["level"] == 104.0 and a["entry"] == 104.8
+    assert a["stop"] == pytest.approx(101.0)                                           # min(PMH 104 x 0.99, LOD 101)
+    b = shadow.breakout(bars, DAY, "B")
+    assert b["time"] == "10:30" and b["stop"] == pytest.approx(99.99)
+    assert shadow.breakout([x for x in bars if x["high"] < 104], DAY, "A") is None
+
+
+def _watch_bot(tmp_path):
+    bot, api, mk, clk = make(tmp_path, now="16:12")
+    mu = bot.plan["all_rows"]["MU"]
+    nvda = dict(mu, ticker="NVDA", gap=0.035)
+    amd = dict(mu, ticker="AMD", core=False, gap=0.05, checks={"gap >= 3%": True, "above prior-day high": False})
+    bot.plan.update(rows=[mu, nvda, amd], final=["MU"], all_rows={"MU": mu, "NVDA": nvda, "AMD": amd})
+    for t in ("NVDA", "AMD", "IONQ"):
+        mk.bars[t] = list(mk.bars["MU"])
+    mk.h["NVDA"] = _hist()["MU"]
+    ionq_pre = series(DAY, "08:30", [(102, 104, 103)] * 6, "PRE")          # 103 at 9:00 vs prior close 100: +3%
+    aapl_pre = series(DAY, "08:30", [(100, 101, 100.5)] * 6, "PRE")        # +0.5%: not a gapper
+    mk.premarket = lambda symbols, day, upto="09:00": {"IONQ": ionq_pre, "AAPL": aapl_pre}
+    os.makedirs(bot.dd, exist_ok=True)
+    json.dump({"all": {"IONQ": {"close": 50.0, "sma200": 70.0, "adr20": 0.08, "step1_fails": ["below 200d"],
+                                "levels": {"prior_close": 100.0}, "group": "Space"},
+                       "AAPL": {"close": 100.0, "sma200": 90.0, "adr20": 0.02, "step1_fails": ["ADR20 < 3%"],
+                                "levels": {"prior_close": 100.0}, "group": "Mega"}}},
+              open(os.path.join(bot.dd, "after_close.json"), "w"))
+    return bot, api, mk, clk
+
+
+def test_watch_only_names_are_simulated_and_reported_without_orders(tmp_path):
+    bot, api, mk, clk = _watch_bot(tmp_path)
+    bot.eod()
+    assert not api.submitted                                               # a study, never an order
+    w = bot.daily["watch"]
+    assert set(w) == {"NVDA", "AMD", "IONQ"}
+    assert w["NVDA"]["kind"] == "unranked" and "ranked 2 of 2" in w["NVDA"]["why"]
+    assert w["AMD"]["kind"] == "filtered" and "above prior-day high" in w["AMD"]["why"]
+    assert "below 200d" in w["IONQ"]["why"] and "200d 70.00" in w["IONQ"]["why"]
+    assert w["NVDA"]["A"]["time"] == "10:30" and w["NVDA"]["A"]["volume_ok"]          # PM RVOL 2.0 > 1.5
+    assert w["IONQ"]["A"]["volume_ok"] is False                             # no premarket history: RVOL unknown
+    rows = [r["properties"] for r in json.load(open(os.path.join(bot.dd, "notion_rows.json")))]
+    watch = [r for r in rows if "(watch:" in r["Trade"]]
+    assert len(watch) == 3 and all(r["Status"] == "Skipped" and "P&L $" not in r for r in watch)
+    assert all("watch-only, no order" in r["Notes"] for r in watch)
+    md = open(os.path.join(bot.dd, "report.md")).read()
+    assert "Watch-only" in md and "| IONQ | filtered: daily screen: below 200d" in md
+    assert any(e["kind"] == "watch" for e in _events(bot))
+
+
+def test_a_failing_watch_study_does_not_cost_the_report(tmp_path):
+    bot, api, mk, clk = _watch_bot(tmp_path)
+
+    def broken(*a, **k):
+        raise RuntimeError("data down")
+    mk.premarket = broken
+    bot.eod()
+    assert os.path.exists(os.path.join(bot.dd, "report.md")) and bot.daily["eod_done"]
+    assert any(e["kind"] == "error" and e["where"] == "eod watch" for e in _events(bot))

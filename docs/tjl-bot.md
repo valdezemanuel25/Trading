@@ -167,6 +167,18 @@ adopted or restored, a partial skipped or recovered after a restart, an unplanne
 outside the bot, e.g. by hand in the Alpaca app). Kills and the daily loss limit are rules, so they don't count.
 Shadow rows are simulations of the rules, so they are always "Rule followed" YES and keep the "Outside SPY rule" note.
 
+**Watch-only rows** (user, 2026-12-03, after the missed-trades review): after the close the bot replays its own
+breakout (`tjl.shadow.breakout`, both versions) and simulates the exits on names it watched but did not trade, and
+places no order for them. Two kinds, at most 8 a day (`WATCH_MAX`):
+- `unranked`: passed the morning rules but ranked below the final 2.
+- `filtered`: gapped >= 3% by 9:00 but a rule dropped it (daily screen, morning rules or a catalyst trap). The rule and
+  its numbers are logged.
+Results are in `day.json` (`watch`), a `watch` event, a "Watch-only" table in `report.md`, and Notion rows titled
+`<date> <TICKER> (watch: <kind>)` with Status "Skipped". The Notes hold each version's breakout time, entry, stop,
+simulated R and whether the volume rule was met. They carry no P&L $, so they never add up with real trades. They are
+the evidence for ranking and filter changes (first-to-trigger, PM-RVOL ranking, ADR 2.5%, a 200-day exception), to
+be judged after 20-30 trading days, not on one.
+
 `report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
 unplanned carries, kills, and a line saying when no 9:15 plan was made (the morning job didn't run or crashed), so a
 broken day doesn't read like a quiet one. The state is pushed to `tjl-state` right after every change at the broker

@@ -735,6 +735,10 @@ class Bot:
             for s, sk in self.daily["skipped"].items():
                 if sk.get("st"):
                     sims["skip-" + s] = report.simulate(sk["st"], bars.get(s, []), self.day)
+        try:
+            self.daily["watch"] = self.watch(touched)
+        except Exception as e:   # noqa: BLE001  the watch-only study must never cost the day's report
+            self.event("error", where="eod watch", error=repr(e), trace=traceback.format_exc(limit=3)[-600:])
         rows = report.notion_rows(self, touched, sims)
         _save(os.path.join(self.dd, "notion_rows.json"), rows)
         with open(os.path.join(self.dd, "report.md"), "w") as f:
@@ -748,6 +752,95 @@ class Bot:
                 self.log(f"alert failed: {e!r}"[:200])
         self.save()
         self._sync(force=True)
+
+    # ---------- watch-only study (no orders) ----------
+    def watch_candidates(self):
+        """Names the bot watched but did not trade (user 2026-12-03, from the missed-trades review): every name that
+        passed the morning rules but was not in the final 2 ("unranked"), and every universe name that gapped >= 3%
+        by 9:00 but a rule filtered out ("filtered"), with the rule and its numbers. {ticker: info}"""
+        plan = self.plan or {}
+        if not plan.get("all_rows"):
+            return {}
+        taken = {t["ticker"] for t in self.trades_today()} | {k for k, v in self.daily["skipped"].items() if v.get("st")}
+        rows, out = plan["all_rows"], {}
+        ranked = [r["ticker"] for r in plan.get("rows", []) if r["core"] and not r.get("blocked")]
+        for i, t in enumerate(ranked):
+            r = rows[t]
+            if t in taken or t in self.daily["final"]:
+                continue
+            if t in self.daily["skipped"]:   # dropped at 9:15 (catalyst trap)
+                why = self.daily["skipped"][t]["why"]
+                out[t] = {"kind": "filtered", "why": why, "gap": r["gap"], "pm_rvol": r.get("pm_rvol"),
+                          "group": r.get("group")}
+            elif t not in plan.get("final", []):
+                out[t] = {"kind": "unranked", "why": f"ranked {i + 1} of {len(ranked)} (A+ boxes, then gap; "
+                          f"max {C.MAX_TRADES_PER_DAY} trades a day)", "gap": r["gap"], "pm_rvol": r.get("pm_rvol"),
+                          "group": r.get("group")}
+        for t, r in rows.items():
+            if not r["core"] and r["gap"] >= C.GAP_MIN and t not in taken:
+                failed = ", ".join(k for k, ok in r["checks"].items() if not ok)
+                out[t] = {"kind": "filtered", "why": f"morning rules: fails {failed}", "gap": r["gap"],
+                          "pm_rvol": r.get("pm_rvol"), "group": r.get("group")}
+        ac = _load(os.path.join(self.dd, "after_close.json"), None)
+        if ac:   # the daily screen's rejects: their premarket gap is only known from today's bars
+            rest = [t for t in C.UNIVERSE if t not in rows and t in ac.get("all", {})]
+            pre = self.mk.premarket(rest, self.day, S.PM_DATA_TO) if rest else {}
+            for t in rest:
+                bars = [b for b in pre.get(t, []) if b["session"] == "PRE" and minutes_et(b["t"]) < S.SCAN_AT - 15]
+                m = ac["all"][t]
+                prior = (m.get("levels") or {}).get("prior_close") or m.get("close")
+                if not bars or not prior:
+                    continue
+                gap = bars[-1]["close"] / prior - 1
+                if gap < C.GAP_MIN:
+                    continue
+                nums = [f"close {m['close']:.2f} vs 200d {m['sma200']:.2f}" if m.get("sma200") else "no 200d SMA",
+                        f"ADR20 {m['adr20'] * 100:.1f}%" if m.get("adr20") is not None else ""]
+                out[t] = {"kind": "filtered", "why": "daily screen: " + ", ".join(m.get("step1_fails") or ["?"])
+                          + " (" + ", ".join(x for x in nums if x) + ")", "gap": gap, "pm_rvol": None,
+                          "group": m.get("group")}
+        keep = sorted(out, key=lambda t: (out[t]["kind"] != "unranked", -out[t]["gap"]))[:S.WATCH_MAX]
+        return {t: out[t] for t in keep}
+
+    def watch(self, touched):
+        """Replay the bot's breakout on each watch-only name with the day's bars, both versions, and simulate the exits
+        (tjl.shadow): the evidence for or against ranking and filter changes. Volume eligibility is recorded, not
+        enforced, so a result can be split by it. Nothing here places an order."""
+        cand = self.watch_candidates()
+        if not cand:
+            return {}
+        names = sorted(cand)
+        bars = self.mk._get(names, "5Min", et(self.day, "04:00"), self.mk._sip_end(et(self.day, "16:00")))
+        hist = self.mk.hist5(names, self.day)
+        risk_usd = C.risk_for("Normal", (self.plan or {}).get("spy") or {})[0]
+        for t, w in cand.items():
+            b, h = bars.get(t, []), hist.get(t, [])
+            if w["pm_rvol"] is None:
+                pm = morning._pre_stats(h + b, self.day, S.SCAN_AT - 15)
+                w["pm_rvol"] = pm and pm["pm_rvol"]
+            w["risk"] = risk_usd
+            for v in ("A", "B"):
+                bo = shadow.breakout(b, self.day, v)
+                if not bo:
+                    w[v] = None
+                    continue
+                sim = shadow.simulate(b, self.day, bo["start_min"], bo["entry"], bo["stop"], v)
+                if v == "A":
+                    ok = w["pm_rvol"] is not None and w["pm_rvol"] > C.RVOL_A
+                    rv = w["pm_rvol"]
+                else:
+                    rv, _n = trigger.intraday_rvol(h, self.day, max(bo["minutes"] - S.SIP_DELAY_MIN, 9 * 60 + 35), b)
+                    ok = rv is not None and rv >= C.RVOL_B
+                w[v] = {"time": bo["time"], "entry": round(bo["entry"], 2), "stop": round(bo["stop"], 2),
+                        "r": round(sim["r_gross"], 3), "usd": round(sim["r_gross"] * risk_usd, 2),
+                        "mfe_r": round(sim["mfe_r"], 2), "mae_r": round(sim["mae_r"], 2),
+                        "exit": sim["final_reason"], "exit_time": sim["final_time"].strftime("%H:%M"),
+                        "rvol": round(rv, 2) if rv is not None else None, "volume_ok": ok}
+            w["gap"] = round(w["gap"], 4)
+            w["pm_rvol"] = round(w["pm_rvol"], 2) if w["pm_rvol"] is not None else None
+        self.event("watch", names={t: (w["kind"], (w["A"] or {}).get("r"), (w["B"] or {}).get("r"))
+                                   for t, w in cand.items()})
+        return cand
 
     # ---------- the job ----------
     def auto(self):

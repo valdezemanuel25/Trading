@@ -29,6 +29,7 @@ FLATTEN_AT = 15 * 60 + 50     # closes go out at 15:50 so the position is flat b
 DAY_END = 16 * 60 + 15
 EOD_AT = 16 * 60 + 12         # consolidated 5m bars through 15:55 are available by then on the free plan
 LOOP_SECONDS = 30
+WATCH_MAX = 8                 # watch-only rows a day (unranked names first, then the largest filtered gaps)
 HEARTBEAT_SECONDS = 900       # a "heartbeat" line in events.jsonl every 15 min while a job runs
 STALE_TRADE_SEC = 180         # no entry on a price older than this
 GIT_SYNC_SECONDS = 600
