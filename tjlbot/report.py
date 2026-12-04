@@ -10,6 +10,7 @@ from tjl import config as C
 from . import settings as S
 
 LIQUID_ONLY = ("Leverage", "Margin $")
+OUTSIDE_NOTE = "Outside SPY rule (SPY below its 200-day or sideways: half risk)"
 
 
 def apply_fills(t, fills):
@@ -87,7 +88,7 @@ def notion_rows(bot, touched, sims):
         if v in sim:
             props["MFE R"], props["MAE R"] = sim[v]["mfe_r"], sim[v]["mae_r"]
         props["Notes"] = "; ".join(x for x in (
-            "Outside SPY rule (SPY below its 200-day or sideways: half risk)" if st.get("outside_spy_rule") else "",
+            OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
             f"Executor: Alpaca paper bot (feed {S.FEED})",
             f"planned risk ${t['risk_planned']:.0f}" + (f" (target ${st.get('risk_target')})" if st.get("risk_target") else ""),
             f"sim_r={sim[v]['r']:+.3f}" if v in sim else "",
@@ -104,7 +105,11 @@ def notion_rows(bot, touched, sims):
                   "date:Exit time:start": s["final_time"], "date:Exit time:is_datetime": 1,
                   "Exit reason": _exit_reason(s["final_reason"]), "MFE R": s["mfe_r"], "MAE R": s["mae_r"],
                   "Fees $": 0, "P&L $": round(s["r"] * s["risk"], 2),
-                  "Notes": f"Executor: Alpaca paper bot; shadow simulated from 5m bars; sim_r={s['r']:+.3f}"}
+                  # a simulation follows the rules by construction; unset, Notion's checkbox read as "broken"
+                  "Rule followed": "__YES__",
+                  "Notes": "; ".join(x for x in (
+                      OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
+                      f"Executor: Alpaca paper bot; shadow simulated from 5m bars; sim_r={s['r']:+.3f}") if x)}
             rows.append({"key": sh["Trade"], "action": "upsert", "properties": _clean(sh)})
     for name, sk in bot.daily["skipped"].items():
         if any(t["ticker"] == name and t["date"] == today for t in touched):
@@ -121,7 +126,25 @@ def notion_rows(bot, touched, sims):
                  "Notes": f"Executor: Alpaca paper bot; not taken at {sk.get('time', 'premarket')}: {sk['why']}"[:1500]
                           + "".join(f"; would-be {v} sim {x['r']:+.2f}R" for v, x in sim.items())}
         rows.append({"key": props["Trade"], "action": "upsert", "properties": _clean(props)})
+    for name, w in (bot.daily.get("watch") or {}).items():
+        props = {"Trade": f"{today} {name} (watch: {w['kind']})", "date:Date:start": today, "date:Date:is_datetime": 0,
+                 "Ticker": name, "Status": "Skipped", "Sector": w.get("group"),
+                 "SPY regime": (bot.plan or {}).get("spy", {}).get("state"),
+                 "Gap %": round(w["gap"] * 100, 2), "Premarket RVOL": w.get("pm_rvol"),
+                 "Trigger price": (w.get("A") or w.get("B") or {}).get("entry"),
+                 # no P&L $: a watch-only result is a simulation and must not add up with real trades
+                 "Notes": (f"Executor: Alpaca paper bot; watch-only, no order ({w['kind']}): {w['why']}; "
+                           + "; ".join(_watch_leg(v, w.get(v), w["risk"]) for v in ("A", "B")))[:1900]}
+        rows.append({"key": props["Trade"], "action": "upsert", "properties": _clean(props)})
     return rows
+
+
+def _watch_leg(v, x, risk):
+    if not x:
+        return f"{v}: no breakout"
+    return (f"{v}: {x['time']} @ {x['entry']} stop {x['stop']}, sim {x['r']:+.2f}R (${x['usd']:+.0f} at ${risk:.0f}), "
+            f"{x['exit']} {x['exit_time']}, volume rule {'met' if x['volume_ok'] else 'not met'}"
+            + (f" (RVOL {x['rvol']})" if x.get("rvol") is not None else ""))
 
 
 PROBLEMS = ("error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "kill",
@@ -210,6 +233,17 @@ def markdown(bot, touched, sims):
                    + (f"; ⚠ {len(t['deviations'])} rule deviation(s): {t['deviations'][0]}" if t.get("deviations") else ""))
     if d["skipped"]:
         out += ["", "**Setups not taken**"] + [f"- {k}: {v['why']}" for k, v in d["skipped"].items()]
+    watch = d.get("watch") or {}
+    if watch:
+        out += ["", "**Watch-only (no orders): what the bot's breakout would have done on names it didn't trade**",
+                "| Ticker | Why not traded | Gap | PM RVOL | A | B |", "|---|---|---|---|---|---|"]
+        for name, w in watch.items():
+            cell = lambda x: "no breakout" if not x else (   # noqa: E731
+                f"{x['time']} {x['r']:+.2f}R{'' if x['volume_ok'] else ' (volume rule not met)'}")
+            rv = "-" if w.get("pm_rvol") is None else f"{w['pm_rvol']:.1f}"
+            out.append(f"| {name} | {w['kind']}: {w['why']} | {w['gap'] * 100:+.1f}% | {rv} | {cell(w.get('A'))} | "
+                       f"{cell(w.get('B'))} |")
+        out.append("Simulated on 5m bars (tjl/shadow.py conventions); one day proves nothing, the rows add up over the test.")
     closed = [t for t in bot.book["trades"].values() if t["status"] == "closed" and t.get("pnl") is not None
               and t.get("risk_actual")]
     if closed:

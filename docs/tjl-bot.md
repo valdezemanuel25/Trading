@@ -23,7 +23,7 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 | 15:45 | Overnight check (doc line 28 rule plus the limits below); otherwise close |
 | 15:50 | Everything not carried is closed (flat by 15:51) |
 | 16:12 | Report: P&L from the fills, both versions simulated on the day's 5m bars, rows for Notion, `report.md` |
-| 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, sends you a summary |
+| 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, runs the **missed-trades log** (`docs/missed-trades-routine.md`: data only, no rule change until you decide after 20-30 trading days), sends you a summary |
 
 Half days: no new trades (doc). Holidays: the job sees the closed market and stops.
 
@@ -35,7 +35,9 @@ Half days: no new trades (doc). Holidays: the job sees the closed market and sto
   ($250 normal / $500 A+) only when SPY is above its 200-day and not "Sideways"; otherwise half ($125 / $250), tagged
   "Outside SPY rule" in the plan, the report, the log, Telegram and the Notion Notes (`tjl.config.risk_for`). Before
   that a sideways SPY blocked every trade and below the 200-day only A+ traded.
-- Test drawdown -$3,000 from the starting equity -> no new trades (doc's pause rule).
+- Test drawdown -$3,000 -> no new trades (doc's pause rule). Measured as the P&L since the test started: closed trades of
+  earlier days (from fills, in `book.json`) plus today's account change. No balance is stored: `tjl-state` is public
+  (audit 2026-12-03 removed the `start_equity` field; older commits of the branch still hold it).
 - Paper only: the client refuses any non-paper URL.
 - Any position in the account that the bot didn't open is closed (the account is the bot's alone).
 
@@ -138,8 +140,8 @@ compares volume up to 16 minutes ago against the same window on the prior 14 day
 1. **Overnight:** the doc's line-28 rule (carry if in profit and above the 21 EMA, stop to breakeven), plus: no carry into a weekend, holiday, half day or earnings (needs `earnings.json` from the daily report; without it, no carry), and only if everything carried that night together is <= $5,000, so a 10% overnight gap stays within the $500 daily
 cap. No carry either if `earnings.json` is more than 3 days old (the 16:37 task refreshes it). A position still open the
 next morning without that 15:45 decision (for example because the afternoon job never ran) is an unplanned carry: the
-bot closes it at the open and the report flags it. The doc's open question (A+ only? last third?) is still yours.
-2. **Catalyst (box 6):** mechanical headline classification instead of Claude's judgment at 9:00; Claude re-reads it after the close and notes disagreements in the Notion row.
+bot closes it at the open and the report flags it. Every grade can carry (user, 2026-12-03: "if in profit then keep").
+2. **Catalyst (box 6):** not required to trade (user, 2026-12-03); it only ticks A+ box 6. Mechanical headline classification instead of Claude's judgment at 9:00; Claude re-reads it after the close and notes disagreements in the Notion row.
 3. **Universe:** the same 75 Liquid names (`tjl/config.py`), market caps from Webull (refreshed daily by the report task).
 4. **Prior-day high/low** from regular-hours 5m bars (the doc's levels are regular-hours levels).
 5. **Fees:** Alpaca paper charges none; costs show up only as fill slippage. Real money would add tiny SEC/FINRA fees.
@@ -154,13 +156,28 @@ daily summary. It only checks; it never changes what the bot does.
 
 ## Output and state
 Branch `tjl-state` (public, like the repo): `runs/tjl-bot/<date>/` holds `morning.json` (the plan, same format as the
-manual routine), `events.jsonl` (every decision and order), `report.md`, `notion_rows.json`; `runs/tjl-bot/book.json`
+manual routine), `events.jsonl` (every decision and order: `entry` and `close` carry the Alpaca order id, client order id and fill;
+`stop placed` records each stop; `carry check` records the 15:45 decision either way; a `heartbeat` line every 15
+minutes shows the loop is alive and the HALT/FLATTEN flags it sees; `day.json` keeps `last_tick`), `report.md`, `notion_rows.json`; `runs/tjl-bot/book.json`
 holds the trades across days. Notion rows use the existing "TJL Trades" schema; the Notes field says
 `Executor: Alpaca paper bot`, the planned risk, `sim_r` (the trade's own simulation, for fair A/B pairs) and the
 catalyst read. "Liquid order IDs" holds the Alpaca order ids. **Rule followed** (go/no-go criterion 4) is set from the
 bot's own log: NO, with the reasons in Notes, when the trade's execution went off-plan (a refused order, a stop missing,
 adopted or restored, a partial skipped or recovered after a restart, an unplanned overnight hold, or a position closed
 outside the bot, e.g. by hand in the Alpaca app). Kills and the daily loss limit are rules, so they don't count.
+Shadow rows are simulations of the rules, so they are always "Rule followed" YES and keep the "Outside SPY rule" note.
+
+**Watch-only rows** (user, 2026-12-03, after the missed-trades review): after the close the bot replays its own
+breakout (`tjl.shadow.breakout`, both versions) and simulates the exits on names it watched but did not trade, and
+places no order for them. Two kinds, at most 8 a day (`WATCH_MAX`):
+- `unranked`: passed the morning rules but ranked below the final 2.
+- `filtered`: gapped >= 3% by 9:00 but a rule dropped it (daily screen, morning rules or a catalyst trap). The rule and
+  its numbers are logged.
+Results are in `day.json` (`watch`), a `watch` event, a "Watch-only" table in `report.md`, and Notion rows titled
+`<date> <TICKER> (watch: <kind>)` with Status "Skipped". The Notes hold each version's breakout time, entry, stop,
+simulated R and whether the volume rule was met. They carry no P&L $, so they never add up with real trades. They are
+the evidence for ranking and filter changes (first-to-trigger, PM-RVOL ranking, ADR 2.5%, a 200-day exception), to
+be judged after 20-30 trading days, not on one.
 
 `report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
 unplanned carries, kills, and a line saying when no 9:15 plan was made (the morning job didn't run or crashed), so a

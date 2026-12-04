@@ -80,7 +80,8 @@ class Bot:
         self.root = os.path.join(state_dir, "runs", "tjl-bot")
         self.clock = clock or (lambda: dt.datetime.now(ET))
         self.sleep, self.sync, self.log = sleep, sync, log
-        self.book = _load(self._p("book.json"), {"trades": {}, "ab_last": None, "start_equity": None})
+        self.book = _load(self._p("book.json"), {"trades": {}, "ab_last": None})
+        self.book.pop("start_equity", None)   # an account balance has no place on the public state branch (audit 12-03)
         self.day = self.clock().date()
         self.dd = os.path.join(self.root, self.day.isoformat())
         self.daily = _load(os.path.join(self.dd, "day.json"), {
@@ -90,6 +91,7 @@ class Bot:
         self.hist = {}
         self.close_min, self.half = 16 * 60, False
         self.errors = 0
+        self.ticks, self.last_beat = 0, None
 
     # ---------- plumbing ----------
     def _p(self, name):
@@ -229,18 +231,37 @@ class Bot:
             except Exception as e:   # noqa: BLE001  stops sit at the broker; keep going, log, no entries for a while
                 self.errors += 1
                 self.event("error", where="tick", error=repr(e), trace=traceback.format_exc(limit=3)[-600:])
+            self.heartbeat(now)
             self.save()
             self._sync()
             self.sleep(S.LOOP_SECONDS)
         self.save()
         self._sync(force=True)
 
+    def heartbeat(self, now):
+        """Proof the 30 s loop is alive (audit 12-03: 3 h with no trace). day.json gets the last tick time, so the
+        10-minute state commit changes even on a quiet afternoon; events.jsonl gets a line every HEARTBEAT_SECONDS
+        with the HALT/FLATTEN flags as the job sees them (the 60 s pull from tjl-state)."""
+        self.ticks += 1
+        self.daily["last_tick"] = now.isoformat(timespec="seconds")
+        if self.last_beat is None or (now - self.last_beat).total_seconds() >= S.HEARTBEAT_SECONDS:
+            self.last_beat = now
+            fl = self.flags()
+            self.event("heartbeat", ticks=self.ticks, errors=self.errors, open=[t["id"] for t in self.trades("open")],
+                       halt=fl["HALT"], flatten=fl["FLATTEN"], halted=self.daily["halted"])
+
+    def test_pnl(self, acct):
+        """P&L since the test started, without storing a balance: closed trades of earlier days (P&L from fills)
+        plus today's account change (realized and open)."""
+        today = self.day.isoformat()
+        past = sum(t["pnl"] for t in self.book["trades"].values()
+                   if t.get("pnl") is not None and t["date"] < today and t["status"] == "closed")
+        return past + risk.day_pnl(acct)
+
     def tick(self, now):
         m = mins(now)
         fl = self.flags()
         acct = self.api.account()
-        if self.book["start_equity"] is None:
-            self.book["start_equity"] = float(acct["equity"])
         positions = self.api.positions()
         self.reconcile(positions, now)
         positions = self.api.positions()
@@ -274,7 +295,7 @@ class Bot:
             return False
         if self.daily["orders"] >= S.MAX_ORDERS_PER_DAY:
             return False
-        if self.book["start_equity"] and float(acct["equity"]) - self.book["start_equity"] <= S.TEST_DRAWDOWN_PAUSE:
+        if self.test_pnl(acct) <= S.TEST_DRAWDOWN_PAUSE:
             self.daily["halted"] = "test drawdown reached -$3,000: paused for review (go/no-go rule)"
             self.event("kill", why=self.daily["halted"])
             return False
@@ -357,6 +378,7 @@ class Bot:
         if st["shadow"]:
             self.book["ab_last"] = v     # alternation advances on paired days only (audit I3)
         self.event("entry", trade=tid, grade=st["grade"], qty=filled, fill=round(t["fill"], 2), stop=stop,
+                   order_id=r["id"], client_order_id=r.get("client_order_id"),
                    risk=t["risk_actual"], targets=[(x["n"], x["qty"], x["price"]) for x in t["targets"]],
                    shadow=st["shadow"], catalyst=t["catalyst"].get("type"),
                    outside_spy_rule=bool(st.get("outside_spy_rule")))
@@ -367,7 +389,7 @@ class Bot:
 
     def _opened(self, t, filled, fill):
         prices = [p["price"] for p in t["st"]["legs"][t["version"]]["partials"]]
-        t.update(fill=fill, qty=filled, qty_open=filled, status="open",
+        t.update(fill=round(fill, 4), qty=filled, qty_open=filled, status="open",
                  risk_actual=round(filled * (fill - t["stop0"]), 2),     # audit I6: R uses the risk at the fill
                  targets=[{"n": n, "qty": q, "price": tp, "done": False}
                           for n, q, tp in split_legs(filled, t["version"], prices) if tp])
@@ -406,6 +428,8 @@ class Bot:
                                  "stop_price": f"{t['stop_now']:.2f}", "time_in_force": "gtc"}, "S")
             if r:
                 t["stop_id"] = r["id"]
+                self.event("stop placed", trade=t["id"], qty=t["qty_open"], stop=t["stop_now"], order_id=r["id"],
+                           client_order_id=r.get("client_order_id"))
                 return True
         return False
 
@@ -504,12 +528,15 @@ class Bot:
                          sz_decimals=0, today=self.day, partials_filled=t["partials_filled"], price_round=cents)
         close = [a for a in res["actions"] if a["do"] == "close"]
         if close:
+            self.event("carry check", trade=t["id"], carry=False, price=price, why=close[0]["why"])
             self.close(t, "Time 3:51", close[0]["why"])
             return
         ok, why = self.carry_policy(t, price, qty)
         if not ok:
+            self.event("carry check", trade=t["id"], carry=False, price=price, why=f"carry rule passed but {why}")
             self.close(t, "Time 3:51", f"carry rule passed but {why}")
             return
+        self.event("carry check", trade=t["id"], carry=True, price=price, why="; ".join(res["notes"]) or "carry rule passed")
         for a in res["actions"]:
             if a["do"] == "move stop" and a["to"] > t["stop_now"]:
                 self.move_stop(t, a["to"], a["why"])
@@ -574,9 +601,14 @@ class Bot:
                 self.place_stop(t)    # the close failed: put a stop back over what is still held
                 self.checkpoint()
                 return
-            self._await(r["id"])
+            o = self._await(r["id"])
+            fill = float(o["filled_avg_price"]) if o.get("filled_avg_price") else None
+            extra = {"fill": round(fill, 4) if fill else None, "order_id": r["id"],
+                     "client_order_id": r.get("client_order_id"), "status": o.get("status")}
+        else:
+            extra = {}
         t["exit_reason"], t["exit_why"] = reason, why
-        self.event("close", trade=t["id"], reason=reason, why=why, qty=qty)
+        self.event("close", trade=t["id"], reason=reason, why=why, qty=qty, **extra)
         self.save()
         self._sync(force=True)
 
@@ -609,6 +641,7 @@ class Bot:
             if t["ticker"] not in pos:
                 t["status"] = "closed"
                 t["closed_at"] = now.isoformat()
+                t["qty_open"] = 0
                 by = "bot" if t.get("exit_reason") else "broker"   # no exit reason yet: the stop filled at Alpaca
                 stop_st = self.api.order(t["stop_id"]).get("status") if t.get("stop_id") and by == "broker" else None
                 if by == "broker" and stop_st is not None and stop_st != "filled" and stop_st != "replaced":
@@ -702,6 +735,10 @@ class Bot:
             for s, sk in self.daily["skipped"].items():
                 if sk.get("st"):
                     sims["skip-" + s] = report.simulate(sk["st"], bars.get(s, []), self.day)
+        try:
+            self.daily["watch"] = self.watch(touched)
+        except Exception as e:   # noqa: BLE001  the watch-only study must never cost the day's report
+            self.event("error", where="eod watch", error=repr(e), trace=traceback.format_exc(limit=3)[-600:])
         rows = report.notion_rows(self, touched, sims)
         _save(os.path.join(self.dd, "notion_rows.json"), rows)
         with open(os.path.join(self.dd, "report.md"), "w") as f:
@@ -715,6 +752,96 @@ class Bot:
                 self.log(f"alert failed: {e!r}"[:200])
         self.save()
         self._sync(force=True)
+
+    # ---------- watch-only study (no orders) ----------
+    def watch_candidates(self):
+        """Names the bot watched but did not trade (user 2026-12-03, from the missed-trades review): every name that
+        passed the morning rules but was not in the final 2 ("unranked"), and every universe name that gapped >= 3%
+        by 9:00 but a rule filtered out ("filtered"), with the rule and its numbers. {ticker: info}"""
+        plan = self.plan or {}
+        if not plan.get("all_rows"):
+            return {}
+        taken = {t["ticker"] for t in self.trades_today()} | {k for k, v in self.daily["skipped"].items() if v.get("st")}
+        rows, out = plan["all_rows"], {}
+        ranked = [r["ticker"] for r in plan.get("rows", []) if r["core"] and not r.get("blocked")]
+        for i, t in enumerate(ranked):
+            r = rows[t]
+            if t in taken or t in self.daily["final"]:
+                continue
+            if t in self.daily["skipped"]:   # dropped at 9:15 (catalyst trap)
+                why = self.daily["skipped"][t]["why"]
+                out[t] = {"kind": "filtered", "why": why, "gap": r["gap"], "pm_rvol": r.get("pm_rvol"),
+                          "group": r.get("group")}
+            elif t not in plan.get("final", []):
+                out[t] = {"kind": "unranked", "why": f"ranked {i + 1} of {len(ranked)} (A+ boxes, then gap; "
+                          f"max {C.MAX_TRADES_PER_DAY} trades a day)", "gap": r["gap"], "pm_rvol": r.get("pm_rvol"),
+                          "group": r.get("group")}
+        for t, r in rows.items():
+            if not r["core"] and r["gap"] >= C.GAP_MIN and t not in taken:
+                failed = ", ".join(k for k, ok in r["checks"].items() if not ok)
+                out[t] = {"kind": "filtered", "why": f"morning rules: fails {failed}", "gap": r["gap"],
+                          "pm_rvol": r.get("pm_rvol"), "group": r.get("group")}
+        ac = _load(os.path.join(self.dd, "after_close.json"), None)
+        if ac:   # the daily screen's rejects: their premarket gap is only known from today's bars
+            rest = [t for t in C.UNIVERSE if t not in rows and t in ac.get("all", {})]
+            pre = self.mk.premarket(rest, self.day, S.PM_DATA_TO) if rest else {}
+            for t in rest:
+                bars = [b for b in pre.get(t, []) if b["session"] == "PRE" and minutes_et(b["t"]) < S.SCAN_AT - 15]
+                m = ac["all"][t]
+                prior = (m.get("levels") or {}).get("prior_close") or m.get("close")
+                if not bars or not prior:
+                    continue
+                gap = bars[-1]["close"] / prior - 1
+                if gap < C.GAP_MIN:
+                    continue
+                nums = [f"close {m['close']:.2f} vs 200d {m['sma200']:.2f}" if m.get("sma200") else "no 200d SMA",
+                        f"ADR20 {m['adr20'] * 100:.1f}%" if m.get("adr20") is not None else ""]
+                out[t] = {"kind": "filtered", "why": "daily screen: " + ", ".join(m.get("step1_fails") or ["?"])
+                          + " (" + ", ".join(x for x in nums if x) + ")", "gap": gap, "pm_rvol": None,
+                          "group": m.get("group")}
+        keep = sorted(out, key=lambda t: (out[t]["kind"] != "unranked", -out[t]["gap"]))[:S.WATCH_MAX]
+        return {t: out[t] for t in keep}
+
+    def watch(self, touched):
+        """Replay the bot's breakout on each watch-only name with the day's bars, both versions, and simulate the exits
+        (tjl.shadow): the evidence for or against ranking and filter changes. Volume eligibility is recorded, not
+        enforced, so a result can be split by it. Nothing here places an order."""
+        cand = self.watch_candidates()
+        if not cand:
+            return {}
+        names = sorted(cand)
+        bars = self.mk._get(names, "5Min", et(self.day, "04:00"), self.mk._sip_end(et(self.day, "16:00")))
+        hist = self.mk.hist5(names, self.day)
+        risk_usd = C.risk_for("Normal", (self.plan or {}).get("spy") or {})[0]
+        for t, w in cand.items():
+            b, h = bars.get(t, []), hist.get(t, [])
+            if w["pm_rvol"] is None:
+                pm = morning._pre_stats(h + b, self.day, S.SCAN_AT - 15)
+                w["pm_rvol"] = pm and pm["pm_rvol"]
+            w["risk"] = risk_usd
+            for v in ("A", "B"):
+                bo = shadow.breakout(b, self.day, v)
+                if not bo:
+                    w[v] = None
+                    continue
+                sim = shadow.simulate(b, self.day, bo["start_min"], bo["entry"], bo["stop"], v)
+                r_net = sim["r_gross"] - shadow.fee_r(bo["entry"], bo["stop"])
+                if v == "A":
+                    ok = w["pm_rvol"] is not None and w["pm_rvol"] > C.RVOL_A
+                    rv = w["pm_rvol"]
+                else:
+                    rv, _n = trigger.intraday_rvol(h, self.day, max(bo["minutes"] - S.SIP_DELAY_MIN, 9 * 60 + 35), b)
+                    ok = rv is not None and rv >= C.RVOL_B
+                w[v] = {"time": bo["time"], "entry": round(bo["entry"], 2), "stop": round(bo["stop"], 2),
+                        "r": round(r_net, 3), "usd": round(r_net * risk_usd, 2),
+                        "mfe_r": round(sim["mfe_r"], 2), "mae_r": round(sim["mae_r"], 2),
+                        "exit": sim["final_reason"], "exit_time": sim["final_time"].strftime("%H:%M"),
+                        "rvol": round(rv, 2) if rv is not None else None, "volume_ok": ok}
+            w["gap"] = round(w["gap"], 4)
+            w["pm_rvol"] = round(w["pm_rvol"], 2) if w["pm_rvol"] is not None else None
+        self.event("watch", names={t: (w["kind"], (w["A"] or {}).get("r"), (w["B"] or {}).get("r"))
+                                   for t, w in cand.items()})
+        return cand
 
     # ---------- the job ----------
     def auto(self):

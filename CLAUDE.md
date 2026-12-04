@@ -8,7 +8,7 @@ taken from a YouTube trader's videos and blogs; source of truth: `docs/intraday-
 caps premarket, flags at most 2 names, buys breakouts on Alpaca **paper**, manages them and reports.
 
 Before changing the bot, read `docs/tjl-bot.md` (how it runs, limits, kill switches, setup, known limits) and
-`docs/audit-2026-11-30.md` (latest audit: what was fixed, what is still open, the user's decisions).
+`docs/audit-2026-12-03.md` (latest audit, first live trades: what was fixed, what is still open, the user's decisions; the previous one is `docs/audit-2026-11-30.md`).
 
 Everything else is older research, kept for reference: ES-futures backtests (`backtest/`, `research/`, `data/`,
 `docs/strategy-search.md`, `docs/backtest-log.md`), the "Journal Triggers" TradingView/thinkorswim indicators (`pine/`,
@@ -60,6 +60,8 @@ Worker also serves a live console (`tjl-starter/src/console.js`, `page.js`; behi
   `runs/tjl-bot/<date>/{day.json, events.jsonl, morning.json, after_close.json, report.md, notion_rows.json}`.
   `caps.json` and `earnings.json` at its root are refreshed by a Claude scheduled task at 16:37 ET, which also writes
   the Notion "TJL Trades" rows from `notion_rows.json` and runs the Webull cross-check.
+  It also runs the daily missed-trades log (`docs/missed-trades-routine.md`; `missed-log.jsonl`, `missed-summary.md`):
+  data only, the user decides on rule changes after 20-30 trading days of it.
 
 ## Decisions the code enforces (user's, unless noted)
 - Paper only, long only. Risk $250 normal / $500 A+ (sized for a $25k base; the paper account holds ~$100k). Max 2

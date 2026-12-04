@@ -75,6 +75,43 @@ def simulate(bars, day, entry_min, entry, stop, version):
             "final_reason": final[2], "final_time": final[3]}
 
 
+def fee_r(entry, stop):
+    """The 0.15% round-trip cost estimate in R. Alpaca charges no commission; on watch-only and missed-trade rows it
+    stands in for slippage (real fills on 2026-12-03 were 0.1-0.3% above the break level)."""
+    return C.FEE_ROUND_TRIP_EST / ((entry - stop) / entry)
+
+
+def breakout(bars, day, version):
+    """The bot's trigger replayed on the day's 5m bars, for names it watched but didn't trade (watch-only rows): the
+    first bar inside the version's window whose high clears max(premarket high, the earlier high of day). Entry at the
+    level (at the bar's open if it opened above it), stops as in tjl/trigger.py (A: min(PMH x 0.99, LOD); B: LOD x
+    0.99). The volume conditions are not checked here. Returns None when it never broke out."""
+    day_bars = [b for b in bars if b["date"] == day]
+    pre = [b for b in day_bars if b["session"] == "PRE"]
+    rth = [b for b in day_bars if b["session"] == "RTH"]
+    if not pre or not rth:
+        return None
+    pmh = max(b["high"] for b in pre)
+    w0, w1 = C.WINDOW[version]
+    for i, b in enumerate(rth):
+        m = minutes_et(b["t"])
+        if m + 5 <= w0:
+            continue
+        if m > w1:
+            break
+        level = max([pmh] + [x["high"] for x in rth[:i]])
+        if b["high"] > level:
+            entry = max(level, b["open"]) if m >= w0 else level
+            lod = min(x["low"] for x in rth[:i + 1])
+            stop = min(pmh * 0.99, lod) if version == "A" else lod * 0.99
+            if stop >= entry:
+                return None
+            at = max(m, w0)
+            return {"time": f"{at // 60:02d}:{at % 60:02d}", "minutes": at, "start_min": m + 5, "level": level,
+                    "entry": entry, "stop": stop, "pmh": pmh, "lod": lod}
+    return None
+
+
 def run(trade, bars5, version=None):
     import datetime as dt
     v = version or trade.get("shadow") or trade["real"]

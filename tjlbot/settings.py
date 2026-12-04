@@ -17,7 +17,7 @@ MIN_RISK = 50                 # skip a trade if the remaining daily budget is sm
 MAX_OPEN_POSITIONS = 2        # carried positions count
 MAX_ORDERS_PER_DAY = 40       # runaway-loop guard
 NOTIONAL_CAP = C.MARGIN_CAP * C.LEV_MAX     # $25,000, same cap as the Liquid plan ($2,500 margin at 10x)
-TEST_DRAWDOWN_PAUSE = -3000   # go/no-go: pause new trades at -$3,000 from the test's starting equity
+TEST_DRAWDOWN_PAUSE = -3000   # go/no-go: pause new trades at -$3,000 P&L since the test started (Bot.test_pnl)
 CARRY_MAX_NOTIONAL = 5000     # overnight: everything carried together <= $5,000, so a 10% gap costs <= $500
 EARNINGS_MAX_AGE_DAYS = 3     # no carry on an earnings calendar older than this (the 16:37 task refreshes it)
 
@@ -29,6 +29,8 @@ FLATTEN_AT = 15 * 60 + 50     # closes go out at 15:50 so the position is flat b
 DAY_END = 16 * 60 + 15
 EOD_AT = 16 * 60 + 12         # consolidated 5m bars through 15:55 are available by then on the free plan
 LOOP_SECONDS = 30
+WATCH_MAX = 8                 # watch-only rows a day (unranked names first, then the largest filtered gaps)
+HEARTBEAT_SECONDS = 900       # a "heartbeat" line in events.jsonl every 15 min while a job runs
 STALE_TRADE_SEC = 180         # no entry on a price older than this
 GIT_SYNC_SECONDS = 600
 FLAG_CHECK_SECONDS = 60      # HALT / FLATTEN set from the console reach a running job within about a minute
