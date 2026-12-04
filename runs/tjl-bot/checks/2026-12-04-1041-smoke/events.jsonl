@@ -1,0 +1,7 @@
+{"ts": "2026-12-04T10:41:28-05:00", "kind": "entry", "trade": "2026-12-04-smoke1041-SPY-A", "grade": "smoke", "qty": 3, "fill": 731.12, "stop": 716.49, "order_id": "a4e30039-4193-4fc7-9181-093c56f5f5fe", "client_order_id": "2026-12-04-smoke1041-SPY-A-E1", "risk": 43.88, "targets": [[1, 1, 730.38], [2, 1, 730.38]], "shadow": null, "catalyst": null, "outside_spy_rule": false}
+{"ts": "2026-12-04T10:41:29-05:00", "kind": "stop placed", "trade": "2026-12-04-smoke1041-SPY-A", "qty": 3, "stop": 716.49, "order_id": "872dd348-e1c4-4aeb-9640-b8743b5d72f7", "client_order_id": "2026-12-04-smoke1041-SPY-A-S2"}
+{"ts": "2026-12-04T10:41:32-05:00", "kind": "partial", "trade": "2026-12-04-smoke1041-SPY-A", "target": 1, "qty": 1, "at": 730.38, "fill": "731.23"}
+{"ts": "2026-12-04T10:41:34-05:00", "kind": "partial", "trade": "2026-12-04-smoke1041-SPY-A", "target": 2, "qty": 1, "at": 730.38, "fill": "731.23"}
+{"ts": "2026-12-04T10:41:35-05:00", "kind": "move stop", "trade": "2026-12-04-smoke1041-SPY-A", "frm": 716.49, "to": 720.15, "why": "smoke: raise the stop"}
+{"ts": "2026-12-04T10:41:40-05:00", "kind": "close", "trade": "2026-12-04-smoke1041-SPY-A", "reason": "Manual", "why": "smoke test: close the last share", "qty": 1, "fill": 731.19, "order_id": "107d24ff-8e32-4e93-a8dd-9290040c8f0e", "client_order_id": "2026-12-04-smoke1041-SPY-A-X5", "status": "filled"}
+{"ts": "2026-12-04T10:41:41-05:00", "kind": "closed", "trade": "2026-12-04-smoke1041-SPY-A", "reason": "Manual", "by": "bot"}
