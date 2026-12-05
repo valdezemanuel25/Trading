@@ -1,0 +1,48 @@
+{
+ "date": "2026-12-04",
+ "info_only": true,
+ "events": [
+  {
+   "setup": "DEEP",
+   "market": "NVDA",
+   "entry_date": "2026-12-04",
+   "entry_px": 134.04,
+   "notional": 5000.0,
+   "last_date": "2026-12-04",
+   "last_px": 134.04,
+   "unrealized": -5.0,
+   "days": 0,
+   "event": "ENTRY",
+   "note": "RSI(2) 4.0, -34.9% vs 200-day SMA 205.93 (Liquid sma200 (150/200 trading days saved))"
+  }
+ ],
+ "open": [
+  {
+   "setup": "DEEP",
+   "market": "NVDA",
+   "entry_date": "2026-12-04",
+   "entry_px": 134.04,
+   "notional": 5000.0,
+   "last_date": "2026-12-04",
+   "last_px": 134.04,
+   "unrealized": -5.0,
+   "days": 0
+  }
+ ],
+ "closed": [
+  {
+   "setup": "DOWN4-B200",
+   "market": "NVDA",
+   "entry_date": "2026-11-27",
+   "entry_px": 149.0,
+   "notional": 5000.0,
+   "last_date": "2026-11-27",
+   "last_px": 149.0,
+   "unrealized": -5.0,
+   "days": 1,
+   "exit_date": "2026-11-30",
+   "exit_px": 152.69,
+   "pnl": 118.83
+  }
+ ]
+}
