@@ -3,6 +3,8 @@
   python3 -m tjlbt fetch --data DIR --start 2023-11-01 --end 2026-12-08     (needs ALPACA_KEY_ID / ALPACA_SECRET_KEY)
   python3 -m tjlbt run --data DIR --start 2024-02-01 --end 2026-12-08 --out DIR [--book book.json]
 
+  python3 -m tjlbt entries --data DIR --start 2024-02-01 --end 2026-12-08 --out DIR   (entry-signal study)
+
 `run` writes trades.csv, days.jsonl, summary.json and report.md to --out. --book (tjl-state's runs/tjl-bot/book.json)
 adds the comparison with the bot's paper trades.
 """
@@ -81,6 +83,42 @@ def cmd_exits(a):
     print(md)
 
 
+def cmd_entries(a):
+    """Entry-signal study on a broad point-in-time list (tjlbt/broad.py, tjlbt/entries.py)."""
+    from . import broad, entries
+    root = os.path.join(a.data, "broad")
+    os.makedirs(root, exist_ok=True)
+    d0 = dt.date.fromisoformat(a.start)
+    api = None
+    if os.environ.get("ALPACA_KEY_ID"):
+        from tjlbot.broker import Alpaca
+        api = Alpaca()
+        syms = broad.fetch_assets(api, root)
+        broad.fetch_daily(api, root, syms, (d0 - dt.timedelta(days=420)).isoformat(), a.end)
+    daily = broad.Daily.load(root)
+    print(f"daily table: {len(daily.cols)} symbols", file=sys.stderr)
+    cands, spy200 = broad.candidates(daily, a.start, a.end)
+    del daily
+    with open(os.path.join(root, "candidates.json"), "w") as f:
+        json.dump(cands, f)
+    if api:
+        broad.fetch_5m(api, root, cands)
+    trades = entries.collect(root, cands, spy200, a.start, a.end)
+    vs = entries.variants(trades)
+    n_c = sum(len(v) for v in cands.values())
+    meta = (f"{len(cands)} trading days {a.start} to {a.end}; {n_c} candidate stock-days "
+            f"({n_c / max(len(cands), 1):.0f} a day on average, {len({r[0] for v in cands.values() for r in v})} "
+            f"different stocks); {len(trades)} trade rows over {len(entries.FAMILIES)} entry families.")
+    md, csv_ = entries.report(trades, vs, meta)
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "entries_report.md"), "w") as f:
+        f.write(md + "\n")
+    with open(os.path.join(a.out, "entries_variants.csv"), "w") as f:
+        f.write(csv_)
+    entries.write_trades(os.path.join(a.out, "entries_trades.csv.gz"), trades)
+    print(md)
+
+
 def cmd_run(a):
     rp, intra = replay(a)
     book = None
@@ -119,8 +157,13 @@ def main(argv=None):
     x.add_argument("--start", required=True)
     x.add_argument("--end", required=True)
     x.add_argument("--out", required=True)
+    e = sub.add_parser("entries", help="entry-signal study on a broad point-in-time list (fetches when keys are set)")
+    e.add_argument("--data", required=True)
+    e.add_argument("--start", required=True)
+    e.add_argument("--end", required=True)
+    e.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits}[a.cmd](a)
+    {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits, "entries": cmd_entries}[a.cmd](a)
 
 
 if __name__ == "__main__":
