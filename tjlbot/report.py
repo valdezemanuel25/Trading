@@ -5,6 +5,8 @@ import json
 import os
 
 from tjl import shadow
+from tjl import lanes
+from tjl import trigger
 from tjl import config as C
 
 from . import settings as S
@@ -89,6 +91,7 @@ def notion_rows(bot, touched, sims):
             props["MFE R"], props["MAE R"] = sim[v]["mfe_r"], sim[v]["mae_r"]
         props["Notes"] = "; ".join(x for x in (
             OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
+            trigger.lane_note(st),
             f"Executor: Alpaca paper bot (feed {S.FEED})",
             f"planned risk ${t['risk_planned']:.0f}" + (f" (target ${st.get('risk_target')})" if st.get("risk_target") else ""),
             f"sim_r={sim[v]['r']:+.3f}" if v in sim else "",
@@ -109,6 +112,7 @@ def notion_rows(bot, touched, sims):
                   "Rule followed": "__YES__",
                   "Notes": "; ".join(x for x in (
                       OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
+                      trigger.lane_note(st),
                       f"Executor: Alpaca paper bot; shadow simulated from 5m bars; sim_r={s['r']:+.3f}") if x)}
             rows.append({"key": sh["Trade"], "action": "upsert", "properties": _clean(sh)})
     for name, sk in bot.daily["skipped"].items():
@@ -180,6 +184,26 @@ def _open_label(t, today):
             "at the next open; check the Actions tab for the missing afternoon job")
 
 
+def lane_tag(t):
+    lane = t.get("lane") or t["st"].get("lane") or "core"
+    return "" if lane == "core" else f", fallback {lane} ({t['st'].get('lane_status', '?')})"
+
+
+def lanes_table(bot):
+    """Each fallback lane's record over the whole test (closed real trades) and its status for the next session."""
+    st = lanes.statuses(bot.book["trades"].values())
+    if not any(v["n"] for v in st.values()) and not bot.daily.get("lane_changes"):
+        return ["", f"**Fallback lanes:** no closed trades yet; every lane on trial ({C.LANE_TRIAL_FACTOR:g}x size)."]
+    out = ["", "**Fallback lanes** (closed real trades; status for the next session)",
+           "| Lane | Trades | Win % | Avg R | P&L | Status |", "|---|---|---|---|---|---|"]
+    for lane, v in st.items():
+        win = f"{v['wins'] / v['n'] * 100:.0f}%" if v["n"] else "-"
+        avg = f"{v['avg_r']:+.2f}R" if v["avg_r"] is not None else "-"
+        out.append(f"| {lane} ({C.LANE_NAMES[lane]}) | {v['n']}/{C.LANE_MIN_TRADES} | {win} | {avg} | "
+                   f"${v['pnl']:+,.2f} | {v['status']} ({v['factor']:g}x) |")
+    return out
+
+
 def summary(bot, touched):
     """The end-of-day push alert: regime, names, each trade's result, problems."""
     today = bot.day.isoformat()
@@ -187,7 +211,7 @@ def summary(bot, touched):
     lines = [f"📊 TJL {today}: SPY {plan.get('spy', {}).get('state', '?')}. "
              f"Names: {', '.join(bot.daily['final']) or 'none'}."]
     for t in touched:
-        tag = ", outside SPY rule" if t["st"].get("outside_spy_rule") else ""
+        tag = (", outside SPY rule" if t["st"].get("outside_spy_rule") else "") + lane_tag(t)
         if t.get("pnl") is not None and t.get("risk_actual"):
             lines.append(f"{t['ticker']} {t['version']} ({t['grade']}{tag}): ${t['pnl']:+,.2f} "
                          f"({t['pnl'] / t['risk_actual']:+.2f}R), {t.get('exit_reason')}")
@@ -195,6 +219,8 @@ def summary(bot, touched):
             lines.append(f"{t['ticker']} {t['version']} ({t['grade']}{tag}): {t['status'].upper()}")
     if not touched:
         lines.append("No trades.")
+    for c in bot.daily.get("lane_changes") or []:
+        lines.append(f"🔀 Fallback lane {c['lane']}: {c['from']} -> {c['to']} ({c['n']} trades, avg {c['avg_r']:+.2f}R).")
     issues = problems(day_events(bot))
     if issues:
         lines.append(f"⚠️ {len(issues)} problem(s): see report.md on tjl-state.")
@@ -209,7 +235,8 @@ def markdown(bot, touched, sims):
     if issues:
         out += ["**Problems today** (details in events.jsonl)"] + [f"- {x}" for x in issues] + [""]
     plan = bot.plan or {}
-    out.append(f"SPY regime: {plan.get('spy', {}).get('state', '?')}. Final names: {', '.join(d['final']) or 'none'}."
+    out.append(f"SPY regime: {plan.get('spy', {}).get('state', '?')}. Final names: {', '.join(d['final']) or 'none'}"
+               + (" (2% gap fallback: no name passed at 3%)" if plan.get("gap_min", C.GAP_MIN) < C.GAP_MIN else "") + "."
                + (f" Halted: {d['halted']}." if d["halted"] else ""))
     if plan.get("final_rows"):
         out += ["", "| Ticker | Gap | PM high | PM RVOL | Boxes | Catalyst (auto) |", "|---|---|---|---|---|---|"]
@@ -224,7 +251,7 @@ def markdown(bot, touched, sims):
     for t in touched:
         sim = sims.get(t["id"], {})
         r = (t["pnl"] / t["risk_actual"]) if t.get("pnl") is not None and t.get("risk_actual") else None
-        out.append(f"- {t['id']} ({t['grade']}{', outside SPY rule' if t['st'].get('outside_spy_rule') else ''}): {t['qty']} @ {t['fill']:.2f}, stop {t['stop0']} -> {t['stop_now']}, "
+        out.append(f"- {t['id']} ({t['grade']}{', outside SPY rule' if t['st'].get('outside_spy_rule') else ''}{lane_tag(t)}): {t['qty']} @ {t['fill']:.2f}, stop {t['stop0']} -> {t['stop_now']}, "
                    f"risk ${t.get('risk_actual', 0):.0f}; "
                    + (f"P&L ${t['pnl']:+.2f} ({r:+.2f}R), exit {t.get('exit_reason')} ({t.get('exit_why', '')})"
                       if t.get("pnl") is not None else _open_label(t, today) if t["status"] == "open"
@@ -250,5 +277,6 @@ def markdown(bot, touched, sims):
         rs = [t["pnl"] / t["risk_actual"] for t in closed]
         out += ["", f"**Test so far:** {len(rs)}/{30} closed trades, expectancy {sum(rs) / len(rs):+.2f}R, "
                 f"win {sum(r > 0 for r in rs) / len(rs) * 100:.0f}%, net ${sum(t['pnl'] for t in closed):+,.2f}."]
+    out += lanes_table(bot)
     out.append(f"\nOrders sent today: {d['orders']}. Full log: events.jsonl.")
     return "\n".join(out)

@@ -6,6 +6,7 @@ Webull entry reference, so the stop % and R multiples are the same on Liquid's p
 import datetime as dt
 
 from . import config as C
+from . import lanes
 from . import sessions
 from .indicators import ema_series, vwap_series
 from .sizing import floor_qty, hl_price, size
@@ -123,8 +124,10 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
         blocks.append("2 trades already today")
     if day_pnl <= C.DAILY_LOSS_LIMIT:
         blocks.append(f"daily loss limit hit ({day_pnl:+.0f})")
-    if not r["core"]:
-        blocks.append("failed the morning rules: " + ", ".join(k for k, v in r["checks"].items() if not v))
+    if not r.get("tradable", r["core"]):
+        failed = ", ".join(k for k, v in r["checks"].items() if not v)
+        blocks.append("failed the morning rules: " + failed if failed else
+                      f"not tradable in lane {r.get('lane', 'core')} ({r.get('lane_status', '?')})")
     broke = ch["cur_high"] > level
     holds = ch["last"] > level
     if not holds:
@@ -143,8 +146,10 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
     boxes = dict(r["boxes"])
     boxes = {int(k): v for k, v in boxes.items()}
     boxes[6] = catalyst
-    grade = "A+" if all(boxes.values()) else "Normal"
+    lane = r.get("lane", "core")
+    grade = "A+" if all(boxes.values()) and lane == "core" else "Normal"   # fallback lanes: Normal at most
     risk, outside_spy_rule = C.risk_for(grade, ms["spy"])   # SPY is a confidence ruler: it sizes, never blocks
+    risk *= r.get("lane_factor", 1.0)                       # fallback lanes: quarter size until earned
     risk_target = risk
     if risk_cap is not None and risk_cap < risk:
         risk = max(0.0, float(risk_cap))
@@ -157,6 +162,8 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
                 legs[v] = leg_plan(v, ch["last"], stops[v], liquid_price, risk, sz_decimals, max_lev, price_round)
             except ValueError:
                 pass
+    if eligible and not any(v in legs and legs[v]["quantity"] > 0 for v in eligible):
+        blocks.append(f"${risk:.2f} of risk buys 0 shares at {ch['last']:.2f}")
     eligible = [v for v in eligible if v in legs and legs[v]["quantity"] > 0]
     real, shadow_v = choose(eligible, prev_version)
 
@@ -168,7 +175,9 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
           "rvol_b": rvol_b, "rvol_days": rvol_days, "pm_rvol": r["pm_rvol"], "conditions": conds,
           "blocks": blocks, "eligible": eligible, "real": real, "shadow": shadow_v, "grade": grade,
           "boxes": boxes, "risk": risk, "risk_target": risk_target, "legs": legs, "spy_state": ms["spy"]["state"],
-          "outside_spy_rule": outside_spy_rule,
+          "outside_spy_rule": outside_spy_rule, "gap_fallback": bool(r.get("gap_fallback")),
+          "lane": lane, "lane_status": r.get("lane_status", "core"), "lane_n": r.get("lane_n"),
+          "lane_avg": r.get("lane_avg"),
           "catalyst": catalyst_text, "catalyst_type": catalyst_type, "gap": r["gap"],
           "row": {k: r.get(k) for k in ("adr20", "ext20", "pos52", "prior_close", "pdh", "pm_vol")}}
     st["orders"] = orders(st) if real else []
@@ -201,8 +210,16 @@ def _r1(x, d=2):
     return None if x is None else round(x, d)
 
 
+def lane_note(st):
+    lane = st.get("lane", "core")
+    if lane == "core":
+        return ""
+    return lanes.note(lane, {"status": st.get("lane_status"), "n": st.get("lane_n") or 0, "avg_r": st.get("lane_avg")})
+
+
 def outside_note(st):
-    return ("Outside SPY rule (SPY below its 200-day or sideways: half risk); " if st.get("outside_spy_rule") else "")
+    return (("Outside SPY rule (SPY below its 200-day or sideways: half risk); " if st.get("outside_spy_rule") else "")
+            + (lane_note(st) + "; " if lane_note(st) else ""))
 
 
 def notion_rows(st):

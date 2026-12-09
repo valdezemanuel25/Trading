@@ -7,6 +7,7 @@ The trigger command recomputes everything from the live 5m chart.
 import datetime as dt
 
 from . import config as C
+from . import lanes as L
 from . import sessions
 from .sizing import size
 from .webull import fnum, minutes_et
@@ -36,7 +37,8 @@ def _snap_stats(s):
             "source": "snapshot (no RVOL)"}
 
 
-def evaluate(m, pm, spy, half_day):
+def evaluate(m, pm, spy, half_day, gap_min=None):
+    gap_min = C.GAP_MIN if gap_min is None else gap_min
     lv = m["levels"]
     prior = lv["prior_close"]
     gap = pm["pm_last"] / prior - 1
@@ -45,7 +47,7 @@ def evaluate(m, pm, spy, half_day):
                       if x > pm["pm_last"])
     near_res = overhead[0] if overhead and overhead[0] - pm["pm_last"] <= adr_px else None
     checks = {
-        "gap >= 3%": gap >= C.GAP_MIN,
+        f"gap >= {gap_min * 100:g}%": gap >= gap_min,
         "above prior-day high": pm["pm_last"] > lv["pdh"],
         "premarket vol >= 20k": pm["pm_vol"] >= C.PM_VOL_MIN,
         "full session": not half_day,
@@ -68,6 +70,16 @@ def evaluate(m, pm, spy, half_day):
             "earnings": m.get("earnings")}
 
 
+def _set_lane(r, lane, st, ok):
+    """Tag a row with its lane. ok=None: tradable when it passes the morning rules (core, gap2)."""
+    ok = (r["core"] and not r["blocked"]) if ok is None else ok
+    r.update(lane=lane, lane_status=st["status"], lane_factor=st["factor"], lane_n=st["n"], lane_avg=st["avg_r"],
+             tradable=bool(ok) and st["factor"] > 0)
+    if lane != "core":
+        r["aplus_if_catalyst"] = False              # fallback names are Normal at most (design 2026-12-09)
+    return r
+
+
 def plan(r):
     """Provisional trigger, stops, 1R and size for both versions (premarket low stands in for LOD)."""
     trig = r["pmh"]
@@ -75,6 +87,7 @@ def plan(r):
     risk = C.RISK_APLUS if r["aplus_if_catalyst"] else C.RISK_NORMAL
     if r.get("outside_spy_rule"):
         risk *= C.SPY_LOW_CONFIDENCE_FACTOR
+    risk *= r.get("lane_factor", 1.0)
     out = {"trigger": trig, "risk_planned": risk}
     for v, stop in (("A", min(r["pmh"] * 0.99, lod)), ("B", lod * 0.99)):
         try:
@@ -85,11 +98,12 @@ def plan(r):
     return out
 
 
-def run(prev, snapshot, pre_bars, date, now=None, allow_snapshot=False):
+def run(prev, snapshot, pre_bars, date, now=None, allow_snapshot=False, lanes=None):
     """`date` is required: defaulting to the state's next session silently used the wrong day after a skipped
     after-close (audit C2). The state must be from the trading day before `date`.
     The Webull snapshot's extend_hour_* fields can still hold last night's after-hours (audit I8), so names
-    without 5m PRE bars are skipped unless allow_snapshot=True."""
+    without 5m PRE bars are skipped unless allow_snapshot=True.
+    lanes: {lane: status} from tjl.lanes.statuses(book trades); default: every fallback lane on trial."""
     if not date:
         raise ValueError("pass the session date (--date YYYY-MM-DD)")
     day = dt.date.fromisoformat(date) if isinstance(date, str) else date
@@ -104,24 +118,51 @@ def run(prev, snapshot, pre_bars, date, now=None, allow_snapshot=False):
         now_min = C.MORNING_CHECK
     spy = prev["spy"]
     half = sessions.is_half_day(day)
-    rows = []
-    for t in prev["step1_pass"]:
-        m = prev["all"][t]
+    lane_st = L.statuses([]) if lanes is None else lanes
+
+    def stats(t):
         pm = _pre_stats(pre_bars[t], day, now_min) if t in pre_bars else None
         if pm is None and allow_snapshot and t in snapshot:
             pm = _snap_stats(snapshot[t])
-        if pm is None or not pm["pm_last"]:
+        return pm if pm and pm["pm_last"] else None
+
+    inputs = [(prev["all"][t], pm) for t in prev["step1_pass"] if (pm := stats(t))]
+    gap_min = C.GAP_MIN
+    rows = [_set_lane(evaluate(m, pm, spy, half, gap_min), "core", L.CORE, None) for m, pm in inputs]
+    if not any(r["tradable"] for r in rows):
+        # rules doc, step 2: "2% acceptable per video 7 if the list is empty". Every row is re-checked at 2% and
+        # tagged; since 2026-12-09 the 2% names are a fallback lane (quarter size until they earn more).
+        fb = [_set_lane(evaluate(m, pm, spy, half, C.GAP_FALLBACK) | {"gap_fallback": True}, "gap2",
+                        lane_st["gap2"], None) for m, pm in inputs]
+        if any(r["tradable"] for r in fb):
+            rows, gap_min = fb, C.GAP_FALLBACK
+    rows.sort(key=lambda r: (not r["tradable"], r["blocked"] is not None, -r["box_count"], -r["gap"]))
+    # names that failed one daily-screen rule: they fill a slot only through their lane (below200, adr25)
+    fallback_rows = {}
+    for t, m in prev["all"].items():
+        lane = None if t in prev["step1_pass"] else L.near_lane(m)
+        if not lane or not (pm := stats(t)):
             continue
-        rows.append(evaluate(m, pm, spy, half))
-    rows.sort(key=lambda r: (not r["core"], r["blocked"] is not None, -r["box_count"], -r["gap"]))
-    final = [r for r in rows if r["core"] and not r["blocked"]][:C.MAX_TRADES_PER_DAY]
+        r = evaluate(m, pm, spy, half, C.GAP_MIN)
+        rvol_min = C.BELOW200_RVOL if lane == "below200" else C.ADR25_RVOL
+        ok = r["core"] and r["pm_rvol"] is not None and r["pm_rvol"] >= rvol_min
+        r["core"] = r["boxes"][1] = False            # core = the main rules, which this name failed
+        r["box_count"] = sum(1 for v in r["boxes"].values() if v)
+        fallback_rows[t] = _set_lane(r, lane, lane_st[lane], ok)
+    order = {lane: i for i, lane in enumerate(C.LANE_ORDER)}
+    extra = sorted((r for r in fallback_rows.values() if r["tradable"]),
+                   key=lambda r: (order[r["lane"]], -r["box_count"], -r["gap"]))
+    ranked = [r for r in rows if r["tradable"]] + extra
+    final = ranked[:C.MAX_TRADES_PER_DAY]
+    rows += [r for r in final if r["ticker"] in fallback_rows]
     for r in final:
         r["plan"] = plan(r)
     watch_top = [m["ticker"] for m in prev["top"]]
     return {"kind": "morning", "date": day.isoformat(), "day_status": sessions.day_status(day),
             "now_et": f"{now_min // 60:02d}:{now_min % 60:02d}", "prior_session": prev["session"],
-            "spy": spy, "hot_groups": prev["hot_groups"], "watchlist": watch_top,
-            "rows": rows, "final": [r["ticker"] for r in final],
+            "gap_min": gap_min, "spy": spy, "hot_groups": prev["hot_groups"], "watchlist": watch_top,
+            "rows": rows, "final": [r["ticker"] for r in final], "ranked": [r["ticker"] for r in ranked],
+            "fallback_rows": fallback_rows,
             "final_rows": {r["ticker"]: r for r in final},
             "all_rows": {r["ticker"]: r for r in rows}}
 
@@ -134,6 +175,8 @@ def report(st):
     out = [f"## Morning check: {st['date']} ({st['day_status']}), data to {st['now_et']} ET", ""]
     s = st["spy"]
     out.append(f"SPY regime (prior close): **{s['state']}**, {'above' if s['above200'] else 'below'} the 200d.")
+    if st.get("gap_min", C.GAP_MIN) < C.GAP_MIN:
+        out.append(f"**No name passed with a 3% gap: the list uses the {st['gap_min'] * 100:g}% fallback** (video 7).")
     if st["day_status"] != "full day":
         out.append(f"**{st['day_status']}: no Trend Join trades today.** Table for the record only.")
     out += ["", "| Ticker | Gap | PM last | PM high | PM vol | PM RVOL | > PDH | Core | Boxes | Note |",

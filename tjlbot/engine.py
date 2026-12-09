@@ -16,7 +16,7 @@ import os
 import time
 import traceback
 
-from tjl import after_close, manage, morning, sessions, shadow, trigger
+from tjl import after_close, lanes, manage, morning, sessions, shadow, trigger
 from tjl import config as C
 from tjl.webull import ET, minutes_et
 
@@ -169,18 +169,21 @@ class Bot:
         snap = {t: {"market_value": caps.get(t, 0)} for t in C.UNIVERSE}
         ac = after_close.run(stock, etf, snap, {t: v for t, v in earn.items() if t in stock})
         step1 = ac["step1_pass"]
-        hist = self.mk.hist5(step1, day) if step1 else {}
-        pre_today = self.mk.premarket(step1, day, S.PM_DATA_TO) if step1 else {}
+        lane_st = self.lane_statuses()
+        near = [t for t, m in ac["all"].items() if t not in step1 and lanes.near_lane(m)]   # below200 / adr25 lanes
+        fetch = step1 + near
+        hist = self.mk.hist5(fetch, day) if fetch else {}
+        pre_today = self.mk.premarket(fetch, day, S.PM_DATA_TO) if fetch else {}
         prior = dt.date.fromisoformat(ac["session"])
         pre = {}
-        for t in step1:
+        for t in fetch:
             bars = hist.get(t, []) + pre_today.get(t, [])
             pre[t] = bars
             rth = [b for b in bars if b["date"] == prior and b["session"] == "RTH"]
             if rth:   # prior-day high/low from regular-hours bars (the doc's levels are RTH levels)
                 lv = ac["all"][t]["levels"]
                 lv["pdh"], lv["pdl"] = max(b["high"] for b in rth), min(b["low"] for b in rth)
-        ms = morning.run(ac, {}, pre, day, now=S.PM_DATA_TO)
+        ms = morning.run(ac, {}, pre, day, now=S.PM_DATA_TO, lanes=lane_st)
         _save(os.path.join(self.dd, "after_close.json"), ac)
         _save(os.path.join(self.dd, "morning.json"), ms)
         self.plan = ms
@@ -197,11 +200,59 @@ class Bot:
                 self.daily["skipped"][t] = {"why": f"catalyst trap: {cats[t]['headline']}"}
         self.hist = {t: hist.get(t, []) for t in final}
         self.daily.update(plan_done=True, final=final, catalyst=cats, spy=ms["spy"]["state"])
-        self.event("plan", final=final, spy=ms["spy"]["state"], step1=len(step1),
-                   gappers=[r["ticker"] for r in ms["rows"] if r["gap"] >= C.GAP_MIN])
+        gap_min = ms.get("gap_min", C.GAP_MIN)
+        self.event("plan", final=final, spy=ms["spy"]["state"], step1=len(step1), gap_min=gap_min,
+                   lanes={t: ms["all_rows"][t]["lane"] for t in final},
+                   gappers=[r["ticker"] for r in ms["rows"] if r["gap"] >= gap_min])
         self.save()
         self._sync(force=True)
         return final
+
+    def lane_statuses(self):
+        """Each fallback lane's status for today, from the closed trades in the book (tjl.lanes). A change since the
+        last session is logged and goes into the day's alert."""
+        st = lanes.statuses(self.book["trades"].values())
+        before = self.book.get("lane_status") or {}
+        changes = []
+        for lane, v in st.items():
+            if before.get(lane, "trial") != v["status"]:
+                changes.append({"lane": lane, "from": before.get(lane, "trial"), "to": v["status"], "n": v["n"],
+                                "avg_r": v["avg_r"] or 0.0})
+                self.event("lane status", **changes[-1])
+        self.book["lane_status"] = {lane: v["status"] for lane, v in st.items()}
+        self.daily.update(lanes=st, lane_changes=changes)
+        return st
+
+    def next_in_line(self, now):
+        """Lane `next` (design 2026-12-09): at 11:00 with no trade yet today, the next-ranked name that passed the main
+        rules joins the list, sized by the lane's status. Once a day; morning.json keeps its lane across a restart."""
+        if self.daily.get("next_done") or mins(now) < C.NEXT_AT or self.trades_today() or not self.plan:
+            return
+        self.daily["next_done"] = True
+        st = (self.daily.get("lanes") or lanes.statuses(self.book["trades"].values()))["next"]
+        rows = self.plan.get("all_rows", {})
+        cand = [t for t in self.plan.get("ranked", []) if t not in self.daily["final"] and t not in self.daily["skipped"]
+                and rows.get(t, {}).get("lane") in ("core", "gap2")]
+        if not cand:
+            return
+        t = cand[0]
+        if st["factor"] <= 0:
+            self.event("next in line", ticker=t, why="lane next is off: not added")
+            return
+        start = et(sessions.prev_trading_day(self.day), "16:00")
+        cat = catalyst.classify([n for n in self.mk.news([t], start, self.clock()) if t in (n.get("symbols") or [])])
+        if cat["trap"]:
+            self.daily["skipped"][t] = {"why": f"catalyst trap: {cat['headline']}"}
+            self.event("next in line", ticker=t, why="catalyst trap: not added")
+            return
+        rows[t].update(lane="next", lane_status=st["status"], lane_factor=st["factor"], lane_n=st["n"],
+                       lane_avg=st["avg_r"], aplus_if_catalyst=False, tradable=True)
+        rows[t]["plan"] = morning.plan(rows[t])
+        self.daily["final"].append(t)
+        self.daily["catalyst"][t] = cat
+        _save(os.path.join(self.dd, "morning.json"), self.plan)
+        self.event("next in line", ticker=t, why=f"no trade by 11:00; lane next {st['status']} ({st['factor']:g}x)")
+        self.save()
 
     def earnings(self):
         e = _load(os.path.join(self.state_dir, "earnings.json"), {})
@@ -302,6 +353,7 @@ class Bot:
         return True
 
     def scan_entries(self, now, acct):
+        self.next_in_line(now)
         done = {t["ticker"] for t in self.trades_today()}
         names = [t for t in self.daily["final"] if t not in done]
         if not names:
@@ -353,7 +405,7 @@ class Bot:
              "grade": st["grade"], "status": "pending", "entry_time": now.isoformat(), "st": _slim(st),
              "risk_planned": leg["risk"], "stop0": stop, "stop_now": stop, "partials_filled": 0, "targets": [],
              "entry_id": None, "stop_id": None, "order_ids": [], "n": 0,
-             "catalyst": self.daily["catalyst"].get(st["ticker"], {})}
+             "catalyst": self.daily["catalyst"].get(st["ticker"], {}), "lane": st.get("lane", "core")}
         self.book["trades"][tid] = t
         self.save()
         r = self._submit(t, {"symbol": st["ticker"], "qty": str(qty), "side": "buy", "type": "market",
@@ -381,7 +433,7 @@ class Bot:
                    order_id=r["id"], client_order_id=r.get("client_order_id"),
                    risk=t["risk_actual"], targets=[(x["n"], x["qty"], x["price"]) for x in t["targets"]],
                    shadow=st["shadow"], catalyst=t["catalyst"].get("type"),
-                   outside_spy_rule=bool(st.get("outside_spy_rule")))
+                   outside_spy_rule=bool(st.get("outside_spy_rule")), lane=t["lane"])
         if not self.place_stop(t):
             self.close(t, "Manual", "the stop order was rejected, so the position was closed")
         self.save()
@@ -777,7 +829,7 @@ class Bot:
                           f"max {C.MAX_TRADES_PER_DAY} trades a day)", "gap": r["gap"], "pm_rvol": r.get("pm_rvol"),
                           "group": r.get("group")}
         for t, r in rows.items():
-            if not r["core"] and r["gap"] >= C.GAP_MIN and t not in taken:
+            if not r["core"] and not r.get("tradable") and r["gap"] >= C.GAP_MIN and t not in taken:
                 failed = ", ".join(k for k, ok in r["checks"].items() if not ok)
                 out[t] = {"kind": "filtered", "why": f"morning rules: fails {failed}", "gap": r["gap"],
                           "pm_rvol": r.get("pm_rvol"), "group": r.get("group")}
@@ -889,5 +941,5 @@ def _slim(st):
     keep = ("kind", "date", "time_et", "ticker", "liquid", "group", "chart", "pmh", "trigger_level", "confirm_5m",
             "rvol_b", "rvol_days", "pm_rvol", "conditions", "blocks", "eligible", "real", "shadow", "grade", "boxes",
             "risk", "risk_target", "legs", "spy_state", "catalyst", "catalyst_type", "gap", "row", "notion",
-            "outside_spy_rule")
+            "outside_spy_rule", "gap_fallback", "lane", "lane_status", "lane_n", "lane_avg")
     return {k: st.get(k) for k in keep}

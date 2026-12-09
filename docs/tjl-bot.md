@@ -144,7 +144,18 @@ bot closes it at the open and the report flags it. Every grade can carry (user, 
 2. **Catalyst (box 6):** not required to trade (user, 2026-12-03); it only ticks A+ box 6. Mechanical headline classification instead of Claude's judgment at 9:00; Claude re-reads it after the close and notes disagreements in the Notion row.
 3. **Universe:** the same 75 Liquid names (`tjl/config.py`), market caps from Webull (refreshed daily by the report task).
 4. **Prior-day high/low** from regular-hours 5m bars (the doc's levels are regular-hours levels).
-5. **Fees:** Alpaca paper charges none; costs show up only as fill slippage. Real money would add tiny SEC/FINRA fees.
+5. **Fallback lanes (user, 2026-12-09; rules doc, Decisions):** when the main rules leave a slot empty, the 9:15 scan
+   fills it from `gap2` (2% gap), `below200` (below the 200-day, gap >= 3%, premarket RVOL >= 5) and `adr25` (ADR20
+   2.5-3%, gap >= 3%, RVOL >= 1.5); at 11:00 with no trade yet, `next` adds the next-ranked name. Each fallback lane
+   trades at quarter size until 10 closed trades decide: >= +0.2R average -> full size, <= -0.3R -> off.
+   - `morning.json`: rows carry `lane`, `lane_status`, `lane_factor`, `tradable`; `ranked` lists every tradable name in
+     order; `fallback_rows` holds the below200/adr25 candidates; `gap_min` is 0.02 on a `gap2` day.
+   - `book.json`: each trade has `lane` (older trades count as `core`); `lane_status` keeps the last statuses, and a
+     change is a `lane status` event plus a line in the day's alert. `day.json` `lanes` has each lane's record.
+   - Notion Notes and `report.md` say "Fallback below200 (below 200d, strong gapper): trial, 3/10 trades, avg +0.12R";
+     `report.md` ends with a "Fallback lanes" table. The `plan` event lists each final name's lane; the 11:00 add is a
+     `next in line` event.
+6. **Fees:** Alpaca paper charges none; costs show up only as fill slippage. Real money would add tiny SEC/FINRA fees.
 
 ## Webull cross-check (daily, automatic)
 `python3 -m tjlbot crosscheck` (run by the 16:37 task) rebuilds each of the 75 names' 9:00 gap, premarket high and
@@ -153,6 +164,16 @@ volume from Webull's own 5m bars and prior close, then lists (1) numbers where W
 prior close by more than 0.2%) and (2) any name Webull shows gapping 3%+ above its prior-day high that the bot didn't
 flag, with the rule that excluded it. Output: `runs/tjl-bot/<date>/crosscheck.md` on `tjl-state`, plus a line in the
 daily summary. It only checks; it never changes what the bot does.
+
+**Premarket volume: Alpaca counts about 1.6x what Webull counts** (checked 2026-12-09; audit 2026-11-30 item 16).
+Same window on both sides (5m PRE bars 4:00-9:00 ET; Webull's PLTR bars for 12-08 add up to exactly the 110,319 in
+that day's cross-check, vs 214,946 on Alpaca). Over 107 name-days the bot/Webull ratio has a median of 1.59 (10-90%:
+1.14-1.99), and it doesn't depend on share price (about 1.6 under $50 and 1.7 over $400), so odd lots alone don't
+explain it. Premarket highs agree (median difference 0.0%). Effect on the rules: premarket RVOL compares Alpaca with
+Alpaca, so a fixed ratio cancels out; the 20,000-share minimum is easier to pass on Alpaca's count (7 of 107
+name-days were on different sides of 20k, one of them NET on 11-30 at a 2.2% gap, which matters now that the 2%
+fallback exists). Not yet known: which prints Webull leaves out. Finding out needs Alpaca's trade-level data with
+its condition codes for one name and morning (needs the paper keys; no run mode for it yet).
 
 ## Output and state
 Branch `tjl-state` (public, like the repo): `runs/tjl-bot/<date>/` holds `morning.json` (the plan, same format as the
