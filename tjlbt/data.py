@@ -1,0 +1,81 @@
+"""Bar files for the replay: one gzip CSV per symbol and timeframe (epoch seconds, o, h, l, c, v), split-adjusted.
+
+`fetch` pulls them from Alpaca's market-data API with the paper keys (consolidated SIP bars; free on the basic
+plan for anything older than 15 minutes). The files are kept out of git: the repo is public and the bar data is
+Alpaca's, so the workflow keeps them in its Actions cache.
+"""
+import csv
+import datetime as dt
+import gzip
+import os
+
+from tjl.webull import ET
+from tjlbot.market import _session
+
+TF_DIR = {"5Min": "5m", "1Day": "1d"}
+
+
+def _path(root, tf, sym, month):
+    return os.path.join(root, TF_DIR[tf], sym, f"{month}.csv.gz")
+
+
+def save(root, tf, sym, month, raw):
+    """raw: Alpaca bar dicts ({t, o, h, l, c, v}) for one month; replaces that month's file."""
+    p = _path(root, tf, sym, month)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    rows = {}
+    for b in raw:
+        ts = int(dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00")).timestamp())
+        rows[ts] = (ts, b["o"], b["h"], b["l"], b["c"], b.get("v") or 0)
+    with gzip.open(p, "wt", newline="") as f:
+        w = csv.writer(f)
+        for k in sorted(rows):
+            w.writerow(rows[k])
+
+
+def _rows(p):
+    if not os.path.exists(p):
+        return []
+    with gzip.open(p, "rt") as f:
+        return [(int(r[0]), *r[1:]) for r in csv.reader(f) if r]
+
+
+def load(root, tf, sym):
+    """tjl bar dicts (oldest first, ET times, session labels; daily bars have session "")."""
+    out = []
+    d = os.path.join(root, TF_DIR[tf], sym)
+    files = sorted(os.listdir(d)) if os.path.isdir(d) else []
+    rows = [r for fn in files for r in _rows(os.path.join(d, fn))]
+    for ts, o, h, lo, c, v in rows:
+        t = dt.datetime.fromtimestamp(ts, ET)
+        out.append({"t": t, "date": t.date(), "open": float(o), "high": float(h), "low": float(lo),
+                    "close": float(c), "volume": float(v), "session": "" if tf == "1Day" else _session(t)})
+    return out
+
+
+def fetch(api, root, symbols, tf, start, end, log=print):
+    """Pull bars month by month (keeps each request's pages small and lets a rerun skip finished months)."""
+    d0 = dt.date.fromisoformat(start)
+    d1 = dt.date.fromisoformat(end)
+    done_path = os.path.join(root, TF_DIR[tf], ".done")
+    done = set(open(done_path).read().split()) if os.path.exists(done_path) else set()
+    m = d0.replace(day=1)
+    while m <= d1:
+        nxt = (m + dt.timedelta(days=32)).replace(day=1)
+        a, b = max(m, d0), min(nxt - dt.timedelta(days=1), d1)
+        key = f"{a}_{b}"
+        if key in done and b < dt.date.today() - dt.timedelta(days=3):
+            m = nxt
+            continue
+        for i in range(0, len(symbols), 25):
+            chunk = symbols[i:i + 25]
+            raw = api.bars(chunk, tf, f"{a}T00:00:00Z", f"{b}T23:59:59Z", "sip", "split")
+            for s in chunk:
+                if raw.get(s):
+                    save(root, tf, s, f"{m:%Y-%m}", raw[s])
+        done.add(key)
+        os.makedirs(os.path.dirname(done_path), exist_ok=True)
+        with open(done_path, "w") as f:
+            f.write("\n".join(sorted(done)))
+        log(f"{tf} {key}: {len(symbols)} symbols")
+        m = nxt
