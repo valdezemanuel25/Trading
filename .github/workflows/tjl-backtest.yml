@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run = replay of the current rules; exits = exit-rule study on the replay's entries"
+        description: "run = replay of the current rules; exits = exit-rule study on the replay's entries; entries = entry-signal study on a broad point-in-time list"
         default: run
         type: choice
-        options: [run, exits]
+        options: [run, exits, entries]
 
 concurrency:
   group: tjl-backtest
@@ -29,7 +29,7 @@ env:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,16 +38,19 @@ jobs:
       - name: Tests
         run: python -m pip install -q pytest && python -m pytest tests/ -q
       - uses: actions/cache@v4
+        if: inputs.mode != 'entries'
         with:
           path: bars
           key: tjlbt-bars-v1-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
           restore-keys: tjlbt-bars-v1-${{ env.FETCH_FROM }}-
       - name: Fetch bars (skips months already in the cache)
+        if: inputs.mode != 'entries'
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end "$REPLAY_TO"
       - name: Bot's paper book (for the comparison)
+        if: inputs.mode != 'entries'
         run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
       - uses: actions/cache@v4
         if: inputs.mode == 'exits'
@@ -64,8 +67,27 @@ jobs:
           mkdir -p bars1m && ln -sfn "$PWD/bars1m" bars/1m
           python -m tjlbt exits --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out
           mkdir -p runs/tjl-backtest && cp out/exits_report.md out/exits_variants.csv runs/tjl-backtest/
+      - uses: actions/cache/restore@v4
+        if: inputs.mode == 'entries'
+        with:
+          path: bars/broad
+          key: tjlbt-broad-v1-${{ github.run_id }}
+          restore-keys: tjlbt-broad-v1-
+      - name: Entry-signal study (fetches daily bars for all US stocks, then 5m bars of each day's gappers)
+        if: inputs.mode == 'entries'
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -m tjlbt entries --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out
+          mkdir -p runs/tjl-backtest && cp out/entries_report.md out/entries_variants.csv runs/tjl-backtest/
+      - uses: actions/cache/save@v4
+        if: always() && inputs.mode == 'entries'
+        with:
+          path: bars/broad
+          key: tjlbt-broad-v1-${{ github.run_id }}
       - name: Replay
-        if: inputs.mode != 'exits'
+        if: inputs.mode != 'exits' && inputs.mode != 'entries'
         run: python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json
       - uses: actions/upload-artifact@v4
         with:
@@ -74,7 +96,7 @@ jobs:
       - name: Commit the results
         run: |
           mkdir -p runs/tjl-backtest
-          if [ "${{ inputs.mode }}" != exits ]; then cp out/report.md out/trades.csv out/summary.json runs/tjl-backtest/; fi
+          if [ "${{ inputs.mode }}" = run ] || [ -z "${{ inputs.mode }}" ]; then cp out/report.md out/trades.csv out/summary.json runs/tjl-backtest/; fi
           git config user.name "tjl-backtest"
           git config user.email "tjl-backtest@users.noreply.github.com"
           git add runs/tjl-backtest
