@@ -1,6 +1,7 @@
 // tjl-starter console: the data and actions behind the live status page (docs/tjl-bot.md, "Live console").
 // Reads: the bot's state branch (tjl-state) and run history from GitHub, account and positions from Alpaca PAPER.
-// Writes: only the HALT file on tjl-state (pause / resume) and a workflow start (run now). It never sends an order.
+// Writes: only the HALT file on tjl-state (pause / resume) and a workflow start (run now). It never sends an order
+// (the 15:52 close-all backstop in backstop.js is the Worker's only order code).
 // Every route here sits behind Cloudflare Access; verifyAccess checks the Access token on each request.
 import { REPO, WORKFLOW, SLOTS, nyClock, dispatch } from "./index.js";
 

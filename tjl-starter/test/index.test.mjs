@@ -87,7 +87,7 @@ test("wrangler.toml: every start cron fires Monday to Friday (Cloudflare day num
   const { readFile } = await import("node:fs/promises");
   const toml = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
   const crons = JSON.parse(toml.match(/^crons\s*=\s*(\[.*\])\s*$/m)[1]);
-  assert.equal(crons.length, 3);
+  assert.equal(crons.length, 4);
   for (const c of crons) {
     const days = [...cloudflareDays(c.split(/\s+/)[4])].sort();
     assert.deepEqual(days, ["FRI", "MON", "THU", "TUE", "WED"], `cron "${c}" fires on ${days.join(",")}`);

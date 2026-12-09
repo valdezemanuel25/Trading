@@ -33,7 +33,8 @@ code.
   `python3 thinkorswim/build_strategy.py` / `build_lite.py`; don't edit the generated files.
 
 ## Bot architecture
-Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (crons 8:38, 10:25, 14:15 ET) → GitHub `workflow_dispatch` of
+Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (crons 8:38, 10:25, 14:15 ET; a 15:52 ET close-all backstop
+on Alpaca paper, `src/backstop.js`, closes anything the bot left open and did not carry) → GitHub `workflow_dispatch` of
 `.github/workflows/tjl-bot.yml` (concurrency group `tjl-bot`: one job at a time, a newer start replaces a queued one;
 the test suite must pass before the bot runs) → `python -m tjlbot auto --state state` (`state` = clone of `tjl-state`)
 → Alpaca paper REST. A GitHub job lasts at most ~6 h, so a day is a morning job (to 14:15) plus an afternoon job.

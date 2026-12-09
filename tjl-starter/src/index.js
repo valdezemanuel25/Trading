@@ -9,9 +9,11 @@
 // (starts) and "Contents: Read and write" (the console's pause / resume file on tjl-state).
 // The console (src/console.js, src/page.js) also needs ALPACA_KEY_ID / ALPACA_SECRET_KEY (paper, read only use)
 // and the Cloudflare Access settings ACCESS_TEAM_DOMAIN / ACCESS_AUD (docs/tjl-bot.md, "Live console").
+// The 15:52 ET close-all backstop (src/backstop.js) uses the same Alpaca paper keys to sell; BACKSTOP_OFF=1 disables it.
 
 import { verifyAccess, buildStatus, act } from "./console.js";
 import { PAGE } from "./page.js";
+import { backstop, backstopDue, BACKSTOP_ET, CLOSE_WINDOW_MIN } from "./backstop.js";
 
 export const REPO = "valdezemanuel25/Trading";
 export const WORKFLOW = "tjl-bot.yml";
@@ -64,8 +66,13 @@ export async function dispatch(token, fetchImpl = fetch) {
   }
 }
 
-async function run(when, env, fetchImpl) {
+async function run(when, env, fetchImpl = fetch, sleep) {
   const ny = nyClock(when);
+  if (backstopDue(when)) {   // 12:52 / 15:52 ET line: the close-all backstop (src/backstop.js), never a workflow start
+    const r = await backstop(env, when, fetchImpl, sleep);
+    console.log(r.text);
+    return `backstop ${r.status}`;
+  }
   const slot = slotFor(when);
   if (!slot) {
     console.log(`${ny.text}: not a start slot (other DST line or weekend), nothing to do`);
@@ -127,7 +134,8 @@ export async function handle(request, env, fetchImpl = fetch) {
     const now = new Date();
     const slot = slotFor(now);
     return text(`tjl-starter: ${nyClock(now).text}; slot now: ${slot ? slot.name : "none"}; ` +
-      `slots ET: ${SLOTS.map((s) => `${s.name} ${Math.floor(s.et / 60)}:${String(s.et % 60).padStart(2, "0")}`).join(", ")}`);
+      `slots ET: ${SLOTS.map((s) => `${s.name} ${Math.floor(s.et / 60)}:${String(s.et % 60).padStart(2, "0")}`).join(", ")}; ` +
+      `close-all backstop ET: ${BACKSTOP_ET.map((m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`).join(", ")} (acts only in the last ${CLOSE_WINDOW_MIN} min before the close)`);
   }
   const auth = await verifyAccess(request, env, fetchImpl);
   if (!auth.ok) return text(auth.why, auth.status);
