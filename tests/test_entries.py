@@ -119,6 +119,8 @@ def test_end_to_end(tmp_path):
     entries.MIN_IS = 1
     try:
         md, csv_ = entries.report(trades, vs, "synthetic")
+        v.update(IS_t=3.0, OOS_t=3.0)
+        assert "## 6." in entries.report(trades, vs, "synthetic")[0]
     finally:
         entries.MIN_IS = old
     assert "## 4." in md and csv_.startswith("family,")

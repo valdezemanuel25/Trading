@@ -397,6 +397,35 @@ def report(trades, vs, meta):
     L.append(f"Variants with t >= 2 in both halves: {len(both)} real, "
              f"{sum(1 for v in rnd if v['IS_t'] >= 2 and v['OOS_t'] >= 2)} random.")
     L.append("")
+    if both:
+        L += ["## 6. Closer look at the variants positive in both halves", "",
+              "Daily-total t, the bot's way of trading them (max 2 a day), each year, and how much of the total "
+              "comes from the 10 best days.", "",
+              "| Variant | IS (n, win, avg, t) | OOS (n, win, avg, t) | Book IS $ / OOS $ (2 a day) | OOS avg, double costs | "
+              "By year avg R | Share of total R from 10 best days | Total R without 10 best days |",
+              "|---|---|---|---|---|---|---|---|"]
+        for v in sorted(both, key=lambda v: -v["OOS_t"])[:10]:
+            ts = select(trades, v)
+            x = v["exit"]
+            a = clustered([t for t in ts if t["half"] == "IS"], x)
+            b = clustered([t for t in ts if t["half"] == "OOS"], x)
+            b2 = clustered([t for t in ts if t["half"] == "OOS"], x, extra_cost=1.0)
+            ba = book([t for t in ts if t["half"] == "IS"], x)
+            bb = book([t for t in ts if t["half"] == "OOS"], x)
+            yrs = {}
+            per = {}
+            for t in ts:
+                yrs.setdefault(t["date"][:4], []).append(t[f"r_{x}"])
+                per[t["date"]] = per.get(t["date"], 0.0) + t[f"r_{x}"]
+            ytxt = ", ".join(f"{y}: {statistics.mean(r):+.3f}" for y, r in sorted(yrs.items()))
+            tot = sum(per.values())
+            best10 = sum(sorted(per.values(), reverse=True)[:10])
+            share = f"{best10 / tot * 100:.0f}%" if tot > 0 else "n/a (total <= 0)"
+            L.append(f"| {_name(v)} | {a['n']}, {a['win'] * 100:.0f}%, {a['mean']:+.3f}R, {a['t']:+.1f} | "
+                     f"{b['n']}, {b['win'] * 100:.0f}%, {b['mean']:+.3f}R, {b['t']:+.1f} | "
+                     f"${ba['net']:+,.0f} / ${bb['net']:+,.0f} | {b2['mean']:+.3f}R | {ytxt} | {share} | "
+                     f"{tot - best10:+.1f}R |")
+        L.append("")
     return "\n".join(L), _csv(vs)
 
 
