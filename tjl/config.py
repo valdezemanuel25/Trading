@@ -117,6 +117,34 @@ GROUP_ETF = {"Semis": "SMH", "Software": "IGV", "Energy/power": "XLE", "Health":
 MIN_GROUP_SIZE = 3   # groups smaller than this can't be "hot"
 
 TICKER_GROUP = {t: g for g, ts in GROUPS.items() for t in ts}
+
+# Company names as headlines write them, for the catalyst read (tjlbot/catalyst.py): a headline counts for a ticker
+# only if it names the company (case-sensitive, whole words) or the ticker. Keep one entry per UNIVERSE name.
+COMPANY_NAMES = {
+    "NVDA": ["Nvidia", "NVIDIA"], "AMD": ["Advanced Micro Devices"], "AVGO": ["Broadcom"], "MRVL": ["Marvell"],
+    "INTC": ["Intel"], "QCOM": ["Qualcomm"], "ARM": ["Arm Holdings", "Arm"], "TSM": ["TSMC", "Taiwan Semiconductor"],
+    "ASML": ["ASML"], "LRCX": ["Lam Research"], "AMAT": ["Applied Materials"], "TER": ["Teradyne"],
+    "UMC": ["United Microelectronics"], "CRDO": ["Credo"],
+    "MU": ["Micron"], "SNDK": ["Sandisk", "SanDisk"], "WDC": ["Western Digital"], "STX": ["Seagate"],
+    "LITE": ["Lumentum"], "COHR": ["Coherent"], "CIEN": ["Ciena"], "AAOI": ["Applied Optoelectronics"],
+    "GLW": ["Corning"], "DELL": ["Dell"], "SMCI": ["Super Micro", "Supermicro"], "NOK": ["Nokia"],
+    "CRWV": ["CoreWeave"], "NBIS": ["Nebius"], "CBRS": ["Cerebras"],
+    "MSFT": ["Microsoft"], "ORCL": ["Oracle"], "NOW": ["ServiceNow"], "CRWD": ["CrowdStrike"],
+    "PANW": ["Palo Alto Networks", "Palo Alto"], "NET": ["Cloudflare"], "PLTR": ["Palantir"], "ZM": ["Zoom"],
+    "IBM": ["IBM"],
+    "GOOGL": ["Alphabet", "Google"], "META": ["Meta Platforms", "Meta"], "AMZN": ["Amazon"], "NFLX": ["Netflix"],
+    "RDDT": ["Reddit"], "BABA": ["Alibaba"], "MELI": ["MercadoLibre", "Mercado Libre"], "EBAY": ["eBay"],
+    "DKNG": ["DraftKings"], "TTWO": ["Take-Two"],
+    "COIN": ["Coinbase"], "MSTR": ["MicroStrategy", "Strategy Inc"], "HOOD": ["Robinhood"], "IREN": ["IREN"],
+    "CIFR": ["Cipher Mining"], "CRCL": ["Circle Internet"], "BMNR": ["BitMine", "Bitmine"],
+    "CVX": ["Chevron"], "VST": ["Vistra"], "GEV": ["GE Vernova"], "BE": ["Bloom Energy"],
+    "LLY": ["Eli Lilly", "Lilly"], "MRNA": ["Moderna"], "HIMS": ["Hims & Hers", "Hims"], "TWST": ["Twist Bioscience"],
+    "AAPL": ["Apple"], "TSLA": ["Tesla"], "COST": ["Costco"], "RIVN": ["Rivian"], "GME": ["GameStop"],
+    "ICE": ["Intercontinental Exchange"], "BX": ["Blackstone"], "SOFI": ["SoFi"],
+    "RKLB": ["Rocket Lab"], "IONQ": ["IonQ"], "USAR": ["USA Rare Earth"], "BB": ["BlackBerry"],
+}
+# Tickers that are also everyday words in a capitalised headline: they count only as "$NET" or "(NYSE: NET)".
+AMBIGUOUS_TICKERS = {"NOW", "NET", "BE", "ICE", "COST", "ARM", "META", "DELL", "COIN", "HOOD", "LITE", "BB", "ZM"}
 UNIVERSE = sorted(TICKER_GROUP)
 
 

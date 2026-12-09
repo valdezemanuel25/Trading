@@ -141,7 +141,7 @@ compares volume up to 16 minutes ago against the same window on the prior 14 day
 cap. No carry either if `earnings.json` is more than 3 days old (the 16:37 task refreshes it). A position still open the
 next morning without that 15:45 decision (for example because the afternoon job never ran) is an unplanned carry: the
 bot closes it at the open and the report flags it. Every grade can carry (user, 2026-12-03: "if in profit then keep").
-2. **Catalyst (box 6):** not required to trade (user, 2026-12-03); it only ticks A+ box 6. Mechanical headline classification instead of Claude's judgment at 9:00; Claude re-reads it after the close and notes disagreements in the Notion row.
+2. **Catalyst (box 6):** not required to trade (user, 2026-12-03); it only ticks A+ box 6. Mechanical headline classification instead of Claude's judgment at 9:00: only the headline is read (not the summary), and only headlines that name the company or its ticker count, for the classes and for traps (`tjl.config.COMPANY_NAMES`; fix for audit 12-03 B3); Claude re-reads it after the close and notes disagreements in the Notion row.
 3. **Universe:** the same 75 Liquid names (`tjl/config.py`), market caps from Webull (refreshed daily by the report task).
 4. **Prior-day high/low** from regular-hours 5m bars (the doc's levels are regular-hours levels).
 5. **Fallback lanes (user, 2026-12-09; rules doc, Decisions):** when the main rules leave a slot empty, the 9:15 scan
