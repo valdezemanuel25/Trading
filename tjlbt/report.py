@@ -1,0 +1,99 @@
+"""Markdown report of a replay."""
+from collections import Counter
+
+from tjlbot import settings as S
+
+from .stats import HEAD, _row, by, summary
+
+
+def _window(t):
+    h = int(t["entry_time"][:2])
+    return "10-11" if h < 11 else "11-14" if h < 14 else "14-15:30"
+
+
+def paper_vs_replay(rp, book):
+    """The bot's real paper trades next to what the replay took on the same days (a fidelity check)."""
+    real = [t for t in (book.get("trades") or {}).values() if t.get("status") == "closed"]
+    if not real:
+        return []
+    dates = sorted({t["date"] for t in real} | {d["date"] for d in rp.days if d["date"] >= min(t["date"] for t in real)})
+    rep = {}
+    for t in rp.trades:
+        rep.setdefault(t["date"], []).append(t)
+    days = {d["date"]: d for d in rp.days}
+    out = ["| Date | Bot (paper) | Replay | Replay final list |", "|---|---|---|---|"]
+    for d in dates:
+        bot = [t for t in real if t["date"] == d]
+        b = ", ".join(f"{t['ticker']} {t['version']} ${t['pnl']:+.2f} ({t['pnl'] / t['risk_actual']:+.2f}R, "
+                      f"{t.get('exit_reason')})" for t in bot) or "-"
+        r = ", ".join(f"{t['ticker']} {t['version']} ${t['pnl']:+.2f} ({t['r']:+.2f}R, {t['exit_reason']})"
+                      for t in rep.get(d, [])) or "-"
+        fl = ", ".join((days.get(d) or {}).get("final") or []) or "-"
+        out.append(f"| {d} | {b} | {r} | {fl} |")
+    bs = summary([{"pnl": t["pnl"], "r": t["pnl"] / t["risk_actual"], "date": t["date"]} for t in real])
+    rs = summary([t for t in rp.trades if t["date"] in dates])
+    out += ["", HEAD[0], HEAD[1], _row("Bot paper", bs), _row("Replay, same days", rs)]
+    return out
+
+
+def report(rp, start, end, intra, book=None):
+    tr = rp.trades
+    s = summary(tr)
+    days = [d for d in rp.days if "error" not in d]
+    errs = [d for d in rp.days if "error" in d]
+    with_names = [d for d in days if d.get("final")]
+    out = [f"# Trend Join Long: replay of the bot's current rules, {start} to {end}", ""]
+    if not s["n"]:
+        out.append(f"No trades in {len(days)} replayed days.")
+        return "\n".join(out), {"summary": s}
+    pf = "-" if s["profit_factor"] is None else f"{s['profit_factor']:.2f}"
+    out += [f"**{s['n']} trades on {s['days_traded']} of {len(days)} trading days.** Win rate {s['win_rate'] * 100:.0f}%. "
+            f"Average win ${s['avg_win']:+.0f} ({s['avg_win_r']:+.2f}R), average loss ${s['avg_loss']:+.0f} "
+            f"({s['avg_loss_r']:+.2f}R). Expectancy {s['expectancy_r']:+.3f}R a trade (median {s['median_r']:+.2f}R), "
+            f"profit factor {pf}. Net ${s['total']:+,.0f} ({s['total_r']:+.1f}R). "
+            f"Max drawdown ${s['max_dd']:,.0f} ({s['dd_from']} to {s['dd_to']}); longest losing streak "
+            f"{s['max_losing_streak']} trades.", ""]
+    eq = 0.0
+    pause = None
+    for t in tr:
+        eq += t["pnl"]
+        if pause is None and eq <= S.TEST_DRAWDOWN_PAUSE:
+            pause = t["date"]
+    if pause:
+        out.append(f"The bot's -$3,000 pause would have stopped new trades on {pause} (the replay keeps going so "
+                   "the whole period is measured).")
+    out += ["", "## Slices", "", *HEAD]
+    for name, key in (("Year", lambda t: t["date"][:4]), ("Version", lambda t: t["version"]),
+                      ("Lane", lambda t: t["lane"]),
+                      ("SPY", lambda t: "half risk (outside SPY rule)" if t["outside_spy_rule"] else "full risk"),
+                      ("Entry window", _window)):
+        for k, v in by(tr, key):
+            out.append(_row(f"{name}: {k}", v))
+    ex = Counter(t["exit_reason"] for t in tr)
+    out += ["", "Exits: " + ", ".join(f"{k} {v}" for k, v in ex.most_common()) + ".",
+            f"Days with at least one final name: {len(with_names)} of {len(days)}; days with a trade: {s['days_traded']}."]
+    pairs = [(t["r"], t["other_version_r"]) for t in tr if t["other_version_r"]]
+    if pairs:
+        diff = sum(o.get("B" if t["version"] == "A" else "A", 0) for t in tr for o in [t["other_version_r"]] if o) / len(pairs)
+        out.append(f"The other version on the same entries (simulated): average {diff:+.3f}R vs {sum(r for r, _ in pairs) / len(pairs):+.3f}R "
+                   f"for the version taken ({len(pairs)} trades).")
+    if errs:
+        out.append(f"Days that failed to replay: {len(errs)} (first: {errs[0]['date']}: {errs[0]['error']}).")
+    if book:
+        cmp_ = paper_vs_replay(rp, book)
+        if cmp_:
+            out += ["", "## Bot paper trades vs replay on the same days", "", *cmp_]
+    have = sorted(intra)
+    out += ["", "## How this was run", "",
+            "Bars: Alpaca consolidated (SIP) 5-minute and daily bars, split-adjusted, pulled with the paper keys "
+            f"(free plan). Intraday data for {len(have)} of 75 universe names (the rest listed later or had no bars).",
+            "Rules: the bot's own code (tjl.after_close, tjl.morning, tjl.lanes, tjl.trigger.intraday_rvol, "
+            "tjl.shadow.simulate) at today's settings, including the fallback lanes, the $500 daily budget, max 2 "
+            "trades a day and the alternation of A and B. Entry at the break level (or the bar's open above it), "
+            "0.15% round-trip cost for slippage.",
+            "Not replayed: catalysts (so no catalyst trap and no A+ trades: everything is Normal risk), overnight "
+            "carries (marked at the 15:50 open), the -$3,000 pause. Market caps are today's.",
+            "Biases to keep in mind: the 75 names were picked in November 2026, many because they had run hard "
+            "(survivorship and hindsight), so earlier years look at stocks already known to have become leaders. "
+            "Exits on 5-minute bars check the stop before targets inside a bar (conservative)."]
+    return "\n".join(out), {"summary": s, "days": len(days), "errors": len(errs)}

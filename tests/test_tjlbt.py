@@ -1,0 +1,100 @@
+"""Backtest replay (tjlbt) on synthetic bars: a gap-and-go day must give one trade through the bot's own rules."""
+import datetime as dt
+
+from tjl import config as C
+from tjl import sessions
+from tjl.webull import ET
+from tjlbt import data, stats
+from tjlbt.replay import Replay, patch_calendar
+from tjlbt.report import report
+
+patch_calendar()
+
+
+def _days(end, n):
+    out, d = [], end
+    while len(out) < n:
+        if sessions.is_trading_day(d):
+            out.append(d)
+        d -= dt.timedelta(days=1)
+    return out[::-1]
+
+
+def _daily(days, p0, step, rng=0.05, vol=5e6):
+    out, p = [], p0
+    for d in days:
+        p *= 1 + step
+        out.append({"t": dt.datetime(d.year, d.month, d.day, tzinfo=ET), "date": d, "open": p, "high": p * (1 + rng / 2),
+                    "low": p * (1 - rng / 2), "close": p, "volume": vol, "session": ""})
+    return out
+
+
+def _bar(d, hh, mm, o, h, lo, c, v):
+    t = dt.datetime(d.year, d.month, d.day, hh, mm, tzinfo=ET)
+    return {"t": t, "date": d, "open": o, "high": h, "low": lo, "close": c, "volume": v,
+            "session": "PRE" if (hh, mm) < (9, 30) else "RTH"}
+
+
+def _intraday(days, closes, gap_day):
+    out = []
+    for d in days:
+        prior = closes[d]
+        if d == gap_day:
+            p = prior * 1.05
+            pvol, rvol = 20_000, 60_000
+        else:
+            p = prior
+            pvol, rvol = 2_000, 20_000
+        for m in range(4 * 60, 9 * 60 + 30, 5):
+            out.append(_bar(d, m // 60, m % 60, p, p * 1.001, p * 0.999, p, pvol))
+        pmh = p * 1.001
+        for m in range(9 * 60 + 30, 16 * 60, 5):
+            if d == gap_day and m >= 10 * 60:
+                k = (m - 600) / 5
+                lo, hi = pmh * (1 + 0.002 * k), pmh * (1 + 0.002 * (k + 1))
+                out.append(_bar(d, m // 60, m % 60, lo, hi, lo * 0.999, hi, rvol))
+            else:
+                out.append(_bar(d, m // 60, m % 60, p, p * 1.0005, p * 0.995, p, rvol))
+    return out
+
+
+def test_replay_gap_day_trades():
+    test_day = dt.date(2025, 6, 10)
+    days = _days(sessions.prev_trading_day(test_day), 300)
+    tick = "NVDA"
+    daily = {tick: _daily(days, 50, 0.003)}
+    for s in ("SPY", "QQQ", "SMH", "IGV", "XLE", "XBI"):
+        daily[s] = _daily(days, 400, 0.002, rng=0.01)
+    # yesterday's close: the gap day's prior close
+    closes = {}
+    all_days = days + [test_day]
+    for i, d in enumerate(all_days[1:], 1):
+        closes[d] = daily[tick][i - 1]["close"]
+    intra_days = all_days[-20:]
+    # prior day bars for 5m: flat at the prior close
+    intra = {tick: _intraday(intra_days, closes, test_day)}
+    rp = Replay(daily, intra, {tick: 2e12})
+    rec = rp.run_day(test_day)
+    assert rec["final"] == [tick], rec
+    assert len(rp.trades) == 1
+    t = rp.trades[0]
+    assert t["version"] in ("A", "B") and t["entry_time"] == "10:00"
+    assert t["outside_spy_rule"] is False and t["risk_planned"] == C.RISK_NORMAL
+    assert t["r"] > 0, t
+    s = stats.summary(rp.trades)
+    assert s["n"] == 1 and s["win_rate"] == 1.0
+    md, _ = report(rp, "2025-06-10", "2025-06-10", intra)
+    assert "1 trades" in md
+
+
+def test_summary_drawdown():
+    tr = [{"pnl": p, "r": p / 100, "date": f"2025-01-0{i + 1}"} for i, p in enumerate([100, -50, -80, 40, 200])]
+    s = stats.summary(tr)
+    assert s["max_dd"] == 130 and s["max_losing_streak"] == 2 and s["win_rate"] == 0.6
+
+
+def test_data_roundtrip(tmp_path):
+    raw = [{"t": "2025-06-10T13:30:00Z", "o": 1, "h": 2, "l": 0.5, "c": 1.5, "v": 100}]
+    data.save(str(tmp_path), "5Min", "NVDA", "2025-06", raw)
+    b = data.load(str(tmp_path), "5Min", "NVDA")
+    assert b[0]["session"] == "RTH" and b[0]["t"].hour == 9 and b[0]["close"] == 1.5

@@ -1,0 +1,97 @@
+"""Backtest CLI.
+
+  python3 -m tjlbt fetch --data DIR --start 2023-11-01 --end 2026-12-08     (needs ALPACA_KEY_ID / ALPACA_SECRET_KEY)
+  python3 -m tjlbt run --data DIR --start 2024-02-01 --end 2026-12-08 --out DIR [--book book.json]
+
+`run` writes trades.csv, days.jsonl, summary.json and report.md to --out. --book (tjl-state's runs/tjl-bot/book.json)
+adds the comparison with the bot's paper trades.
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+
+from tjl import config as C
+from tjlbot import settings as S
+
+from . import data, stats
+from .replay import Replay
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def cmd_fetch(a):
+    from tjlbot.broker import Alpaca
+    api = Alpaca()
+    syms = sorted(set(C.UNIVERSE) | set(S.ETFS))
+    d0 = dt.date.fromisoformat(a.start)
+    data.fetch(api, a.data, syms, "1Day", (d0 - dt.timedelta(days=420)).isoformat(), a.end)
+    data.fetch(api, a.data, sorted(C.UNIVERSE), "5Min", a.start, a.end)
+
+
+def load_all(root):
+    syms = sorted(set(C.UNIVERSE) | set(S.ETFS))
+    daily = {s: data.load(root, "1Day", s) for s in syms}
+    intra = {s: data.load(root, "5Min", s) for s in C.UNIVERSE}
+    return {s: b for s, b in daily.items() if b}, {s: b for s, b in intra.items() if b}
+
+
+def cmd_run(a):
+    daily, intra = load_all(a.data)
+    with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
+        caps = json.load(f)
+    caps = caps.get("caps", caps)
+    rp = Replay(daily, intra, caps)
+    d = dt.date.fromisoformat(a.start)
+    end = dt.date.fromisoformat(a.end)
+    from tjl import sessions
+    if not sessions.is_trading_day(d):
+        d = sessions.next_trading_day(d)
+    n = 0
+    while d <= end:
+        try:
+            rp.run_day(d)
+        except Exception as e:   # a broken day is reported, not fatal
+            rp.days.append({"date": d.isoformat(), "error": f"{type(e).__name__}: {e}"})
+        n += 1
+        if n % 50 == 0:
+            print(f"{d}: {len(rp.trades)} trades so far", file=sys.stderr)
+        d = sessions.next_trading_day(d)
+    book = None
+    if a.book:
+        with open(a.book) as f:
+            book = json.load(f)
+    os.makedirs(a.out, exist_ok=True)
+    stats.write_csv(os.path.join(a.out, "trades.csv"), rp.trades)
+    with open(os.path.join(a.out, "days.jsonl"), "w") as f:
+        for r in rp.days:
+            f.write(json.dumps(r, default=str) + "\n")
+    from .report import report
+    md, summ = report(rp, a.start, a.end, intra, book)
+    with open(os.path.join(a.out, "summary.json"), "w") as f:
+        json.dump(summ, f, indent=1, default=str)
+    with open(os.path.join(a.out, "report.md"), "w") as f:
+        f.write(md + "\n")
+    print(md)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="tjlbt")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    f = sub.add_parser("fetch")
+    f.add_argument("--data", required=True)
+    f.add_argument("--start", required=True, help="first 5m date (daily bars start 420 days earlier)")
+    f.add_argument("--end", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--data", required=True)
+    r.add_argument("--start", required=True)
+    r.add_argument("--end", required=True)
+    r.add_argument("--out", required=True)
+    r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
+    a = p.parse_args(argv)
+    {"fetch": cmd_fetch, "run": cmd_run}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
