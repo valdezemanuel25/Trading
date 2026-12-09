@@ -136,6 +136,16 @@ compares volume up to 16 minutes ago against the same window on the prior 14 day
 15 minutes comes from IEX trades, which can miss a print on another exchange. Alpaca's Algo Trader Plus plan
 (about $99/month) gives real-time consolidated data: set `TJL_FEED=sip` and the delay goes away.
 
+## Entry order
+Default (`TJL_ENTRY=market`, unset): a market buy. With the GitHub variable `TJL_ENTRY=limit` the bot sends a
+marketable limit buy instead: limit = the last price the trigger saw + the smaller of 0.10 R and 0.3% of the price
+(`ENTRY_CAP_R`, `ENTRY_CAP_PCT` in `tjlbot/settings.py`; both guesses, not from the source doc). It waits about 10 s; an
+unfilled order is cancelled (a partial fill is kept and sized as usual) and logged as "entry missed", and the name may
+try again on a later tick while the breakout still holds, at most 2 misses a name a day. A restarted job cancels any
+entry limit it finds still resting. Either way every `entry` event now records `last`, `trigger_level`, `slip`
+(fill - last) and `slip_r`, so slippage can be read from events.jsonl. Paper fills buys at the consolidated ask with no
+price improvement, so paper slippage is roughly spread + the seconds between the decision and the fill.
+
 ## Assumptions the doc doesn't settle (each is a setting; tell Claude to change any)
 1. **Overnight:** the doc's line-28 rule (carry if in profit and above the 21 EMA, stop to breakeven), plus: no carry into a weekend, holiday, half day or earnings (needs `earnings.json` from the daily report; without it, no carry), and only if everything carried that night together is <= $5,000, so a 10% overnight gap stays within the $500 daily
 cap. No carry either if `earnings.json` is more than 3 days old (the 16:37 task refreshes it). A position still open the

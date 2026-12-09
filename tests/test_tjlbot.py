@@ -848,3 +848,78 @@ def test_missed_log_is_one_entry_per_name_and_day_and_says_no_rule_change_yet(tm
     s = open(os.path.join(root, "missed-summary.md")).read()
     assert "Trading days logged: 1" in s and "20-30 trading days" in s and "no rule changes" in s
     assert "| screen: below 200d | 1 | 1 |" in s
+
+
+# ---------- marketable limit entry (TJL_ENTRY=limit) ----------
+def test_entry_limit_price():
+    from tjlbot.engine import entry_limit
+    assert entry_limit(468.70, 23.79) == 470.11          # PANW 12-03: 0.3% ($1.41) < 0.1R ($2.38)
+    assert entry_limit(50.0, 1.0) == 50.10               # 0.1R ($0.10) < 0.3% ($0.15)
+    assert entry_limit(5.0, 0.01) == 5.01                # never less than a cent
+
+
+def _limit_mode(monkeypatch):
+    from tjlbot import settings as S
+    monkeypatch.setattr(S, "ENTRY_TYPE", "limit")
+
+
+def test_market_entry_logs_slippage(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    assert t["entry_ref"] == 105.0 and "entry_limit" not in t
+    ev = [json.loads(x) for x in open(os.path.join(bot.dd, "events.jsonl"))]
+    e = [x for x in ev if x["kind"] == "entry"][0]
+    assert e["order_type"] == "market" and e["last"] == 105.0 and e["slip"] == round(t["fill"] - 105.0, 4)
+
+
+def test_limit_entry_fills_when_marketable(tmp_path, monkeypatch):
+    _limit_mode(monkeypatch)
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    buy = api.submitted[0]
+    assert buy["type"] == "limit" and float(buy["limit_price"]) == t["entry_limit"] > 105.0
+    assert t["status"] == "open" and t["fill"] <= t["entry_limit"] and api.submitted[1]["type"] == "stop"
+
+
+def test_limit_entry_missed_then_retried_then_given_up(tmp_path, monkeypatch):
+    _limit_mode(monkeypatch)
+    bot, api, mk, clk = make(tmp_path)
+    real_today = mk.today
+
+    def today_seen_late(symbols, day):                   # the bot sees 105, the broker is already at 110
+        bars, cut, last = real_today(symbols, day)
+        return bars, cut, {s: (105.0, p[1]) for s, p in last.items()}
+    mk.today = today_seen_late
+    api.px["MU"] = 110.0
+    api.cancel_lag = 2                                   # Alpaca cancels asynchronously
+    bot.tick(clk["t"])
+    tid = f"{DAY}-MU-A"
+    t = bot.book["trades"][tid]
+    assert t["status"] == "failed" and "MU" not in api.pos
+    assert api.o[t["entry_id"]]["status"] == "canceled"
+    assert bot.daily["entry_misses"] == {"MU": 1} and not bot.trades_today()
+    bot.tick(at(clk, "10:34"))                           # second try, new client id
+    ids = [o["client_order_id"] for o in api.submitted if o["side"] == "buy"]
+    assert ids == [f"{tid}-E1", f"{tid}-E2"]
+    assert bot.daily["entry_misses"] == {"MU": 2}
+    bot.tick(at(clk, "10:35"))                           # ENTRY_TRIES reached: no third buy
+    assert len([o for o in api.submitted if o["side"] == "buy"]) == 2
+    assert not [o for o in api.orders("open")]
+
+
+def test_restart_cancels_a_resting_limit_entry(tmp_path, monkeypatch):
+    _limit_mode(monkeypatch)
+    bot, api, mk, clk = make(tmp_path)
+    tid = f"{DAY}-MU-A"
+    # the job died right after submitting a limit buy that did not fill
+    bot.book["trades"][tid] = {"id": tid, "date": DAY.isoformat(), "ticker": "MU", "version": "A", "status": "pending",
+                               "entry_time": clk["t"].isoformat(), "order_ids": [], "n": 1}
+    api.submit({"symbol": "MU", "qty": "10", "side": "buy", "type": "limit", "limit_price": "100.00",
+                "time_in_force": "day", "client_order_id": f"{tid}-E1"})
+    bot.reconcile(api.positions(), at(clk, "10:36"))
+    assert bot.book["trades"][tid]["status"] == "failed"
+    assert not [o for o in api.orders("open")]
+    api.move("MU", 99.0, low=99.0)                       # the price comes back: nothing fills
+    assert "MU" not in api.pos

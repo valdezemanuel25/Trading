@@ -135,6 +135,8 @@ class FakeAlpaca:
                 o["_kids"].append(kid)
         if order["type"] == "market":
             self._fill(o, self.px[order["symbol"]])
+        elif order["type"] == "limit" and order["side"] == "buy" and self.px[order["symbol"]] <= float(order["limit_price"]):
+            self._fill(o, self.px[order["symbol"]])   # marketable: paper fills at the quote, never above the limit
         return self._view(oid)
 
     def order(self, oid):
@@ -194,8 +196,10 @@ class FakeAlpaca:
             hit = None
             if o["type"] == "stop" and low <= float(o["stop_price"]):
                 hit = min(float(o["stop_price"]), high)
-            elif o["type"] == "limit" and high >= float(o["limit_price"]):
+            elif o["type"] == "limit" and o["side"] == "sell" and high >= float(o["limit_price"]):
                 hit = float(o["limit_price"])
+            elif o["type"] == "limit" and o["side"] == "buy" and low <= float(o["limit_price"]):
+                hit = min(float(o["limit_price"]), high)
             if hit is not None:
                 self._fill(o, hit)
                 for sib in (self.o[o["_parent"]]["_kids"] if "_parent" in o else []):   # bracket legs: OCO
