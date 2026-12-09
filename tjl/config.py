@@ -35,6 +35,21 @@ MIN_AVG_VOL = 1_000_000          # shares, 20-day average
 MIN_ADR_CORE = 0.03              # step 1: not range-bound
 GAP_MIN = 0.03                   # step 2
 GAP_FALLBACK = 0.02              # step 2: "2% acceptable per video 7 if the list is empty" (only when no name passes at 3%)
+# --- Fallback lanes (user 2026-12-09; docs/superpowers/specs/2026-12-09-fallback-lanes-design.md) ---
+# Lanes in order. core = the main rules; the rest only fill a slot the lanes before them left empty.
+LANE_ORDER = ("core", "gap2", "below200", "adr25", "next")
+FALLBACK_LANES = LANE_ORDER[1:]
+LANE_NAMES = {"core": "main rules", "gap2": "2% gap", "below200": "below 200d, strong gapper",
+              "adr25": "ADR20 2.5%", "next": "next in line at 11:00"}
+LANE_TRIAL_FACTOR = 0.25          # a fallback lane trades at quarter size until it has earned more
+LANE_MIN_TRADES = 10              # closed real trades before a lane is judged
+LANE_EARN_R = 0.2                 # average R at or above this: full size
+LANE_OFF_R = -0.3                 # average R at or below this: the lane stops trading
+LANE_SINCE = {}                   # {lane: "YYYY-MM-DD"}: only trades from that date count (turns an off lane back on)
+BELOW200_RVOL = 5.0               # below200 lane: premarket RVOL >= 5 (and gap >= 3%)
+ADR_FALLBACK = 0.025              # adr25 lane: ADR20 >= 2.5% ...
+ADR25_RVOL = 1.5                  # ... with premarket RVOL >= 1.5 (and gap >= 3%)
+NEXT_AT = 11 * 60                 # next lane: checked at 11:00 ET
 PM_VOL_MIN = 20_000              # premarket shares
 RVOL_A = 1.5                     # version A: premarket RVOL > 1.5
 RVOL_B = 2.0                     # version B: intraday RVOL >= 2.0 (14-day lookback)

@@ -1,4 +1,5 @@
 # Fallback lanes that earn their size (design, 2026-12-09)
+Status: approved by the user 2026-12-09 and built (plan: `docs/superpowers/plans/2026-12-09-fallback-lanes.md`).
 
 ## Why
 The user wants the bot to **make more profit**, by trading more often while keeping risk under control. In the first

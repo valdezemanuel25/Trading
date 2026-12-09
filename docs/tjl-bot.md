@@ -144,10 +144,17 @@ bot closes it at the open and the report flags it. Every grade can carry (user, 
 2. **Catalyst (box 6):** not required to trade (user, 2026-12-03); it only ticks A+ box 6. Mechanical headline classification instead of Claude's judgment at 9:00; Claude re-reads it after the close and notes disagreements in the Notion row.
 3. **Universe:** the same 75 Liquid names (`tjl/config.py`), market caps from Webull (refreshed daily by the report task).
 4. **Prior-day high/low** from regular-hours 5m bars (the doc's levels are regular-hours levels).
-5. **Gap fallback (user, 2026-12-09):** when no step-1 name passes the morning rules with a 3% gap, the 9:15 scan
-   checks every name again at 2% (the rules doc's "2% acceptable if the list is empty"). `morning.json` then has
-   `"gap_min": 0.02` and `"gap_fallback": true` on each row; the `plan` event logs `gap_min`; trades are tagged
-   "2% gap fallback" in Notion, `report.md` and the alert.
+5. **Fallback lanes (user, 2026-12-09; rules doc, Decisions):** when the main rules leave a slot empty, the 9:15 scan
+   fills it from `gap2` (2% gap), `below200` (below the 200-day, gap >= 3%, premarket RVOL >= 5) and `adr25` (ADR20
+   2.5-3%, gap >= 3%, RVOL >= 1.5); at 11:00 with no trade yet, `next` adds the next-ranked name. Each fallback lane
+   trades at quarter size until 10 closed trades decide: >= +0.2R average -> full size, <= -0.3R -> off.
+   - `morning.json`: rows carry `lane`, `lane_status`, `lane_factor`, `tradable`; `ranked` lists every tradable name in
+     order; `fallback_rows` holds the below200/adr25 candidates; `gap_min` is 0.02 on a `gap2` day.
+   - `book.json`: each trade has `lane` (older trades count as `core`); `lane_status` keeps the last statuses, and a
+     change is a `lane status` event plus a line in the day's alert. `day.json` `lanes` has each lane's record.
+   - Notion Notes and `report.md` say "Fallback below200 (below 200d, strong gapper): trial, 3/10 trades, avg +0.12R";
+     `report.md` ends with a "Fallback lanes" table. The `plan` event lists each final name's lane; the 11:00 add is a
+     `next in line` event.
 6. **Fees:** Alpaca paper charges none; costs show up only as fill slippage. Real money would add tiny SEC/FINRA fees.
 
 ## Webull cross-check (daily, automatic)
