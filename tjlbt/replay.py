@@ -248,7 +248,8 @@ class Replay:
               "mae_r": round(sim["mae_r"], 2), "exit_reason": sim["final_reason"],
               "exit_time": sim["final_time"].strftime("%H:%M"), "status": "closed", "gap": row.get("gap"),
               "pm_rvol": row.get("pm_rvol"), "rvol_b": st["rvol_b"], "other_version_r": other,
-              "legs_out": legs_out, "price_at": price_at}
+              "legs_out": legs_out, "price_at": price_at,
+              "level": st["level"], "entry_min": cur_m, "stops_all": dict(st["stops"])}
         return tr
 
     # ---------- whole period ----------

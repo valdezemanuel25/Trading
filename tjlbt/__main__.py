@@ -37,7 +37,7 @@ def load_all(root):
     return {s: b for s, b in daily.items() if b}, {s: b for s, b in intra.items() if b}
 
 
-def cmd_run(a):
+def replay(a):
     daily, intra = load_all(a.data)
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
@@ -58,6 +58,31 @@ def cmd_run(a):
         if n % 50 == 0:
             print(f"{d}: {len(rp.trades)} trades so far", file=sys.stderr)
         d = sessions.next_trading_day(d)
+    return rp, intra
+
+
+def cmd_exits(a):
+    """Exit-rule study (tjlbt/exits.py) on the replay's entries; fetches 1m bars for the trade days first."""
+    from . import exits
+    rp, _intra = replay(a)
+    if os.environ.get("ALPACA_KEY_ID"):
+        from tjlbot.broker import Alpaca
+        exits.fetch_1m(Alpaca(), a.data, rp.trades)
+    study = exits.run(rp.trades, a.data, rp.intra)
+    s = stats.summary(rp.trades)
+    base = (f"{s['n']} trades, {s['win_rate'] * 100:.0f}% wins, {s['expectancy_r']:+.3f}R a trade, "
+            f"net ${s['total']:+,.0f}.") if s["n"] else "no trades."
+    md, csv_ = exits.report(study, base)
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "exits_report.md"), "w") as f:
+        f.write(md + "\n")
+    with open(os.path.join(a.out, "exits_variants.csv"), "w") as f:
+        f.write(csv_)
+    print(md)
+
+
+def cmd_run(a):
+    rp, intra = replay(a)
     book = None
     if a.book:
         with open(a.book) as f:
@@ -89,8 +114,13 @@ def main(argv=None):
     r.add_argument("--end", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
+    x = sub.add_parser("exits", help="exit-rule study on the replay's entries (fetches 1m bars when keys are set)")
+    x.add_argument("--data", required=True)
+    x.add_argument("--start", required=True)
+    x.add_argument("--end", required=True)
+    x.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    {"fetch": cmd_fetch, "run": cmd_run}[a.cmd](a)
+    {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits}[a.cmd](a)
 
 
 if __name__ == "__main__":

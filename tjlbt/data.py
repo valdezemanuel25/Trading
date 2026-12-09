@@ -21,7 +21,10 @@ def _path(root, tf, sym, month):
 
 def save(root, tf, sym, month, raw):
     """raw: Alpaca bar dicts ({t, o, h, l, c, v}) for one month; replaces that month's file."""
-    p = _path(root, tf, sym, month)
+    save_file(_path(root, tf, sym, month), raw)
+
+
+def save_file(p, raw):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     rows = {}
     for b in raw:
@@ -42,10 +45,17 @@ def _rows(p):
 
 def load(root, tf, sym):
     """tjl bar dicts (oldest first, ET times, session labels; daily bars have session "")."""
-    out = []
     d = os.path.join(root, TF_DIR[tf], sym)
     files = sorted(os.listdir(d)) if os.path.isdir(d) else []
-    rows = [r for fn in files for r in _rows(os.path.join(d, fn))]
+    return _dicts([r for fn in files for r in _rows(os.path.join(d, fn))], tf)
+
+
+def load_file(p, tf):
+    return _dicts(_rows(p), tf)
+
+
+def _dicts(rows, tf):
+    out = []
     for ts, o, h, lo, c, v in rows:
         t = dt.datetime.fromtimestamp(ts, ET)
         out.append({"t": t, "date": t.date(), "open": float(o), "high": float(h), "low": float(lo),
