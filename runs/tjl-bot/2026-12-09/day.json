@@ -1,0 +1,51 @@
+{
+ "date": "2026-12-09",
+ "orders": 0,
+ "halted": null,
+ "plan_done": true,
+ "eod_done": false,
+ "final": [],
+ "catalyst": {},
+ "skipped": {},
+ "notes": [],
+ "lanes": {
+  "gap2": {
+   "lane": "gap2",
+   "n": 0,
+   "wins": 0,
+   "avg_r": null,
+   "pnl": 0.0,
+   "status": "trial",
+   "factor": 0.25
+  },
+  "below200": {
+   "lane": "below200",
+   "n": 0,
+   "wins": 0,
+   "avg_r": null,
+   "pnl": 0.0,
+   "status": "trial",
+   "factor": 0.25
+  },
+  "adr25": {
+   "lane": "adr25",
+   "n": 0,
+   "wins": 0,
+   "avg_r": null,
+   "pnl": 0.0,
+   "status": "trial",
+   "factor": 0.25
+  },
+  "next": {
+   "lane": "next",
+   "n": 0,
+   "wins": 0,
+   "avg_r": null,
+   "pnl": 0.0,
+   "status": "trial",
+   "factor": 0.25
+  }
+ },
+ "lane_changes": [],
+ "spy": "Trend down"
+}

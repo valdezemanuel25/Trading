@@ -527,5 +527,11 @@
    "exit_time": "2026-12-03T20:46:01.382749Z"
   }
  },
- "ab_last": "B"
+ "ab_last": "B",
+ "lane_status": {
+  "gap2": "trial",
+  "below200": "trial",
+  "adr25": "trial",
+  "next": "trial"
+ }
 }
