@@ -201,6 +201,48 @@ def test_catalyst_classes():
     assert catalyst.classify([])["type"] == "None"
 
 
+# 12-03 audit B3: the two live names that day. Headlines as Alpaca tagged them (NET's is the real one).
+NET_1203 = {"headline": "Cloudflare and Major Tech Companies Issue Joint Call for Post-Quantum Cryptography Migration",
+            "summary": "The companies say quantum computers threaten revenue and data across every quarter of the industry.",
+            "symbols": ["NET", "MSFT", "IBM"]}
+
+
+def test_catalyst_net_1203_sector_letter_is_not_earnings():
+    # was "Earnings/guidance" because the summary said "revenue"/"quarter"; only the headline counts now
+    r = catalyst.classify([NET_1203], "NET")
+    assert not r["catalyst"] and r["type"] == "Other news" and not r["trap"]
+
+
+def test_catalyst_panw_1203():
+    assert catalyst.classify([], "PANW") == {"catalyst": False, "type": "None", "trap": False, "headline": ""}
+    # a sector story tagged PANW that names only a peer is not PANW's catalyst (nor its trap)
+    sector = [{"headline": "CrowdStrike beats earnings, raises guidance; cybersecurity stocks rally", "symbols": ["CRWD", "PANW"]},
+              {"headline": "Zscaler faces SEC probe over disclosures", "symbols": ["ZS", "PANW"]}]
+    r = catalyst.classify(sector, "PANW")
+    assert not r["catalyst"] and not r["trap"] and r["type"] == "Other news"
+    assert catalyst.classify(sector[:1], "CRWD")["type"] == "Earnings/guidance"
+    assert catalyst.classify([{"headline": "Palo Alto Networks raises full-year guidance"}], "PANW")["type"] == "Earnings/guidance"
+    assert catalyst.classify([{"headline": "PANW to acquire identity startup"}], "PANW")["type"] == "M&A"
+
+
+def test_catalyst_headline_names_company():
+    n = catalyst.names_company
+    assert n("Cloudflare beats on revenue", "NET") and n("Earnings: (NYSE: NET) tops estimates", "NET")
+    assert n("$NET jumps after earnings", "NET")
+    assert not n("NET revenue rises at peer", "NET")            # ambiguous ticker as a plain word
+    assert not n("Cloudflared tool update", "NET")              # whole words only
+    assert n("Hims & Hers raises outlook", "HIMS") and n("Take-Two raises outlook", "TTWO")
+    assert n("MU jumps on results", "MU") and not n("Mutual funds rise", "MU")
+    assert n("Anything", None)                                  # no ticker: every headline counts
+    # a trap must name the company too, and still drops it when it does
+    assert catalyst.classify([{"headline": "Cloudflare prices $1B convertible offering"}], "NET")["trap"]
+
+
+def test_company_names_cover_universe():
+    from tjl import config as C
+    assert set(C.COMPANY_NAMES) == set(C.UNIVERSE)
+
+
 def test_current_bar_uses_last_trade():
     bars = [m5(DAY, "10:25", 1, 2, 1, 1.5)]
     _with_current_bar(bars, et(DAY, "10:32"), 2.5)

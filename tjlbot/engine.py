@@ -193,7 +193,7 @@ class Bot:
             start = et(prior, "16:00")
             news = self.mk.news(final, start, self.clock())
             for t in final:
-                cats[t] = catalyst.classify([n for n in news if t in (n.get("symbols") or [])])
+                cats[t] = catalyst.classify([n for n in news if t in (n.get("symbols") or [])], t)
         for t in list(final):
             if cats[t]["trap"]:
                 final.remove(t)
@@ -240,7 +240,7 @@ class Bot:
             self.event("next in line", ticker=t, why="lane next is off: not added")
             return
         start = et(sessions.prev_trading_day(self.day), "16:00")
-        cat = catalyst.classify([n for n in self.mk.news([t], start, self.clock()) if t in (n.get("symbols") or [])])
+        cat = catalyst.classify([n for n in self.mk.news([t], start, self.clock()) if t in (n.get("symbols") or [])], t)
         if cat["trap"]:
             self.daily["skipped"][t] = {"why": f"catalyst trap: {cat['headline']}"}
             self.event("next in line", ticker=t, why="catalyst trap: not added")
