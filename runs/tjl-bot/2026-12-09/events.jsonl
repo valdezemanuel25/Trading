@@ -1,1 +1,3 @@
 {"ts": "2026-12-09T09:15:12-05:00", "kind": "plan", "final": [], "spy": "Trend down", "step1": 14, "gap_min": 0.03, "lanes": {}, "gappers": []}
+{"ts": "2026-12-09T09:15:18-05:00", "kind": "watch", "names": {"MSTR": ["filtered", null, null], "COIN": ["filtered", null, null], "CRCL": ["filtered", null, null], "BMNR": ["filtered", null, null]}}
+{"ts": "2026-12-09T09:15:18-05:00", "kind": "eod", "trades": 0, "rows": 4}

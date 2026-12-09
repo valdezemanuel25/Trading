@@ -3,7 +3,7 @@
  "orders": 0,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [],
  "catalyst": {},
  "skipped": {},
@@ -47,5 +47,47 @@
   }
  },
  "lane_changes": [],
- "spy": "Trend down"
+ "spy": "Trend down",
+ "watch": {
+  "MSTR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 64.40 vs 200d 128.81, ADR20 7.4%)",
+   "gap": 0.0528,
+   "pm_rvol": 0.73,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "COIN": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 98.67 vs 200d 169.19, ADR20 5.9%)",
+   "gap": 0.0465,
+   "pm_rvol": 0.77,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "CRCL": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 46.42 vs 200d 85.10, ADR20 6.9%)",
+   "gap": 0.0437,
+   "pm_rvol": 0.57,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "BMNR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 11.65 vs 200d 19.90, ADR20 7.7%)",
+   "gap": 0.036,
+   "pm_rvol": 0.67,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  }
+ }
 }

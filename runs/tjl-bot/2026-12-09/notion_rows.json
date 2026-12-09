@@ -1,0 +1,66 @@
+[
+ {
+  "key": "2026-12-09 MSTR (watch: filtered)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-09 MSTR (watch: filtered)",
+   "date:Date:start": "2026-12-09",
+   "date:Date:is_datetime": 0,
+   "Ticker": "MSTR",
+   "Status": "Skipped",
+   "Sector": "Crypto-linked",
+   "SPY regime": "Trend down",
+   "Gap %": 5.28,
+   "Premarket RVOL": 0.73,
+   "Notes": "Executor: Alpaca paper bot; watch-only, no order (filtered): daily screen: below 200d (close 64.40 vs 200d 128.81, ADR20 7.4%); A: no breakout; B: no breakout"
+  }
+ },
+ {
+  "key": "2026-12-09 COIN (watch: filtered)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-09 COIN (watch: filtered)",
+   "date:Date:start": "2026-12-09",
+   "date:Date:is_datetime": 0,
+   "Ticker": "COIN",
+   "Status": "Skipped",
+   "Sector": "Crypto-linked",
+   "SPY regime": "Trend down",
+   "Gap %": 4.65,
+   "Premarket RVOL": 0.77,
+   "Notes": "Executor: Alpaca paper bot; watch-only, no order (filtered): daily screen: below 200d (close 98.67 vs 200d 169.19, ADR20 5.9%); A: no breakout; B: no breakout"
+  }
+ },
+ {
+  "key": "2026-12-09 CRCL (watch: filtered)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-09 CRCL (watch: filtered)",
+   "date:Date:start": "2026-12-09",
+   "date:Date:is_datetime": 0,
+   "Ticker": "CRCL",
+   "Status": "Skipped",
+   "Sector": "Crypto-linked",
+   "SPY regime": "Trend down",
+   "Gap %": 4.37,
+   "Premarket RVOL": 0.57,
+   "Notes": "Executor: Alpaca paper bot; watch-only, no order (filtered): daily screen: below 200d (close 46.42 vs 200d 85.10, ADR20 6.9%); A: no breakout; B: no breakout"
+  }
+ },
+ {
+  "key": "2026-12-09 BMNR (watch: filtered)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-09 BMNR (watch: filtered)",
+   "date:Date:start": "2026-12-09",
+   "date:Date:is_datetime": 0,
+   "Ticker": "BMNR",
+   "Status": "Skipped",
+   "Sector": "Crypto-linked",
+   "SPY regime": "Trend down",
+   "Gap %": 3.6,
+   "Premarket RVOL": 0.67,
+   "Notes": "Executor: Alpaca paper bot; watch-only, no order (filtered): daily screen: below 200d (close 11.65 vs 200d 19.90, ADR20 7.7%); A: no breakout; B: no breakout"
+  }
+ }
+]
