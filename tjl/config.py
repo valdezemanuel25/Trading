@@ -34,6 +34,7 @@ MIN_MCAP = 1e9
 MIN_AVG_VOL = 1_000_000          # shares, 20-day average
 MIN_ADR_CORE = 0.03              # step 1: not range-bound
 GAP_MIN = 0.03                   # step 2
+GAP_FALLBACK = 0.02              # step 2: "2% acceptable per video 7 if the list is empty" (only when no name passes at 3%)
 PM_VOL_MIN = 20_000              # premarket shares
 RVOL_A = 1.5                     # version A: premarket RVOL > 1.5
 RVOL_B = 2.0                     # version B: intraday RVOL >= 2.0 (14-day lookback)

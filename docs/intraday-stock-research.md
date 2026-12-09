@@ -35,6 +35,7 @@ Read this first in a new session that continues this work.
 - **No company catalyst needed** (user, 2026-12-03, after the first live day): "any trade is fine as long as it's within the risk and rules defined already". A name with no company news (PANW on 12-03 gapped on sector news) is traded when it passes the other rules; the catalyst only ticks A+ box 6. Replaces the source trader's "no catalyst found = SKIP" (her AI prompts, below). A trap headline (offering, probe, miss, denied rumor) still drops the name.
 - **Overnight carry applies to every grade** (user, 2026-12-03): "if in profit then keep; we will see how overnight holdings impact this project". Normal trades as well as A+ carry under the 15:45 rule above (plus the bot's caps in `docs/tjl-bot.md`); the "Normal: flat by 3:51" line in Step 3 is superseded. The "Held overnight" Notion field splits the results.
 - **Watch-only study, no rule change yet** (user, 2026-12-03): the missed-trades review of the first day (`docs/missed-trades-2026-12-03.md`) found no change worth making on one day. The bot now simulates the names it ranked out or filtered out (`docs/tjl-bot.md`, "Watch-only rows"); candidate changes are judged on those rows and on the daily missed-trades log (`docs/missed-trades-routine.md`) after 20-30 trading days. The user makes that call; no agent changes a rule from the log.
+- **2% gap fallback is now in the code** (user, 2026-12-09, after the first two weeks' recap): step 2 already said "2% acceptable per video 7 if the list is empty", but the bot only used 3%. In 7 sessions (11-30 to 12-08) only one day had a name pass at 3%, so 30 trades would take about 100 trading days. Now, when no step-1 name passes the morning rules at 3%, every name is checked again at 2% (`tjl.config.GAP_FALLBACK`); every other rule is unchanged. Fallback trades are tagged "2% gap fallback" in Notion, `report.md` and the alert, so the go/no-go audit can split them out.
 
 ## Sources reviewed (all Humbled Trader, YouTube)
 Videos were watched with the `/watch` skill. Gemini returned HTTP 503 ("high demand") on every model for hours on 2026-11-26, even for plain text calls, so the summaries came from Claude Code on the user's PC (local engine: captions + frames). Timestamps refer to the videos.
@@ -288,7 +289,7 @@ Mark each name's daily levels: prior close, prior high/low, recent swing highs/l
 Flag **breakout-ready** daily charts: consolidating just under resistance with rising daily volume (video 9). Used as a tiebreaker when ranking.
 
 ### Step 2: morning (about 9:00-9:30 ET), the trade list
-- Gap >= 3% vs the prior close (videos 4, 6; 2% acceptable per video 7 if the list is empty), from Webull's extended-hours price.
+- Gap >= 3% vs the prior close (videos 4, 6; 2% acceptable per video 7 if the list is empty: the bot does this since 2026-12-09, see Decisions), from Webull's extended-hours price.
 - Premarket volume >= 20,000 shares and premarket relative volume >= 1.5 (video 4; video 6 uses >= 2.0, tag which one a trade met).
 - The gap **holds above** a daily level, not gapping **into** one (video 7's AZUL vs BBIO). Long only, so a gap into resistance is a skip.
 - Rank by gap %, take the top ~5 to the Webull "Trend Join" watchlist, trade at most 2 (videos 3, 7).

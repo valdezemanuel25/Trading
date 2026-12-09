@@ -389,3 +389,42 @@ def test_trigger_low_spy_confidence_trades_at_half_risk():
     assert st["grade"] == "A+" and st["outside_spy_rule"] and st["risk"] == 250
     st = trigger.run("MU", _ms(), _today(), _hist(), 105.0, now="10:33", catalyst=True)     # full confidence
     assert st["grade"] == "A+" and not st["outside_spy_rule"] and st["risk"] == 500
+
+
+# ---------- 2% gap fallback (rules doc step 2: "2% acceptable per video 7 if the list is empty") ----------
+def _fallback_run(prices):
+    """morning.run on 2026-12-08 with one step-1 name per {ticker: premarket price}; prior close 99, PDH 100."""
+    day = dt.date(2026, 12, 8)
+    names = {t: dict(_m(), ticker=t, liquid=f"xyz:{t}") for t in prices}
+    prev = {"session": "2026-12-07", "spy": FULL, "step1_pass": list(prices), "all": names, "top": [],
+            "hot_groups": []}
+    pre = {t: series(day, "08:00", [(p - 0.5, p, p)] * 6, "PRE", v=5000) for t, p in prices.items()}
+    return morning.run(prev, {}, pre, day.isoformat())
+
+
+def test_gap_fallback_only_when_no_name_passes_at_3pct():
+    ms = _fallback_run({"MU": 101.5, "AMD": 103.0})              # gaps 2.5% and 4.0%
+    assert ms["final"] == ["AMD"] and ms["gap_min"] == 0.03
+    assert not ms["all_rows"]["MU"]["core"] and "gap_fallback" not in ms["all_rows"]["MU"]
+
+
+def test_gap_fallback_takes_2pct_gappers_and_tags_them():
+    ms = _fallback_run({"MU": 101.5, "AMD": 100.5})              # gaps 2.5% and 1.5%
+    assert ms["final"] == ["MU"] and ms["gap_min"] == 0.02
+    mu, amd = ms["all_rows"]["MU"], ms["all_rows"]["AMD"]
+    assert mu["core"] and mu["gap_fallback"] and mu["checks"]["gap >= 2%"]
+    assert not amd["core"] and amd["checks"] == amd["checks"] | {"gap >= 2%": False}
+    assert "2% fallback" in morning.report(ms)
+
+
+def test_gap_fallback_not_used_when_nothing_gaps_2pct():
+    ms = _fallback_run({"MU": 100.5})                            # 1.5%
+    assert ms["final"] == [] and ms["gap_min"] == 0.03 and "gap >= 3%" in ms["all_rows"]["MU"]["checks"]
+
+
+def test_gap_fallback_trade_is_tagged_in_notion():
+    ms = _ms()
+    ms["all_rows"]["MU"]["gap_fallback"] = True
+    st = trigger.run("MU", ms, _today(), _hist(), 105.0, now="10:33", catalyst=False)
+    assert st["real"] and st["gap_fallback"] and "2% gap fallback" in st["notion"][0]["Notes"]
+    assert not trigger.run("MU", _ms(), _today(), _hist(), 105.0, now="10:33")["gap_fallback"]

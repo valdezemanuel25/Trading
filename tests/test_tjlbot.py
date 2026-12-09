@@ -226,7 +226,7 @@ def _daily(days, start, step, rng=0.05, vol=5e6):
     return out
 
 
-def _premarket_bot(tmp_path):
+def _premarket_bot(tmp_path, mu_pre=(103, 104.6, 104.5)):
     day = DAY
     prior = sessions.prev_trading_day(day)
     days = _weekdays_back(prior, 260)
@@ -238,7 +238,7 @@ def _premarket_bot(tmp_path):
         for t in names:
             hist.setdefault(t, []).extend(series(d, "04:00", [99.5] * 66, "PRE", v=100))
             hist[t] += series(d, "09:30", [(99, 100.5, 100)] * 78, v=50_000)
-    pre_today["MU"] = series(day, "04:00", [(103, 104.6, 104.5)] * 60, "PRE", v=400)
+    pre_today["MU"] = series(day, "04:00", [mu_pre] * 60, "PRE", v=400)
     for t in names[1:]:
         pre_today[t] = series(day, "04:00", [100.2] * 60, "PRE", v=100)
     clk = {"t": et(day, "09:15")}
@@ -257,6 +257,28 @@ def test_premarket_flags_the_gapper(tmp_path):
     ms = json.load(open(os.path.join(bot.dd, "morning.json")))
     r = ms["final_rows"]["MU"]
     assert r["gap"] > 0.03 and r["pm_rvol"] == pytest.approx(4.0) and r["pdh"] == pytest.approx(100.5)
+
+
+def test_premarket_uses_the_2pct_fallback_only_when_no_name_gaps_3pct(tmp_path):
+    bot, final = _premarket_bot(tmp_path, mu_pre=(102, 102.6, 102.5))     # MU +2.5%, the rest +0.2%
+    assert final == ["MU"]
+    ms = json.load(open(os.path.join(bot.dd, "morning.json")))
+    assert ms["gap_min"] == 0.02 and ms["final_rows"]["MU"]["gap_fallback"]
+    plan = [json.loads(x) for x in open(os.path.join(bot.dd, "events.jsonl")) if '"plan"' in x][-1]
+    assert plan["gap_min"] == 0.02 and plan["gappers"] == ["MU"]
+
+
+def test_gap_fallback_trade_is_tagged_in_the_report(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.plan["all_rows"]["MU"]["gap_fallback"] = True
+    bot.plan["gap_min"] = 0.02
+    bot.tick(clk["t"])
+    at(clk, "16:12")
+    bot.eod()
+    assert "2% gap fallback" in _real_row(bot)["Notes"]
+    md = open(os.path.join(bot.dd, "report.md")).read()
+    assert "(2% gap fallback: no name passed at 3%)" in md
+    assert any(x.startswith(f"- {DAY}-MU-A (") and ", 2% gap fallback)" in x for x in md.splitlines())
 
 
 def test_full_day_two_jobs(tmp_path):

@@ -36,7 +36,8 @@ def _snap_stats(s):
             "source": "snapshot (no RVOL)"}
 
 
-def evaluate(m, pm, spy, half_day):
+def evaluate(m, pm, spy, half_day, gap_min=None):
+    gap_min = C.GAP_MIN if gap_min is None else gap_min
     lv = m["levels"]
     prior = lv["prior_close"]
     gap = pm["pm_last"] / prior - 1
@@ -45,7 +46,7 @@ def evaluate(m, pm, spy, half_day):
                       if x > pm["pm_last"])
     near_res = overhead[0] if overhead and overhead[0] - pm["pm_last"] <= adr_px else None
     checks = {
-        "gap >= 3%": gap >= C.GAP_MIN,
+        f"gap >= {gap_min * 100:g}%": gap >= gap_min,
         "above prior-day high": pm["pm_last"] > lv["pdh"],
         "premarket vol >= 20k": pm["pm_vol"] >= C.PM_VOL_MIN,
         "full session": not half_day,
@@ -104,7 +105,7 @@ def run(prev, snapshot, pre_bars, date, now=None, allow_snapshot=False):
         now_min = C.MORNING_CHECK
     spy = prev["spy"]
     half = sessions.is_half_day(day)
-    rows = []
+    inputs = []
     for t in prev["step1_pass"]:
         m = prev["all"][t]
         pm = _pre_stats(pre_bars[t], day, now_min) if t in pre_bars else None
@@ -112,7 +113,15 @@ def run(prev, snapshot, pre_bars, date, now=None, allow_snapshot=False):
             pm = _snap_stats(snapshot[t])
         if pm is None or not pm["pm_last"]:
             continue
-        rows.append(evaluate(m, pm, spy, half))
+        inputs.append((m, pm))
+    gap_min = C.GAP_MIN
+    rows = [evaluate(m, pm, spy, half, gap_min) for m, pm in inputs]
+    if not any(r["core"] and not r["blocked"] for r in rows):
+        # rules doc, step 2: "2% acceptable per video 7 if the list is empty". Every row is re-checked at 2% and
+        # tagged, so the report, Notion and the missed-trades log can split fallback trades out.
+        fb = [evaluate(m, pm, spy, half, C.GAP_FALLBACK) | {"gap_fallback": True} for m, pm in inputs]
+        if any(r["core"] and not r["blocked"] for r in fb):
+            rows, gap_min = fb, C.GAP_FALLBACK
     rows.sort(key=lambda r: (not r["core"], r["blocked"] is not None, -r["box_count"], -r["gap"]))
     final = [r for r in rows if r["core"] and not r["blocked"]][:C.MAX_TRADES_PER_DAY]
     for r in final:
@@ -120,7 +129,7 @@ def run(prev, snapshot, pre_bars, date, now=None, allow_snapshot=False):
     watch_top = [m["ticker"] for m in prev["top"]]
     return {"kind": "morning", "date": day.isoformat(), "day_status": sessions.day_status(day),
             "now_et": f"{now_min // 60:02d}:{now_min % 60:02d}", "prior_session": prev["session"],
-            "spy": spy, "hot_groups": prev["hot_groups"], "watchlist": watch_top,
+            "gap_min": gap_min, "spy": spy, "hot_groups": prev["hot_groups"], "watchlist": watch_top,
             "rows": rows, "final": [r["ticker"] for r in final],
             "final_rows": {r["ticker"]: r for r in final},
             "all_rows": {r["ticker"]: r for r in rows}}
@@ -134,6 +143,8 @@ def report(st):
     out = [f"## Morning check: {st['date']} ({st['day_status']}), data to {st['now_et']} ET", ""]
     s = st["spy"]
     out.append(f"SPY regime (prior close): **{s['state']}**, {'above' if s['above200'] else 'below'} the 200d.")
+    if st.get("gap_min", C.GAP_MIN) < C.GAP_MIN:
+        out.append(f"**No name passed with a 3% gap: the list uses the {st['gap_min'] * 100:g}% fallback** (video 7).")
     if st["day_status"] != "full day":
         out.append(f"**{st['day_status']}: no Trend Join trades today.** Table for the record only.")
     out += ["", "| Ticker | Gap | PM last | PM high | PM vol | PM RVOL | > PDH | Core | Boxes | Note |",

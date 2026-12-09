@@ -144,7 +144,11 @@ bot closes it at the open and the report flags it. Every grade can carry (user, 
 2. **Catalyst (box 6):** not required to trade (user, 2026-12-03); it only ticks A+ box 6. Mechanical headline classification instead of Claude's judgment at 9:00; Claude re-reads it after the close and notes disagreements in the Notion row.
 3. **Universe:** the same 75 Liquid names (`tjl/config.py`), market caps from Webull (refreshed daily by the report task).
 4. **Prior-day high/low** from regular-hours 5m bars (the doc's levels are regular-hours levels).
-5. **Fees:** Alpaca paper charges none; costs show up only as fill slippage. Real money would add tiny SEC/FINRA fees.
+5. **Gap fallback (user, 2026-12-09):** when no step-1 name passes the morning rules with a 3% gap, the 9:15 scan
+   checks every name again at 2% (the rules doc's "2% acceptable if the list is empty"). `morning.json` then has
+   `"gap_min": 0.02` and `"gap_fallback": true` on each row; the `plan` event logs `gap_min`; trades are tagged
+   "2% gap fallback" in Notion, `report.md` and the alert.
+6. **Fees:** Alpaca paper charges none; costs show up only as fill slippage. Real money would add tiny SEC/FINRA fees.
 
 ## Webull cross-check (daily, automatic)
 `python3 -m tjlbot crosscheck` (run by the 16:37 task) rebuilds each of the 75 names' 9:00 gap, premarket high and
@@ -153,6 +157,16 @@ volume from Webull's own 5m bars and prior close, then lists (1) numbers where W
 prior close by more than 0.2%) and (2) any name Webull shows gapping 3%+ above its prior-day high that the bot didn't
 flag, with the rule that excluded it. Output: `runs/tjl-bot/<date>/crosscheck.md` on `tjl-state`, plus a line in the
 daily summary. It only checks; it never changes what the bot does.
+
+**Premarket volume: Alpaca counts about 1.6x what Webull counts** (checked 2026-12-09; audit 2026-11-30 item 16).
+Same window on both sides (5m PRE bars 4:00-9:00 ET; Webull's PLTR bars for 12-08 add up to exactly the 110,319 in
+that day's cross-check, vs 214,946 on Alpaca). Over 107 name-days the bot/Webull ratio has a median of 1.59 (10-90%:
+1.14-1.99), and it doesn't depend on share price (about 1.6 under $50 and 1.7 over $400), so odd lots alone don't
+explain it. Premarket highs agree (median difference 0.0%). Effect on the rules: premarket RVOL compares Alpaca with
+Alpaca, so a fixed ratio cancels out; the 20,000-share minimum is easier to pass on Alpaca's count (7 of 107
+name-days were on different sides of 20k, one of them NET on 11-30 at a 2.2% gap, which matters now that the 2%
+fallback exists). Not yet known: which prints Webull leaves out. Finding out needs Alpaca's trade-level data with
+its condition codes for one name and morning (needs the paper keys; no run mode for it yet).
 
 ## Output and state
 Branch `tjl-state` (public, like the repo): `runs/tjl-bot/<date>/` holds `morning.json` (the plan, same format as the

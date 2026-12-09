@@ -5,12 +5,14 @@ import json
 import os
 
 from tjl import shadow
+from tjl import trigger
 from tjl import config as C
 
 from . import settings as S
 
 LIQUID_ONLY = ("Leverage", "Margin $")
 OUTSIDE_NOTE = "Outside SPY rule (SPY below its 200-day or sideways: half risk)"
+FALLBACK_NOTE = trigger.FALLBACK_NOTE
 
 
 def apply_fills(t, fills):
@@ -89,6 +91,7 @@ def notion_rows(bot, touched, sims):
             props["MFE R"], props["MAE R"] = sim[v]["mfe_r"], sim[v]["mae_r"]
         props["Notes"] = "; ".join(x for x in (
             OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
+            FALLBACK_NOTE if st.get("gap_fallback") else "",
             f"Executor: Alpaca paper bot (feed {S.FEED})",
             f"planned risk ${t['risk_planned']:.0f}" + (f" (target ${st.get('risk_target')})" if st.get("risk_target") else ""),
             f"sim_r={sim[v]['r']:+.3f}" if v in sim else "",
@@ -109,6 +112,7 @@ def notion_rows(bot, touched, sims):
                   "Rule followed": "__YES__",
                   "Notes": "; ".join(x for x in (
                       OUTSIDE_NOTE if st.get("outside_spy_rule") else "",
+                      FALLBACK_NOTE if st.get("gap_fallback") else "",
                       f"Executor: Alpaca paper bot; shadow simulated from 5m bars; sim_r={s['r']:+.3f}") if x)}
             rows.append({"key": sh["Trade"], "action": "upsert", "properties": _clean(sh)})
     for name, sk in bot.daily["skipped"].items():
@@ -187,7 +191,7 @@ def summary(bot, touched):
     lines = [f"📊 TJL {today}: SPY {plan.get('spy', {}).get('state', '?')}. "
              f"Names: {', '.join(bot.daily['final']) or 'none'}."]
     for t in touched:
-        tag = ", outside SPY rule" if t["st"].get("outside_spy_rule") else ""
+        tag = (", outside SPY rule" if t["st"].get("outside_spy_rule") else "") + (", 2% gap fallback" if t["st"].get("gap_fallback") else "")
         if t.get("pnl") is not None and t.get("risk_actual"):
             lines.append(f"{t['ticker']} {t['version']} ({t['grade']}{tag}): ${t['pnl']:+,.2f} "
                          f"({t['pnl'] / t['risk_actual']:+.2f}R), {t.get('exit_reason')}")
@@ -209,7 +213,8 @@ def markdown(bot, touched, sims):
     if issues:
         out += ["**Problems today** (details in events.jsonl)"] + [f"- {x}" for x in issues] + [""]
     plan = bot.plan or {}
-    out.append(f"SPY regime: {plan.get('spy', {}).get('state', '?')}. Final names: {', '.join(d['final']) or 'none'}."
+    out.append(f"SPY regime: {plan.get('spy', {}).get('state', '?')}. Final names: {', '.join(d['final']) or 'none'}"
+               + (" (2% gap fallback: no name passed at 3%)" if plan.get("gap_min", C.GAP_MIN) < C.GAP_MIN else "") + "."
                + (f" Halted: {d['halted']}." if d["halted"] else ""))
     if plan.get("final_rows"):
         out += ["", "| Ticker | Gap | PM high | PM RVOL | Boxes | Catalyst (auto) |", "|---|---|---|---|---|---|"]
@@ -224,7 +229,7 @@ def markdown(bot, touched, sims):
     for t in touched:
         sim = sims.get(t["id"], {})
         r = (t["pnl"] / t["risk_actual"]) if t.get("pnl") is not None and t.get("risk_actual") else None
-        out.append(f"- {t['id']} ({t['grade']}{', outside SPY rule' if t['st'].get('outside_spy_rule') else ''}): {t['qty']} @ {t['fill']:.2f}, stop {t['stop0']} -> {t['stop_now']}, "
+        out.append(f"- {t['id']} ({t['grade']}{', outside SPY rule' if t['st'].get('outside_spy_rule') else ''}{', 2% gap fallback' if t['st'].get('gap_fallback') else ''}): {t['qty']} @ {t['fill']:.2f}, stop {t['stop0']} -> {t['stop_now']}, "
                    f"risk ${t.get('risk_actual', 0):.0f}; "
                    + (f"P&L ${t['pnl']:+.2f} ({r:+.2f}R), exit {t.get('exit_reason')} ({t.get('exit_why', '')})"
                       if t.get("pnl") is not None else _open_label(t, today) if t["status"] == "open"

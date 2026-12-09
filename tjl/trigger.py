@@ -168,7 +168,7 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
           "rvol_b": rvol_b, "rvol_days": rvol_days, "pm_rvol": r["pm_rvol"], "conditions": conds,
           "blocks": blocks, "eligible": eligible, "real": real, "shadow": shadow_v, "grade": grade,
           "boxes": boxes, "risk": risk, "risk_target": risk_target, "legs": legs, "spy_state": ms["spy"]["state"],
-          "outside_spy_rule": outside_spy_rule,
+          "outside_spy_rule": outside_spy_rule, "gap_fallback": bool(r.get("gap_fallback")),
           "catalyst": catalyst_text, "catalyst_type": catalyst_type, "gap": r["gap"],
           "row": {k: r.get(k) for k in ("adr20", "ext20", "pos52", "prior_close", "pdh", "pm_vol")}}
     st["orders"] = orders(st) if real else []
@@ -201,8 +201,12 @@ def _r1(x, d=2):
     return None if x is None else round(x, d)
 
 
+FALLBACK_NOTE = "2% gap fallback (no name passed at 3%)"
+
+
 def outside_note(st):
-    return ("Outside SPY rule (SPY below its 200-day or sideways: half risk); " if st.get("outside_spy_rule") else "")
+    return (("Outside SPY rule (SPY below its 200-day or sideways: half risk); " if st.get("outside_spy_rule") else "")
+            + (FALLBACK_NOTE + "; " if st.get("gap_fallback") else ""))
 
 
 def notion_rows(st):

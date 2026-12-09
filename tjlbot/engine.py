@@ -197,8 +197,9 @@ class Bot:
                 self.daily["skipped"][t] = {"why": f"catalyst trap: {cats[t]['headline']}"}
         self.hist = {t: hist.get(t, []) for t in final}
         self.daily.update(plan_done=True, final=final, catalyst=cats, spy=ms["spy"]["state"])
-        self.event("plan", final=final, spy=ms["spy"]["state"], step1=len(step1),
-                   gappers=[r["ticker"] for r in ms["rows"] if r["gap"] >= C.GAP_MIN])
+        gap_min = ms.get("gap_min", C.GAP_MIN)
+        self.event("plan", final=final, spy=ms["spy"]["state"], step1=len(step1), gap_min=gap_min,
+                   gappers=[r["ticker"] for r in ms["rows"] if r["gap"] >= gap_min])
         self.save()
         self._sync(force=True)
         return final
@@ -889,5 +890,5 @@ def _slim(st):
     keep = ("kind", "date", "time_et", "ticker", "liquid", "group", "chart", "pmh", "trigger_level", "confirm_5m",
             "rvol_b", "rvol_days", "pm_rvol", "conditions", "blocks", "eligible", "real", "shadow", "grade", "boxes",
             "risk", "risk_target", "legs", "spy_state", "catalyst", "catalyst_type", "gap", "row", "notion",
-            "outside_spy_rule")
+            "outside_spy_rule", "gap_fallback")
     return {k: st.get(k) for k in keep}
