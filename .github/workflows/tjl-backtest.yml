@@ -1,0 +1,59 @@
+# Historical replay of the Trend Join bot's rules (tjlbt/, docs/tjl-backtest.md). Read-only: market data only, no
+# orders. Bars are pulled with the paper keys (Alpaca's free plan) and kept in the Actions cache, never in git (the
+# repo is public and the bars are Alpaca's). Results (trades.csv, report.md) are committed to runs/tjl-backtest/.
+name: tjl-backtest
+on:
+  push:
+    branches: [claude/project-thread-v2znmu]
+    paths: ["tjlbt/**", ".github/workflows/tjl-backtest.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: tjl-backtest
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  FETCH_FROM: "2024-01-02"    # first 5m date; daily bars start 420 days earlier
+  REPLAY_FROM: "2024-02-01"   # 14+ sessions of 5m history before the first replayed day
+  REPLAY_TO: "2026-12-08"
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: python -m pip install -q pytest && python -m pytest tests/ -q
+      - uses: actions/cache@v4
+        with:
+          path: bars
+          key: tjlbt-bars-v1-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
+          restore-keys: tjlbt-bars-v1-${{ env.FETCH_FROM }}-
+      - name: Fetch bars (skips months already in the cache)
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end "$REPLAY_TO"
+      - name: Bot's paper book (for the comparison)
+        run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
+      - name: Replay
+        run: python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tjl-backtest
+          path: out
+      - name: Commit the results
+        run: |
+          mkdir -p runs/tjl-backtest && cp out/report.md out/trades.csv out/summary.json runs/tjl-backtest/
+          git config user.name "tjl-backtest"
+          git config user.email "tjl-backtest@users.noreply.github.com"
+          git add runs/tjl-backtest
+          git diff --cached --quiet || git commit -qm "tjl-backtest results ($REPLAY_FROM to $REPLAY_TO)"
+          git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
