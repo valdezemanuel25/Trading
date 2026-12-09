@@ -702,3 +702,95 @@ def report(I, V, df, k, picks):
              "than the 0.15% cost.\n"
              "- Long only, as the project requires.")
     return "\n".join(L)
+
+
+# ---------- momentum as a long-term account ----------
+def momentum_account(root, out, seeds=20):
+    """Momentum held as a real diversified account: each month-end, hold the N stocks with the best 12-1 (or 6-1)
+    month return, equal weight, rebalanced at the next open; compared with SPY and with N random stocks of the same
+    list (seeds tries). Answers: as an investment, would it have beaten just holding SPY?"""
+    D = Data.load(root)
+    I = Ind(D)
+    dates = D.dates
+    a = next(i for i, d in enumerate(dates) if d >= STATS_FROM)
+    o = next((i for i, d in enumerate(dates) if d >= IS_END), I.nd)
+    periods = (("2017-01 to 2025-06 (picked on)", a, o), ("2025-07 on (not seen)", o, I.nd),
+               ("Whole 2017 on", a, I.nd))
+    L = ["# Momentum as a 30-stock account vs SPY\n",
+         f"Daily bars {dates[0]} to {dates[-1]}. At each month's last close, rank that day's most liquid stocks "
+         "(top 500 or 1000 by 20-day dollar volume, close >= $10) by their return from 12 (or 6) months ago to 1 "
+         "month ago; at the next open hold the best N in equal parts, selling what dropped out. Costs 0.15% a "
+         "round trip on each change (a stock kept costs nothing). Prices are not dividend-adjusted, for SPY "
+         "either (SPY's ~1.5% a year in dividends is missing on both sides, a little more than momentum stocks "
+         "pay). Random = N random stocks of the same list each month, same rules but with no costs at all (they would "
+         "otherwise lose on turnover alone; median of "
+         f"{seeds} tries, and how many of them momentum beat).\n"]
+    rows = []
+    yearly = {}
+    spy_y = {}
+    curves = {}
+    for top in (500, 1000):
+        for name, f in (("12-1 momentum", I.mom12), ("6-1 momentum", I.mom6)):
+            for n in (30, 50):
+                for rg in (False, True):
+                    sig, score = _monthly(I, f, n, rg, top)
+                    t = trades(I, sig.copy(), score, top, EXITS["month"])
+                    eq = portfolio(I, t, n, a, I.nd)
+                    rt = [trades(I, *_random_like(I, top, sig, 500 + sd), top, EXITS["month"]) for sd in range(seeds)]
+                    req = [portfolio(I, r, n, a, I.nd, cost=0.0) for r in rt]   # random pays no costs: a strict bar
+                    label = f"top {n} by {name}, top-{top} list{', only when SPY above 200-day' if rg else ''}"
+                    curves[label] = eq
+                    for per, p0, p1 in periods:
+                        if p1 - p0 < 20:
+                            continue
+                        seg = eq[p0 - a:p1 - a] / (eq[p0 - a - 1] if p0 > a else 1.0)
+                        p = perf(np.r_[1.0, seg])
+                        rc = []
+                        for r in req:
+                            rs = r[p0 - a:p1 - a] / (r[p0 - a - 1] if p0 > a else 1.0)
+                            rc.append(perf(np.r_[1.0, rs])["cagr"])
+                        q = perf(np.r_[1.0, spy_equity(I, p0, p1)])
+                        mret = _monthly_returns(I, seg, p0)
+                        rows.append((label, per, p, q, float(np.median(rc)), sum(p["cagr"] > c for c in rc),
+                                     float(mret.min())))
+                    yearly[label] = _yearly(I, eq, a)
+    spy_y = _yearly(I, spy_equity(I, a, I.nd), a)
+    L.append("## 1. Results by period\n")
+    L.append("| Rule | Period | Return | CAGR | Max drawdown | Sharpe | Worst month | SPY CAGR | SPY max DD | SPY Sharpe "
+             "| Random CAGR (median) | Beat random |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for label, per, p, q, rmed, beat, worst in rows:
+        L.append(f"| {label} | {per} | {_pct(p['total'], 0)} | {_pct(p['cagr'], 1)} | {_pct(p['maxdd'], 0)} | "
+                 f"{p['sharpe']:.2f} | {_pct(worst, 0)} | {_pct(q['cagr'], 1)} | {_pct(q['maxdd'], 0)} | "
+                 f"{q['sharpe']:.2f} | {_pct(rmed, 1)} | {beat}/{seeds} |")
+    L.append("")
+    yrs = sorted(spy_y)
+    L.append("## 2. Calendar-year returns\n")
+    L.append("| Rule | " + " | ".join(str(y) for y in yrs) + " |")
+    L.append("|---|" + "---|" * len(yrs))
+    L.append("| SPY | " + " | ".join(_pct(spy_y[y], 0) for y in yrs) + " |")
+    for label, yv in yearly.items():
+        L.append(f"| {label} | " + " | ".join(_pct(yv.get(y), 0) for y in yrs) + " |")
+    L.append("")
+    os.makedirs(out, exist_ok=True)
+    md = "\n".join(L)
+    with open(os.path.join(out, "momentum_report.md"), "w") as fh:
+        fh.write(md + "\n")
+    return md
+
+
+def _monthly_returns(I, seg, p0):
+    mon = I.mon[p0:p0 + len(seg)]
+    ends = np.r_[np.flatnonzero(mon[1:] != mon[:-1]), len(seg) - 1]
+    vals = np.r_[1.0, seg[ends]]
+    return vals[1:] / vals[:-1] - 1
+
+
+def _yearly(I, eq, a):
+    out, prev = {}, 1.0
+    yrs = np.array([d.year for d in I.D.dates[a:a + len(eq)]])
+    for y in sorted(set(yrs)):
+        last = eq[np.flatnonzero(yrs == y)[-1]]
+        out[int(y)] = float(last / prev - 1)
+        prev = last
+    return out

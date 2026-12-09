@@ -128,7 +128,10 @@ def cmd_swing(a):
     if os.environ.get("ALPACA_KEY_ID"):
         from tjlbot.broker import Alpaca
         swing.fetch(Alpaca(), root, a.start, a.end)
-    print(swing.run(root, a.out))
+    if a.momentum:
+        print(swing.momentum_account(root, a.out))
+    else:
+        print(swing.run(root, a.out))
 
 
 def cmd_run(a):
@@ -179,6 +182,7 @@ def main(argv=None):
     w.add_argument("--start", required=True, help="first daily bar to fetch (stats start a year later)")
     w.add_argument("--end", required=True)
     w.add_argument("--out", required=True)
+    w.add_argument("--momentum", action="store_true", help="only the momentum-as-an-account test")
     a = p.parse_args(argv)
     {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits, "entries": cmd_entries, "swing": cmd_swing}[a.cmd](a)
 
