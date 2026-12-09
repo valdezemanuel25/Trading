@@ -19,7 +19,7 @@ No trades today: the 9:15 plan had no names (SPY Trend down; the 4 gappers were 
 > **Missed +14.1% (open to close) on CIFR.** Sim A +0.84R (+$106), B +0.71R; volume rule not met (PM RVOL 0.6).
 > **Why it was missed:** below 200d: close 6.58 vs 200d 16.46; it also gapped only +1.2% (gap rule needs 3%).
 > **What would pick up trades like it:** a 200-day exception plus no gap requirement for high-ADR names (ADR20 >= 8%) on an intraday breakout.
-> **What that change also lets in today:** every below-200d breakout with ADR20 >= 8% (IREN +0.17R, NBIS +0.14R, AAOI -0.16R, SNDK -0.09R, BMNR -1.04R and others); the whole below-200d bucket today was 36 breakouts, -15.92R.
+> **What that change also lets in today:** 10 other below-200d breakouts with ADR20 >= 8%: IREN +0.17R, NBIS +0.14R, DELL -0.08R, COHR -0.08R, SNDK -0.09R, AAOI -0.16R, CRWV -0.37R, BE -0.59R, IONQ -1.03R, CRDO -1.03R; net today with CIFR: -2.28R.
 
 > **Missed +5.0% (open to close) on VST.** Sim A +0.72R (+$91), B +0.58R; volume rule not met (PM RVOL 0.1).
 > **Why it was missed:** below 200d: close 131.05 vs 200d 149.23; gap -0.4% (needs 3%).
