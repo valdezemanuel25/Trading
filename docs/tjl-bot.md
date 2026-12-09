@@ -22,6 +22,7 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 | 14:15 | The morning job hands over to the afternoon job (GitHub's 6-hour limit), which the Worker starts at 14:15 (10:25 is a backup start for the morning). Positions keep their broker stops during the hand-over |
 | 15:45 | Overnight check (doc line 28 rule plus the limits below); otherwise close |
 | 15:50 | Everything not carried is closed (flat by 15:51) |
+| 15:52 | **Close-all backstop** from the Cloudflare Worker, independent of the GitHub job: anything still open that the 15:45 check did not carry is closed (see "Close-all backstop") |
 | 16:12 | Report: P&L from the fills, both versions simulated on the day's 5m bars, rows for Notion, `report.md` |
 | 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, runs the **missed-trades log** (`docs/missed-trades-routine.md`: data only, no rule change until you decide after 20-30 trading days), sends you a summary |
 
@@ -92,6 +93,25 @@ start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it a
   open `/check`, then delete the old token in GitHub.
 - **If a start fails:** the Worker's Logs / Observability tab in Cloudflare shows the error line (for example
   `GitHub dispatch failed: HTTP 401`). Start the run by hand (Actions > tjl-bot > Run workflow) before 9:15.
+
+### Close-all backstop (Worker, added 2026-12-09)
+If the afternoon job never starts, nothing in the bot flattens at 15:50. The Worker therefore checks the Alpaca
+**paper** account itself (`tjl-starter/src/backstop.js`, the console's paper keys; the paper URL is fixed in code):
+- **When:** cron line `52 16,17,19,20 * * MON-FRI` = 12:52 and 15:52 ET in both DST lines. It acts only if Alpaca's
+  clock says the market is open and closes within 10 minutes: 15:52 on a normal day, 12:52 on a half day (close 13:00).
+  Every other fire of that line does nothing. It never starts the workflow.
+- **What:** each position except those the bot decided to carry today (`book.json` on `tjl-state`: trade open with
+  `carry_date` = today) is closed: cancel the ticker's open orders (the stop holds the shares), wait until Alpaca has
+  cancelled them, then sell at market (client order id `<date>-<TICKER>-W-X<minute>`). If the sale is refused, the
+  cancelled stop is put back. If `book.json` can't be read, nothing counts as carried and everything is closed (flat
+  is the safe side; a missed carry only costs the overnight upside). A flat account means one clock read and one
+  positions read, nothing else.
+- **Afterwards:** the bot's next run finds the trade gone with its stop cancelled and records it as "closed outside the
+  bot" (exit Manual, a deviation, so "Rule followed" is No). That is on purpose: the day did not run as designed.
+- **Logs and texts:** every fire writes one line to the Worker's Logs. If it closed or failed to close anything it
+  texts you, once `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are added to the Worker as secrets (same values as the
+  GitHub secrets; without them it only logs).
+- **Off switch:** Worker variable `BACKSTOP_OFF` = `1` (no deploy needed; delete it to turn the backstop back on).
 - **To pause the starts:** set `TJL_BOT_ENABLED` to anything but `true` (the job then skips, see Kill switches).
   Deleting the Worker's cron triggers in the dashboard also works, but the next deploy from `main` puts them back
   from `wrangler.toml`.
@@ -251,9 +271,9 @@ holds the bot's one concurrency slot and can replace a queued bot start.
 - GitHub may start a scheduled run late or drop it (hours late on Nov 27-30, 2026), so the Cloudflare Worker starts
   the job (see "Who starts the job"). If Cloudflare or the GitHub token fails, the 8:57 morning check says so.
   Between 14:15 and the afternoon start nothing is watched except the broker stops. If the afternoon job never
-  starts, nothing flattens at 15:50: the position is held overnight with its stop and closed at the next open (see
-  Assumptions, Overnight). A separate 15:52 close that doesn't depend on the job is not built yet (it would need
-  Alpaca paper keys on the Cloudflare Worker).
+  starts, nothing in the bot flattens at 15:50; the Worker's 15:52 close-all backstop does (see "Close-all
+  backstop"). If Cloudflare also fails, the position is held overnight with its stop and closed at the next open (see
+  Assumptions, Overnight).
 - GitHub disables schedules in a public repo after 60 days with no commits; the bot's daily state commits count.
 - Unverified until the first live run: Alpaca's daily bars vs Webull's. The order path (stop, replace, partial, cancel,
   close) is verified by the **smoke** check mode on the real paper account, not by the tests (the test broker replaces
