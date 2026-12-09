@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run = replay of the current rules; exits = exit-rule study on the replay's entries; entries = entry-signal study on a broad point-in-time list"
+        description: "run = replay of the current rules; exits = exit-rule study on the replay's entries; entries = entry-signal study on a broad point-in-time list; swing = other strategy families on daily bars since 2016"
         default: run
         type: choice
-        options: [run, exits, entries]
+        options: [run, exits, entries, swing]
 
 concurrency:
   group: tjl-backtest
@@ -36,21 +36,24 @@ jobs:
         with:
           python-version: "3.12"
       - name: Tests
-        run: python -m pip install -q pytest && python -m pytest tests/ -q
+        run: |
+          python -m pip install -q pytest
+          if [ "${{ inputs.mode }}" = swing ]; then python -m pip install -q numpy pandas; fi
+          python -m pytest tests/ -q
       - uses: actions/cache@v4
-        if: inputs.mode != 'entries'
+        if: inputs.mode != 'entries' && inputs.mode != 'swing'
         with:
           path: bars
           key: tjlbt-bars-v1-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
           restore-keys: tjlbt-bars-v1-${{ env.FETCH_FROM }}-
       - name: Fetch bars (skips months already in the cache)
-        if: inputs.mode != 'entries'
+        if: inputs.mode != 'entries' && inputs.mode != 'swing'
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end "$REPLAY_TO"
       - name: Bot's paper book (for the comparison)
-        if: inputs.mode != 'entries'
+        if: inputs.mode != 'entries' && inputs.mode != 'swing'
         run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
       - uses: actions/cache@v4
         if: inputs.mode == 'exits'
@@ -86,8 +89,27 @@ jobs:
         with:
           path: bars/broad
           key: tjlbt-broad-v1-${{ github.run_id }}
+      - uses: actions/cache/restore@v4
+        if: inputs.mode == 'swing'
+        with:
+          path: bars/swing
+          key: tjlbt-swing-v1-${{ github.run_id }}
+          restore-keys: tjlbt-swing-v1-
+      - name: Swing-strategy study (fetches daily bars of all US stocks since 2016, ~30 min the first time)
+        if: inputs.mode == 'swing'
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -m tjlbt swing --data bars --start 2016-01-01 --end "$REPLAY_TO" --out out
+          mkdir -p runs/tjl-backtest && cp out/swing_report.md out/swing_variants.csv runs/tjl-backtest/
+      - uses: actions/cache/save@v4
+        if: always() && inputs.mode == 'swing'
+        with:
+          path: bars/swing
+          key: tjlbt-swing-v1-${{ github.run_id }}
       - name: Replay
-        if: inputs.mode != 'exits' && inputs.mode != 'entries'
+        if: inputs.mode != 'exits' && inputs.mode != 'entries' && inputs.mode != 'swing'
         run: python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json
       - uses: actions/upload-artifact@v4
         with:

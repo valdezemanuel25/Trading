@@ -4,6 +4,7 @@
   python3 -m tjlbt run --data DIR --start 2024-02-01 --end 2026-12-08 --out DIR [--book book.json]
 
   python3 -m tjlbt entries --data DIR --start 2024-02-01 --end 2026-12-08 --out DIR   (entry-signal study)
+  python3 -m tjlbt swing --data DIR --start 2016-01-01 --end 2026-12-08 --out DIR     (swing-strategy study, numpy+pandas)
 
 `run` writes trades.csv, days.jsonl, summary.json and report.md to --out. --book (tjl-state's runs/tjl-bot/book.json)
 adds the comparison with the bot's paper trades.
@@ -119,6 +120,17 @@ def cmd_entries(a):
     print(md)
 
 
+def cmd_swing(a):
+    """Swing-strategy study on daily bars of all liquid US stocks (tjlbt/swing.py); fetches when keys are set."""
+    from . import swing
+    root = os.path.join(a.data, "swing")
+    os.makedirs(root, exist_ok=True)
+    if os.environ.get("ALPACA_KEY_ID"):
+        from tjlbot.broker import Alpaca
+        swing.fetch(Alpaca(), root, a.start, a.end)
+    print(swing.run(root, a.out))
+
+
 def cmd_run(a):
     rp, intra = replay(a)
     book = None
@@ -162,8 +174,13 @@ def main(argv=None):
     e.add_argument("--start", required=True)
     e.add_argument("--end", required=True)
     e.add_argument("--out", required=True)
+    w = sub.add_parser("swing", help="swing-strategy study on daily bars (fetches when keys are set)")
+    w.add_argument("--data", required=True)
+    w.add_argument("--start", required=True, help="first daily bar to fetch (stats start a year later)")
+    w.add_argument("--end", required=True)
+    w.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits, "entries": cmd_entries}[a.cmd](a)
+    {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits, "entries": cmd_entries, "swing": cmd_swing}[a.cmd](a)
 
 
 if __name__ == "__main__":
