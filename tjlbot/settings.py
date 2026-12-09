@@ -11,6 +11,16 @@ DATA_URL = "https://data.alpaca.markets"
 FEED = os.environ.get("TJL_FEED", "iex")
 SIP_DELAY_MIN = 0 if FEED == "sip" else 16
 
+# --- entry order (docs/tjl-bot.md "Entry order") ---
+# "market" (default, the live rule since 2026-12-03) or "limit": a marketable limit buy priced a little above the
+# last price the trigger saw, so a spike or a stale quote can't fill far above the plan. Off until the user sets the
+# GitHub variable TJL_ENTRY=limit.
+ENTRY_TYPE = os.environ.get("TJL_ENTRY", "market")
+ENTRY_CAP_R = 0.10            # GUESS: limit = last + the smaller of 0.10 R ...
+ENTRY_CAP_PCT = 0.003         # GUESS: ... and 0.3% of the price (PANW 12-03: min($2.38, $1.41) = $1.41)
+ENTRY_WAIT_SEC = 10           # GUESS: how long an unfilled limit may rest before it is cancelled
+ENTRY_TRIES = 2               # GUESS: limit misses allowed per name and day (a miss can retry on a later tick)
+
 # --- hard limits (user 2026-11-26: "Daily loss is max $500 no matter what") ---
 DAILY_MAX_LOSS = 500          # day P&L (equity vs last close, realized + open) never planned below -$500
 MIN_RISK = 50                 # skip a trade if the remaining daily budget is smaller than this

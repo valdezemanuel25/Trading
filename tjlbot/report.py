@@ -152,7 +152,7 @@ def _watch_leg(v, x, risk):
 
 
 PROBLEMS = ("error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "kill",
-            "unplanned carry", "partial skipped", "partial recovered", "closed outside")
+            "unplanned carry", "partial skipped", "partial recovered", "closed outside", "entry missed")
 
 
 def day_events(bot):

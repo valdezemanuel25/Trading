@@ -11,3 +11,11 @@ REAL_CREDENTIALS = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ALPACA_KEY_ID", "
 def _no_real_credentials(monkeypatch):
     for name in REAL_CREDENTIALS:
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _market_entries_by_default(monkeypatch):
+    """The workflow runs the tests with its TJL_ENTRY variable set; tests expect the default (market) unless they
+    switch to limit entries themselves."""
+    from tjlbot import settings
+    monkeypatch.setattr(settings, "ENTRY_TYPE", "market")

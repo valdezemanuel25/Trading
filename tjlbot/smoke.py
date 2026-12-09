@@ -266,6 +266,7 @@ def _round_trip(bot, api, mk, steps, symbol, qty, px, clock, sleep):
     st = {"kind": "smoke", "date": f"{now:%Y-%m-%d}-smoke{now:%H%M}", "time_et": hhmm(now), "ticker": symbol,
           "real": "A", "shadow": None, "grade": "smoke",
           "legs": {"A": {"quantity": qty, "liquid_stop": stop, "risk": round(qty * (px - stop), 2),
+                         "liquid_entry_ref": px, "one_r_liquid": round(px - stop, 2),
                          "partials": [{"r": 1.0, "price": target}, {"r": 2.0, "price": target}]}}}
 
     mark = _mark(bot)
