@@ -87,3 +87,15 @@ In-sample (IS) = before 2025-07-01, used to pick. Out-of-sample (OOS) = 2025-07-
 Where the #1 in-sample pick lands out of sample: rank 1271 of 6549 by OOS average.
 Variants with t >= 2 in both halves: 5 real, 0 random.
 
+## 6. Closer look at the variants positive in both halves
+
+Daily-total t, the bot's way of trading them (max 2 a day), each year, and how much of the total comes from the 10 best days.
+
+| Variant | IS (n, win, avg, t) | OOS (n, win, avg, t) | Book IS $ / OOS $ (2 a day) | OOS avg, double costs | By year avg R | Share of total R from 10 best days | Total R without 10 best days |
+|---|---|---|---|---|---|---|---|
+| orb15 | gap down 3-6% | no filter | exit close | 3912, 49%, +0.049R, +0.6 | 5200, 47%, +0.043R, +0.6 | $-14,399 / $-12,055 | -0.014R | 2024: -0.035, 2025: +0.068, 2026: +0.060 | 303% | -849.0R |
+| orb15 | gap down 3-6% | entry before 11:00 | exit close | 3165, 51%, +0.085R, +0.8 | 4259, 46%, +0.045R, +0.5 | $-14,037 / $-11,580 | -0.013R | 2024: -0.003, 2025: +0.092, 2026: +0.063 | 255% | -710.5R |
+| orb15 | gap down 3-6% | stronger than SPY | exit close | 3485, 48%, +0.036R, +0.4 | 4867, 46%, +0.035R, +0.5 | $-14,135 / $-13,610 | -0.021R | 2024: -0.068, 2025: +0.068, 2026: +0.048 | 375% | -819.2R |
+| orb15 | gap down 3-6% | stronger than SPY, entry before 11:00 | exit close | 2842, 50%, +0.073R, +0.7 | 4063, 46%, +0.037R, +0.4 | $-13,820 / $-13,065 | -0.020R | 2024: -0.048, 2025: +0.100, 2026: +0.051 | 291% | -684.5R |
+| orb15 | gap down 3-6% | no filter | exit 2R | 3912, 50%, +0.120R, +0.8 | 5200, 47%, +0.025R, +0.4 | $-12,822 / $-10,442 | -0.032R | 2024: -0.025, 2025: +0.142, 2026: +0.039 | 240% | -842.4R |
+
