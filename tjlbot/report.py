@@ -1,6 +1,5 @@
 """End-of-day output: P&L from Alpaca fills, both versions simulated on the day's 5m bars (sim vs sim for A/B),
 rows in the Notion "TJL Trades" schema (same keys the manual routine writes), and a markdown report."""
-import datetime as dt
 import json
 import os
 
@@ -203,25 +202,10 @@ def summary(bot, touched):
         lines.append("No trades.")
     for c in bot.daily.get("lane_changes") or []:
         lines.append(f"🔀 Fallback lane {c['lane']}: {c['from']} -> {c['to']} ({c['n']} trades, avg {c['avg_r']:+.2f}R).")
-    if bot.daily.get("spy_vs"):
-        lines.append(spy_line(bot.daily["spy_vs"]))
     issues = problems(day_events(bot))
     if issues:
         lines.append(f"⚠️ {len(issues)} problem(s): see report.md on tjl-state.")
     return "\n".join(lines)
-
-
-def spy_vs(book, start, spy_base, spy_now):
-    """SPY's % move since the close before `start`, scaled to the sizing base, beside the bot's closed net P&L."""
-    pct = spy_now / spy_base - 1
-    net = sum(t["pnl"] for t in book["trades"].values() if t["status"] == "closed" and t.get("pnl") is not None)
-    return {"since": start.isoformat(), "spy_pct": round(pct * 100, 2), "spy_usd": round(pct * C.SIZING_BASE, 2),
-            "bot_usd": round(net, 2)}
-
-
-def spy_line(v):
-    return (f"SPY since {v['since']}: {v['spy_pct']:+.2f}% (${v['spy_usd']:+,.0f} on the ${C.SIZING_BASE:,} sizing "
-            f"base); bot net ${v['bot_usd']:+,.2f}. Info only: the test judges rules and fills, not SPY.")
 
 
 def markdown(bot, touched, sims):
@@ -263,8 +247,6 @@ def markdown(bot, touched, sims):
         rs = [t["pnl"] / t["risk_actual"] for t in closed]
         out += ["", f"**Test so far:** {len(rs)}/{30} closed trades, expectancy {sum(rs) / len(rs):+.2f}R, "
                 f"win {sum(r > 0 for r in rs) / len(rs) * 100:.0f}%, net ${sum(t['pnl'] for t in closed):+,.2f}."]
-    if d.get("spy_vs"):
-        out += ["", spy_line(d["spy_vs"])]
     out += lanes_table(bot)
     out.append(f"\nOrders sent today: {d['orders']}. Full log: events.jsonl.")
     return "\n".join(out)

@@ -811,10 +811,6 @@ class Bot:
             self.daily["watch"] = self.watch(touched)
         except Exception as e:   # noqa: BLE001  the watch-only study must never cost the day's report
             self.event("error", where="eod watch", error=repr(e), trace=traceback.format_exc(limit=3)[-600:])
-        try:
-            self.daily["spy_vs"] = self.spy_vs()
-        except Exception as e:   # noqa: BLE001  an info-only line must never cost the day's report
-            self.event("error", where="eod spy_vs", error=repr(e)[:300])
         rows = report.notion_rows(self, touched, sims)
         _save(os.path.join(self.dd, "notion_rows.json"), rows)
         with open(os.path.join(self.dd, "report.md"), "w") as f:
@@ -828,20 +824,6 @@ class Bot:
                 self.log(f"alert failed: {e!r}"[:200])
         self.save()
         self._sync(force=True)
-
-    def spy_vs(self):
-        """Info only (user, 2026-12-10: beating SPY is not the goal): SPY's move since the close before the test's
-        first trade, next to the bot's closed P&L. Uses daily closes through yesterday plus today's last price."""
-        dates = sorted(t["date"] for t in self.book["trades"].values() if t["status"] != "failed")
-        if not dates:
-            return None
-        start = dt.date.fromisoformat(dates[0])
-        bars = self.mk.daily(["SPY"], self.day).get("SPY") or []
-        base = [b for b in bars if b["date"] < start]
-        px = self.mk.last(["SPY"]).get("SPY")
-        if not base or not px:
-            return None
-        return report.spy_vs(self.book, start, base[-1]["close"], px[0])
 
     # ---------- watch-only study (no orders) ----------
     def watch_candidates(self):
