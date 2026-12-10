@@ -8,13 +8,14 @@ taken from a YouTube trader's videos and blogs; source of truth: `docs/intraday-
 caps premarket, flags at most 2 names, buys breakouts on Alpaca **paper**, manages them and reports.
 
 Before changing the bot, read `docs/tjl-bot.md` (how it runs, limits, kill switches, setup, known limits) and
-`docs/audit-2026-12-03.md` (latest audit, first live trades: what was fixed, what is still open, the user's decisions; the previous one is `docs/audit-2026-11-30.md`).
+`docs/audit-2026-12-03.md` (latest audit, first live trades: what was fixed, what is still open, the user's decisions).
 
-Everything else is older research, kept for reference: ES-futures backtests (`backtest/`, `research/`, `data/`,
-`docs/strategy-search.md`, `docs/backtest-log.md`), the "Journal Triggers" TradingView/thinkorswim indicators (`pine/`,
-`thinkorswim/`, README.md), and an RSI(2) signal for manual trading on Liquid (`liquid/`, `docs/live-setup.md`). The
-manual Liquid routines for Trend Join (`docs/tjl-routines.md`, `runs/tjl/`) are superseded by the bot but share its rule
-code.
+The user's goal (2026-12-10): a learning project. Success is a simple bot that follows its defined rules and fills
+orders reliably, not beating SPY. Keep the design simple with few factors (the user favours support/resistance, VWAP
+and volume profile). No more parameter searches: five studies on free data found no edge (results in
+`runs/tjl-backtest/`; their code was removed on 2026-12-10 and is in git history). `tjlbt/` keeps only the replay of the
+bot's own rules. Older research (ES futures, Journal Triggers indicators, the manual Liquid routines) was removed from
+`main` the same day; `liquid/rsi2_signal.py` is the one leftover.
 
 ## Commands
 - Tests (the code is stdlib only; pytest is the only dependency): `python3 -m pytest tests/ -q`. Use `python3 -m pytest`,
@@ -23,14 +24,11 @@ code.
 - Worker tests: `node --test tjl-starter/test/*.test.mjs` (pass the files: `node --test tjl-starter/test` fails on Node 22).
 - Bot CLI, needs paper keys `ALPACA_KEY_ID`/`ALPACA_SECRET_KEY`: `python3 -m tjlbot auto|status|preflight|smoke --state DIR`
   (DIR = a checkout of branch `tjl-state`). `python3 -m tjlbot crosscheck ...` needs no keys.
-- Rules CLI used by the manual routines: `python3 -m tjl after-close|morning|trigger|shadow|check|audit` (usage in
-  `tjl/__main__.py`).
+- Replay of the bot's rules on past bars (read-only, Actions workflow `tjl-backtest.yml`): `python3 -m tjlbt fetch|run`.
 - Start a run of the live bot (GitHub Actions; modes `auto`, `preflight` read-only, `smoke` = a 3-share SPY round trip):
   `echo '{"ref":"main","inputs":{"mode":"preflight"}}' | gh api -X POST repos/valdezemanuel25/Trading/actions/workflows/tjl-bot.yml/dispatches --input -`
   Check reports land in `runs/tjl-bot/checks/` on `tjl-state`; `gh api .../actions/runs/<id>/logs` gives the log zip.
 - Read the bot's live state: `git fetch origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/<YYYY-MM-DD>/events.jsonl`
-- thinkorswim: `JournalTriggersStrategy.ts` and `JournalTriggersLite.ts` are generated from `JournalTriggers.ts` by
-  `python3 thinkorswim/build_strategy.py` / `build_lite.py`; don't edit the generated files.
 
 ## Bot architecture
 Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (crons 8:38, 10:25, 14:15 ET; a 15:52 ET close-all backstop
@@ -41,7 +39,7 @@ the test suite must pass before the bot runs) → `python -m tjlbot auto --state
 `Bot.auto()` decides from the New York clock what is due, so late, duplicate or check-mode starts are harmless. The
 Worker also serves a live console (`tjl-starter/src/console.js`, `page.js`; behind Cloudflare Access).
 
-- `tjl/` is the strategy: pure functions on plain bar dicts, shared with the manual routines. `after_close` (daily
+- `tjl/` is the strategy: pure functions on plain bar dicts. `after_close` (daily
   screen, SPY regime, sector heat, A+ boxes) → `morning` (gappers, premarket high/RVOL, final ≤ 2 names) → `trigger`
   (breakout check, version A/B choice, sizing) → `manage` (partials, trails, 15:45 carry) and `shadow` (bar
   simulation). `config.py` holds every threshold, the 75-name universe and `risk_for()`. A rule change goes into

@@ -23,7 +23,7 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 | 15:45 | Overnight check (doc line 28 rule plus the limits below); otherwise close |
 | 15:50 | Everything not carried is closed (flat by 15:51) |
 | 15:52 | **Close-all backstop** from the Cloudflare Worker, independent of the GitHub job: anything still open that the 15:45 check did not carry is closed (see "Close-all backstop") |
-| 16:12 | Report: P&L from the fills, both versions simulated on the day's 5m bars, rows for Notion, `report.md` (with an info-only line: SPY's move since the close before the first trade, in $ on the $25k sizing base, beside the bot's net P&L; the user's goal is a bot that follows its rules and fills orders, not beating SPY, 2026-12-10) |
+| 16:12 | Report: P&L from the fills, both versions simulated on the day's 5m bars, rows for Notion, `report.md` |
 | 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, runs the **missed-trades log** (`docs/missed-trades-routine.md`: data only, no rule change until you decide after 20-30 trading days), sends you a summary |
 
 Half days: no new trades (doc). Holidays: the job sees the closed market and stops.
@@ -157,14 +157,11 @@ compares volume up to 16 minutes ago against the same window on the prior 14 day
 (about $99/month) gives real-time consolidated data: set `TJL_FEED=sip` and the delay goes away.
 
 ## Entry order
-Default (`TJL_ENTRY=market`, unset): a market buy. With the GitHub variable `TJL_ENTRY=limit` the bot sends a
-marketable limit buy instead: limit = the last price the trigger saw + the smaller of 0.10 R and 0.3% of the price
-(`ENTRY_CAP_R`, `ENTRY_CAP_PCT` in `tjlbot/settings.py`; both guesses, not from the source doc). It waits about 10 s; an
-unfilled order is cancelled (a partial fill is kept and sized as usual) and logged as "entry missed", and the name may
-try again on a later tick while the breakout still holds, at most 2 misses a name a day. A restarted job cancels any
-entry limit it finds still resting. Either way every `entry` event now records `last`, `trigger_level`, `slip`
+A market buy (the live rule since 2026-12-03). The optional marketable-limit mode (`TJL_ENTRY=limit`) was never used
+and was removed on 2026-12-10 (user-approved cleanup). Every `entry` event records `last`, `trigger_level`, `slip`
 (fill - last) and `slip_r`, so slippage can be read from events.jsonl. Paper fills buys at the consolidated ask with no
-price improvement, so paper slippage is roughly spread + the seconds between the decision and the fill.
+price improvement, so paper slippage is roughly spread + the seconds between the decision and the fill. A restarted job
+cancels any entry order it finds still open.
 
 ## Assumptions the doc doesn't settle (each is a setting; tell Claude to change any)
 1. **Overnight:** the doc's line-28 rule (carry if in profit and above the 21 EMA, stop to breakeven), plus: no carry into a weekend, holiday, half day or earnings (needs `earnings.json` from the daily report; without it, no carry), and only if everything carried that night together is <= $5,000, so a 10% overnight gap stays within the $500 daily
@@ -224,11 +221,10 @@ places no order for them. Two kinds, at most 8 a day (`WATCH_MAX`):
 - `unranked`: passed the morning rules but ranked below the final 2.
 - `filtered`: gapped >= 3% by 9:00 but a rule dropped it (daily screen, morning rules or a catalyst trap). The rule and
   its numbers are logged.
-Results are in `day.json` (`watch`), a `watch` event, a "Watch-only" table in `report.md`, and Notion rows titled
-`<date> <TICKER> (watch: <kind>)` with Status "Skipped". The Notes hold each version's breakout time, entry, stop,
-simulated R and whether the volume rule was met. They carry no P&L $, so they never add up with real trades. They are
-the evidence for ranking and filter changes (first-to-trigger, PM-RVOL ranking, ADR 2.5%, a 200-day exception), to
-be judged after 20-30 trading days, not on one.
+Results go only to `day.json` (`watch`), where the daily missed-trades log (`tjlbot/missed.py`, 16:37 task) reads
+version B's volume rule and the premarket RVOL. Since 2026-12-10 (user-approved cleanup) they no longer appear as
+Notion rows, a `report.md` table or a `watch` event: the missed-trades log (`missed.md`, `missed-summary.md`) is the one
+place for these results, to be judged after 20-30 trading days, not on one.
 
 `report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
 unplanned carries, kills, and a line saying when no 9:15 plan was made (the morning job didn't run or crashed), so a

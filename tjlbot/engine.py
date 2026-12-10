@@ -355,8 +355,7 @@ class Bot:
     def scan_entries(self, now, acct):
         self.next_in_line(now)
         done = {t["ticker"] for t in self.trades_today()}
-        misses = self.daily.get("entry_misses", {})
-        names = [t for t in self.daily["final"] if t not in done and misses.get(t, 0) < S.ENTRY_TRIES]
+        names = [t for t in self.daily["final"] if t not in done]
         if not names:
             return
         positions = self.api.positions()
@@ -394,7 +393,7 @@ class Bot:
             return   # one entry per tick; the budget is recomputed next tick
 
     def enter(self, st, now):
-        """Market buy (or, with TJL_ENTRY=limit, a marketable limit buy), then one GTC stop for the whole position.
+        """Market buy, then one GTC stop for the whole position.
         Partial targets are taken by the bot (stop shrunk first, then a market sell), so open sell orders never exceed
         the position and no buy ever meets a resting sell order (Alpaca's wash-trade check)."""
         v = st["real"]
@@ -403,7 +402,7 @@ class Bot:
         stop = leg["liquid_stop"]
         ref = float(leg["liquid_entry_ref"])          # the last price the trigger decided on
         tid = f"{st['date']}-{st['ticker']}-{v}"
-        prev = self.book["trades"].get(tid) or {}     # a missed limit earlier today: keep counting client ids
+        prev = self.book["trades"].get(tid) or {}     # a failed entry earlier today: keep counting client ids
         t = {"id": tid, "date": st["date"], "ticker": st["ticker"], "version": v, "shadow": st["shadow"],
              "grade": st["grade"], "status": "pending", "entry_time": now.isoformat(), "st": _slim(st),
              "risk_planned": leg["risk"], "stop0": stop, "stop_now": stop, "partials_filled": 0, "targets": [],
@@ -413,11 +412,6 @@ class Bot:
         self.book["trades"][tid] = t
         self.save()
         order = {"symbol": st["ticker"], "qty": str(qty), "side": "buy", "type": "market", "time_in_force": "day"}
-        limit = None
-        if S.ENTRY_TYPE == "limit":
-            limit = entry_limit(ref, float(leg["one_r_liquid"]))
-            order.update(type="limit", limit_price=f"{limit:.2f}")
-            t["entry_limit"] = limit
         r = self._submit(t, order, "E")
         if not r:
             t["status"] = "failed"
@@ -425,27 +419,21 @@ class Bot:
             return
         t["entry_id"] = r["id"]
         self.save()
-        o = self._await_entry(r["id"]) if limit else self._await(r["id"])
+        o = self._await(r["id"])
         if o["status"] != "filled":
             self.api.cancel(r["id"])
             o = self._await_entry(r["id"])   # a cancel is asynchronous: shares can still fill until it settles
         filled = int(float(o.get("filled_qty") or 0))
         if not filled:
             t["status"] = "failed"
-            if limit:
-                miss = self.daily.setdefault("entry_misses", {})
-                miss[st["ticker"]] = miss.get(st["ticker"], 0) + 1
-                self.event("entry missed", trade=tid, limit=limit, last=ref, status=o["status"],
-                           tries=miss[st["ticker"]], why=f"no fill at or below {limit:.2f} within {S.ENTRY_WAIT_SEC} s")
-            else:
-                self.event("entry failed", trade=tid, status=o["status"])
+            self.event("entry failed", trade=tid, status=o["status"])
             self.save()
             return
         self._opened(t, filled, float(o["filled_avg_price"]))
         if st["shadow"]:
             self.book["ab_last"] = v     # alternation advances on paired days only (audit I3)
         self.event("entry", trade=tid, grade=st["grade"], qty=filled, fill=round(t["fill"], 2), stop=stop,
-                   order_id=r["id"], client_order_id=r.get("client_order_id"), order_type=order["type"], limit=limit,
+                   order_id=r["id"], client_order_id=r.get("client_order_id"), order_type=order["type"],
                    last=ref, trigger_level=st.get("trigger_level"), slip=round(t["fill"] - ref, 4),
                    slip_r=round((t["fill"] - ref) / max(ref - stop, 0.01), 4),
                    risk=t["risk_actual"], targets=[(x["n"], x["qty"], x["price"]) for x in t["targets"]],
@@ -704,7 +692,7 @@ class Bot:
                     continue
                 mine_o = [o for o in orders if (o.get("client_order_id") or "").startswith(t["id"] + "-")]
                 entries = [o for o in mine_o if o["client_order_id"].startswith(t["id"] + "-E")]
-                for o in entries:   # a limit buy left resting by a job that died must not fill later, unwatched
+                for o in entries:   # an entry left open by a job that died must not fill later, unwatched
                     if o["status"] not in TERMINAL:
                         self.api.cancel(o["id"])
                         o.update(self._await_entry(o["id"]))
@@ -823,10 +811,6 @@ class Bot:
             self.daily["watch"] = self.watch(touched)
         except Exception as e:   # noqa: BLE001  the watch-only study must never cost the day's report
             self.event("error", where="eod watch", error=repr(e), trace=traceback.format_exc(limit=3)[-600:])
-        try:
-            self.daily["spy_vs"] = self.spy_vs()
-        except Exception as e:   # noqa: BLE001  an info-only line must never cost the day's report
-            self.event("error", where="eod spy_vs", error=repr(e)[:300])
         rows = report.notion_rows(self, touched, sims)
         _save(os.path.join(self.dd, "notion_rows.json"), rows)
         with open(os.path.join(self.dd, "report.md"), "w") as f:
@@ -840,20 +824,6 @@ class Bot:
                 self.log(f"alert failed: {e!r}"[:200])
         self.save()
         self._sync(force=True)
-
-    def spy_vs(self):
-        """Info only (user, 2026-12-10: beating SPY is not the goal): SPY's move since the close before the test's
-        first trade, next to the bot's closed P&L. Uses daily closes through yesterday plus today's last price."""
-        dates = sorted(t["date"] for t in self.book["trades"].values() if t["status"] != "failed")
-        if not dates:
-            return None
-        start = dt.date.fromisoformat(dates[0])
-        bars = self.mk.daily(["SPY"], self.day).get("SPY") or []
-        base = [b for b in bars if b["date"] < start]
-        px = self.mk.last(["SPY"]).get("SPY")
-        if not base or not px:
-            return None
-        return report.spy_vs(self.book, start, base[-1]["close"], px[0])
 
     # ---------- watch-only study (no orders) ----------
     def watch_candidates(self):
@@ -941,8 +911,6 @@ class Bot:
                         "rvol": round(rv, 2) if rv is not None else None, "volume_ok": ok}
             w["gap"] = round(w["gap"], 4)
             w["pm_rvol"] = round(w["pm_rvol"], 2) if w["pm_rvol"] is not None else None
-        self.event("watch", names={t: (w["kind"], (w["A"] or {}).get("r"), (w["B"] or {}).get("r"))
-                                   for t, w in cand.items()})
         return cand
 
     # ---------- the job ----------
@@ -984,12 +952,6 @@ class Bot:
             self.eod()
             return
         self.run_until(S.DAY_END, eod=True)
-
-
-def entry_limit(last, one_r):
-    """Marketable limit for a breakout buy: the last price plus the smaller of ENTRY_CAP_R x 1R and ENTRY_CAP_PCT of
-    the price, at least one cent."""
-    return round(last + max(0.01, min(S.ENTRY_CAP_R * one_r, S.ENTRY_CAP_PCT * last)), 2)
 
 
 def _slim(st):

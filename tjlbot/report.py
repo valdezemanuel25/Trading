@@ -1,6 +1,5 @@
 """End-of-day output: P&L from Alpaca fills, both versions simulated on the day's 5m bars (sim vs sim for A/B),
 rows in the Notion "TJL Trades" schema (same keys the manual routine writes), and a markdown report."""
-import datetime as dt
 import json
 import os
 
@@ -130,29 +129,11 @@ def notion_rows(bot, touched, sims):
                  "Notes": f"Executor: Alpaca paper bot; not taken at {sk.get('time', 'premarket')}: {sk['why']}"[:1500]
                           + "".join(f"; would-be {v} sim {x['r']:+.2f}R" for v, x in sim.items())}
         rows.append({"key": props["Trade"], "action": "upsert", "properties": _clean(props)})
-    for name, w in (bot.daily.get("watch") or {}).items():
-        props = {"Trade": f"{today} {name} (watch: {w['kind']})", "date:Date:start": today, "date:Date:is_datetime": 0,
-                 "Ticker": name, "Status": "Skipped", "Sector": w.get("group"),
-                 "SPY regime": (bot.plan or {}).get("spy", {}).get("state"),
-                 "Gap %": round(w["gap"] * 100, 2), "Premarket RVOL": w.get("pm_rvol"),
-                 "Trigger price": (w.get("A") or w.get("B") or {}).get("entry"),
-                 # no P&L $: a watch-only result is a simulation and must not add up with real trades
-                 "Notes": (f"Executor: Alpaca paper bot; watch-only, no order ({w['kind']}): {w['why']}; "
-                           + "; ".join(_watch_leg(v, w.get(v), w["risk"]) for v in ("A", "B")))[:1900]}
-        rows.append({"key": props["Trade"], "action": "upsert", "properties": _clean(props)})
     return rows
 
 
-def _watch_leg(v, x, risk):
-    if not x:
-        return f"{v}: no breakout"
-    return (f"{v}: {x['time']} @ {x['entry']} stop {x['stop']}, sim {x['r']:+.2f}R (${x['usd']:+.0f} at ${risk:.0f}), "
-            f"{x['exit']} {x['exit_time']}, volume rule {'met' if x['volume_ok'] else 'not met'}"
-            + (f" (RVOL {x['rvol']})" if x.get("rvol") is not None else ""))
-
-
 PROBLEMS = ("error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "kill",
-            "unplanned carry", "partial skipped", "partial recovered", "closed outside", "entry missed")
+            "unplanned carry", "partial skipped", "partial recovered", "closed outside")
 
 
 def day_events(bot):
@@ -221,25 +202,10 @@ def summary(bot, touched):
         lines.append("No trades.")
     for c in bot.daily.get("lane_changes") or []:
         lines.append(f"🔀 Fallback lane {c['lane']}: {c['from']} -> {c['to']} ({c['n']} trades, avg {c['avg_r']:+.2f}R).")
-    if bot.daily.get("spy_vs"):
-        lines.append(spy_line(bot.daily["spy_vs"]))
     issues = problems(day_events(bot))
     if issues:
         lines.append(f"⚠️ {len(issues)} problem(s): see report.md on tjl-state.")
     return "\n".join(lines)
-
-
-def spy_vs(book, start, spy_base, spy_now):
-    """SPY's % move since the close before `start`, scaled to the sizing base, beside the bot's closed net P&L."""
-    pct = spy_now / spy_base - 1
-    net = sum(t["pnl"] for t in book["trades"].values() if t["status"] == "closed" and t.get("pnl") is not None)
-    return {"since": start.isoformat(), "spy_pct": round(pct * 100, 2), "spy_usd": round(pct * C.SIZING_BASE, 2),
-            "bot_usd": round(net, 2)}
-
-
-def spy_line(v):
-    return (f"SPY since {v['since']}: {v['spy_pct']:+.2f}% (${v['spy_usd']:+,.0f} on the ${C.SIZING_BASE:,} sizing "
-            f"base); bot net ${v['bot_usd']:+,.2f}. Info only: the test judges rules and fills, not SPY.")
 
 
 def markdown(bot, touched, sims):
@@ -275,25 +241,12 @@ def markdown(bot, touched, sims):
                    + (f"; ⚠ {len(t['deviations'])} rule deviation(s): {t['deviations'][0]}" if t.get("deviations") else ""))
     if d["skipped"]:
         out += ["", "**Setups not taken**"] + [f"- {k}: {v['why']}" for k, v in d["skipped"].items()]
-    watch = d.get("watch") or {}
-    if watch:
-        out += ["", "**Watch-only (no orders): what the bot's breakout would have done on names it didn't trade**",
-                "| Ticker | Why not traded | Gap | PM RVOL | A | B |", "|---|---|---|---|---|---|"]
-        for name, w in watch.items():
-            cell = lambda x: "no breakout" if not x else (   # noqa: E731
-                f"{x['time']} {x['r']:+.2f}R{'' if x['volume_ok'] else ' (volume rule not met)'}")
-            rv = "-" if w.get("pm_rvol") is None else f"{w['pm_rvol']:.1f}"
-            out.append(f"| {name} | {w['kind']}: {w['why']} | {w['gap'] * 100:+.1f}% | {rv} | {cell(w.get('A'))} | "
-                       f"{cell(w.get('B'))} |")
-        out.append("Simulated on 5m bars (tjl/shadow.py conventions); one day proves nothing, the rows add up over the test.")
     closed = [t for t in bot.book["trades"].values() if t["status"] == "closed" and t.get("pnl") is not None
               and t.get("risk_actual")]
     if closed:
         rs = [t["pnl"] / t["risk_actual"] for t in closed]
         out += ["", f"**Test so far:** {len(rs)}/{30} closed trades, expectancy {sum(rs) / len(rs):+.2f}R, "
                 f"win {sum(r > 0 for r in rs) / len(rs) * 100:.0f}%, net ${sum(t['pnl'] for t in closed):+,.2f}."]
-    if d.get("spy_vs"):
-        out += ["", spy_line(d["spy_vs"])]
     out += lanes_table(bot)
     out.append(f"\nOrders sent today: {d['orders']}. Full log: events.jsonl.")
     return "\n".join(out)

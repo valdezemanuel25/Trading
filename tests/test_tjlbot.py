@@ -814,7 +814,7 @@ def _watch_bot(tmp_path):
     return bot, api, mk, clk
 
 
-def test_watch_only_names_are_simulated_and_reported_without_orders(tmp_path):
+def test_watch_only_names_are_simulated_into_day_json_without_orders(tmp_path):
     bot, api, mk, clk = _watch_bot(tmp_path)
     bot.eod()
     assert not api.submitted                                               # a study, never an order
@@ -826,12 +826,7 @@ def test_watch_only_names_are_simulated_and_reported_without_orders(tmp_path):
     assert w["NVDA"]["A"]["time"] == "10:30" and w["NVDA"]["A"]["volume_ok"]          # PM RVOL 2.0 > 1.5
     assert w["IONQ"]["A"]["volume_ok"] is False                             # no premarket history: RVOL unknown
     rows = [r["properties"] for r in json.load(open(os.path.join(bot.dd, "notion_rows.json")))]
-    watch = [r for r in rows if "(watch:" in r["Trade"]]
-    assert len(watch) == 3 and all(r["Status"] == "Skipped" and "P&L $" not in r for r in watch)
-    assert all("watch-only, no order" in r["Notes"] for r in watch)
-    md = open(os.path.join(bot.dd, "report.md")).read()
-    assert "Watch-only" in md and "| IONQ | filtered: daily screen: below 200d" in md
-    assert any(e["kind"] == "watch" for e in _events(bot))
+    assert not [r for r in rows if "(watch:" in r["Trade"]]   # kept in day.json for the missed-trades log only (12-10)
 
 
 def test_a_failing_watch_study_does_not_cost_the_report(tmp_path):
@@ -892,67 +887,18 @@ def test_missed_log_is_one_entry_per_name_and_day_and_says_no_rule_change_yet(tm
     assert "| screen: below 200d | 1 | 1 |" in s
 
 
-# ---------- marketable limit entry (TJL_ENTRY=limit) ----------
-def test_entry_limit_price():
-    from tjlbot.engine import entry_limit
-    assert entry_limit(468.70, 23.79) == 470.11          # PANW 12-03: 0.3% ($1.41) < 0.1R ($2.38)
-    assert entry_limit(50.0, 1.0) == 50.10               # 0.1R ($0.10) < 0.3% ($0.15)
-    assert entry_limit(5.0, 0.01) == 5.01                # never less than a cent
-
-
-def _limit_mode(monkeypatch):
-    from tjlbot import settings as S
-    monkeypatch.setattr(S, "ENTRY_TYPE", "limit")
-
-
+# ---------- entry ----------
 def test_market_entry_logs_slippage(tmp_path):
     bot, api, mk, clk = make(tmp_path)
     bot.tick(clk["t"])
     t = bot.book["trades"][f"{DAY}-MU-A"]
-    assert t["entry_ref"] == 105.0 and "entry_limit" not in t
+    assert t["entry_ref"] == 105.0
     ev = [json.loads(x) for x in open(os.path.join(bot.dd, "events.jsonl"))]
     e = [x for x in ev if x["kind"] == "entry"][0]
     assert e["order_type"] == "market" and e["last"] == 105.0 and e["slip"] == round(t["fill"] - 105.0, 4)
 
 
-def test_limit_entry_fills_when_marketable(tmp_path, monkeypatch):
-    _limit_mode(monkeypatch)
-    bot, api, mk, clk = make(tmp_path)
-    bot.tick(clk["t"])
-    t = bot.book["trades"][f"{DAY}-MU-A"]
-    buy = api.submitted[0]
-    assert buy["type"] == "limit" and float(buy["limit_price"]) == t["entry_limit"] > 105.0
-    assert t["status"] == "open" and t["fill"] <= t["entry_limit"] and api.submitted[1]["type"] == "stop"
-
-
-def test_limit_entry_missed_then_retried_then_given_up(tmp_path, monkeypatch):
-    _limit_mode(monkeypatch)
-    bot, api, mk, clk = make(tmp_path)
-    real_today = mk.today
-
-    def today_seen_late(symbols, day):                   # the bot sees 105, the broker is already at 110
-        bars, cut, last = real_today(symbols, day)
-        return bars, cut, {s: (105.0, p[1]) for s, p in last.items()}
-    mk.today = today_seen_late
-    api.px["MU"] = 110.0
-    api.cancel_lag = 2                                   # Alpaca cancels asynchronously
-    bot.tick(clk["t"])
-    tid = f"{DAY}-MU-A"
-    t = bot.book["trades"][tid]
-    assert t["status"] == "failed" and "MU" not in api.pos
-    assert api.o[t["entry_id"]]["status"] == "canceled"
-    assert bot.daily["entry_misses"] == {"MU": 1} and not bot.trades_today()
-    bot.tick(at(clk, "10:34"))                           # second try, new client id
-    ids = [o["client_order_id"] for o in api.submitted if o["side"] == "buy"]
-    assert ids == [f"{tid}-E1", f"{tid}-E2"]
-    assert bot.daily["entry_misses"] == {"MU": 2}
-    bot.tick(at(clk, "10:35"))                           # ENTRY_TRIES reached: no third buy
-    assert len([o for o in api.submitted if o["side"] == "buy"]) == 2
-    assert not [o for o in api.orders("open")]
-
-
-def test_restart_cancels_a_resting_limit_entry(tmp_path, monkeypatch):
-    _limit_mode(monkeypatch)
+def test_restart_cancels_a_resting_entry(tmp_path):
     bot, api, mk, clk = make(tmp_path)
     tid = f"{DAY}-MU-A"
     # the job died right after submitting a limit buy that did not fill
@@ -965,32 +911,3 @@ def test_restart_cancels_a_resting_limit_entry(tmp_path, monkeypatch):
     assert not [o for o in api.orders("open")]
     api.move("MU", 99.0, low=99.0)                       # the price comes back: nothing fills
     assert "MU" not in api.pos
-
-
-def test_report_shows_spy_beside_the_bot_info_only(tmp_path):
-    bot, api, mk, clk = make(tmp_path)
-    bot.tick(clk["t"])
-    mk.bars["MU"] += series(DAY, "10:35", [(108, 109.5, 109)] * 63) + series(DAY, "15:50", [(108, 109, 108.5)] * 2)
-    api.move("MU", 109.0, high=109.5)
-    bot.tick(at(clk, "10:41"))
-    bot.tick(at(clk, "15:46"))
-    bot.tick(at(clk, "15:47"))
-    at(clk, "16:12")
-    prev = DAY - dt.timedelta(days=1)
-    mk.daily = lambda symbols, day: {"SPY": [{"date": prev, "close": 600.0}]}
-    api.px["SPY"] = 606.0
-    bot.eod()
-    v = bot.daily["spy_vs"]
-    assert v["spy_pct"] == 1.0 and v["spy_usd"] == 250.0 and v["since"] == DAY.isoformat()
-    md = open(os.path.join(bot.dd, "report.md")).read()
-    assert "SPY since" in md and "Info only" in md
-
-
-def test_spy_line_failure_does_not_cost_the_report(tmp_path):
-    bot, api, mk, clk = make(tmp_path)
-    at(clk, "16:12")
-    prev = (DAY - dt.timedelta(days=1)).isoformat()
-    bot.book["trades"]["x"] = {"date": prev, "closed_at": prev, "status": "closed", "pnl": 10.0}
-    mk.daily = lambda symbols, day: (_ for _ in ()).throw(RuntimeError("no data"))
-    bot.eod()
-    assert "spy_vs" not in bot.daily and os.path.exists(os.path.join(bot.dd, "report.md"))
