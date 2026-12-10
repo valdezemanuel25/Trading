@@ -166,6 +166,8 @@ def test_order_origin_from_client_ids():
     assert smoke.order_origin("a1e6bc2e-1234") == "other"
     assert smoke.order_origin(None) == "other"
     assert smoke.order_origin("2026-12-01-smoke1015-SPY-A-E1") == "smoke"
+    assert smoke.order_origin("2026-12-01-smoke101532-SPY-CLEAN") == "smoke"
+    assert smoke.order_origin("2026-12-01-MU-U-X12345678") == "bot"
 
 
 def test_preflight_order_history_flags_backstop_and_manual_orders(tmp_path):

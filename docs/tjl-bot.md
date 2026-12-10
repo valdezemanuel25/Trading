@@ -269,6 +269,10 @@ holds the bot's one concurrency slot and can replace a queued bot start.
   call the bot makes (latest trade, daily bars, 5m history, today's bars, news, fills), the kill files and the age of
   `caps.json`/`earnings.json`. It warns if equity minus the -$3,000 test drawdown is under $25,000, because the pattern
   day trader rule can then refuse the bot's same-day exits; reset the paper balance to $30,000+ if it does.
+  It also counts every order of the last 30 days by sender, from the client order id: bot (`<date>-<T>-<A|B>-...`,
+  `-U-X` = an unknown position it closed), smoke (`<date>-smoke<time>-...`), Worker backstop (`<date>-<T>-W-X<min>`) or
+  other (manual or unlabelled), and lists all but the bot's. A replaced order (new id, no client id) counts with the order
+  it replaced. "Worker backstop 0" is the proof the 15:52 close-all never sent an order in that window (2026-12-10).
 - **smoke** (places real paper orders): buys 3 shares of SPY and runs the bot's own order code on them: GTC stop, both
   partials (shrink the stop, then sell 1 share each), a stop move, reconcile, close, and P&L from the fills (a few cents
   either way, plus one day trade). It refuses (nothing traded) unless: no HALT/FLATTEN file, market open, 10:00-14:00

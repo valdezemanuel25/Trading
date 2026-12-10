@@ -60,7 +60,7 @@ def _bot_state(state_dir, day):
 
 
 ORDER_HISTORY_DAYS = 30
-_BOT_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Z.]+-[AB]-[ESPX]\d+")   # engine: <date>-<TICKER>-<A|B>-<E|S|P|X><n>
+_BOT_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Z.]+-([AB]-[ESPX]|U-X)\d+")   # engine: <date>-<TICKER>-<A|B>-<E|S|P|X><n>; U-X = unknown position closed
 _SMOKE_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-smoke\d+-")                # check mode smoke: <date>-smoke<hhmm>-...
 _BACKSTOP_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Z.]+-W-X\d+$")    # tjl-starter/src/backstop.js
 
@@ -382,7 +382,8 @@ def _cleanup(bot, api, symbol, steps, sleep):
         q = _qty(api, symbol)
         if q:
             api.submit({"symbol": symbol, "qty": str(abs(q)), "side": "sell" if q > 0 else "buy", "type": "market",
-                        "time_in_force": "day"})
+                        "time_in_force": "day",   # labelled, so the order history counts it as smoke (12-01 one wasn't)
+                        "client_order_id": f"{bot.day.isoformat()}-smoke{dt.datetime.now(ET):%H%M%S}-{symbol}-CLEAN"})
         _wait(lambda: _qty(api, symbol) == 0 and not api.orders("open", symbols=[symbol]), sleep, tries=15)
         q, left = _qty(api, symbol), api.orders("open", symbols=[symbol])
         if q or left:
