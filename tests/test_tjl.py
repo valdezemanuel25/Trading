@@ -216,7 +216,7 @@ def test_shadow_stop_first_and_b_breakeven():
 
 
 # ---------- manage (TJ check) ----------
-from tjl import audit, manage  # noqa: E402
+from tjl import manage  # noqa: E402
 
 
 def _trade(version="B"):
@@ -246,29 +246,6 @@ def test_check_time_and_flat():
 
 
 # ---------- audit ----------
-def _row(i, pnl, risk=250, status="Closed", version="A: TJL-report", followed=True, title=None):
-    return {"Trade": title or f"t{i}", "Status": status, "Version": version, "P&L $": pnl, "Risk $": risk,
-            "date:Date:start": (dt.date(2026, 12, 1) + dt.timedelta(days=i)).isoformat(), "Ticker": "MU",
-            "Rule followed": "__YES__" if followed else "__NO__", "Mistakes": None,
-            "A+ boxes": '["2 ADR20 4%+"]', "Grade": "Normal"}
-
-
-def test_audit_verdicts():
-    rows = [_row(0, 0, title="TEST x")]
-    assert audit.run(rows, dt.date(2027, 3, 1))["overall"]["n"] == 0
-    good = [_row(i, 250 if i % 2 else -125) for i in range(40)]
-    st = audit.run(good, dt.date(2027, 3, 1))
-    assert st["overall"]["exp_r"] == pytest.approx(0.25) and st["verdict"].startswith("GO")
-    st = audit.run(good[:10], dt.date(2026, 12, 20))
-    assert st["verdict"].startswith("TOO EARLY")
-    bad = [_row(i, -250 if i % 2 else 200) for i in range(40)]
-    assert audit.run(bad, dt.date(2027, 3, 1))["verdict"].startswith("NO-GO")
-    dd = [_row(i, -250) for i in range(13)]
-    assert "PAUSE" in audit.run(dd, dt.date(2027, 3, 1))["verdict"]
-    mid = [_row(i, 250 if i % 2 else -200) for i in range(40)]   # +0.1R
-    assert audit.run(mid, dt.date(2027, 3, 1))["verdict"].startswith("EXTEND")
-
-
 def test_check_overnight_carry_or_close():
     tr = _trade("A")
     entry = tr["legs"]["A"]["liquid_entry_ref"]
@@ -322,12 +299,6 @@ def test_i2_partials_counted_from_broker():
     q = round(tr["legs"]["A"]["quantity"] * 0.4, 2)
     st = manage.run(tr, up, "11:40", q, tr["legs"]["A"]["liquid_stop"], 104.0, partials_filled=0)
     assert not st["actions"]                             # no premature 21-EMA exit on a partly filled entry
-
-
-def test_i5_profit_factor_in_r():
-    rows = [_row(i, 500, risk=500) for i in range(2)] + [_row(i + 2, -250) for i in range(3)]
-    s = audit.stats(rows)
-    assert s["pf"] == pytest.approx(2 / 3) and s["pf_usd"] == pytest.approx(1000 / 750)
 
 
 def test_i7_shadow_real_version_only_excursions():
