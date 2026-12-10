@@ -965,3 +965,32 @@ def test_restart_cancels_a_resting_limit_entry(tmp_path, monkeypatch):
     assert not [o for o in api.orders("open")]
     api.move("MU", 99.0, low=99.0)                       # the price comes back: nothing fills
     assert "MU" not in api.pos
+
+
+def test_report_shows_spy_beside_the_bot_info_only(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    mk.bars["MU"] += series(DAY, "10:35", [(108, 109.5, 109)] * 63) + series(DAY, "15:50", [(108, 109, 108.5)] * 2)
+    api.move("MU", 109.0, high=109.5)
+    bot.tick(at(clk, "10:41"))
+    bot.tick(at(clk, "15:46"))
+    bot.tick(at(clk, "15:47"))
+    at(clk, "16:12")
+    prev = DAY - dt.timedelta(days=1)
+    mk.daily = lambda symbols, day: {"SPY": [{"date": prev, "close": 600.0}]}
+    api.px["SPY"] = 606.0
+    bot.eod()
+    v = bot.daily["spy_vs"]
+    assert v["spy_pct"] == 1.0 and v["spy_usd"] == 250.0 and v["since"] == DAY.isoformat()
+    md = open(os.path.join(bot.dd, "report.md")).read()
+    assert "SPY since" in md and "Info only" in md
+
+
+def test_spy_line_failure_does_not_cost_the_report(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    at(clk, "16:12")
+    prev = (DAY - dt.timedelta(days=1)).isoformat()
+    bot.book["trades"]["x"] = {"date": prev, "closed_at": prev, "status": "closed", "pnl": 10.0}
+    mk.daily = lambda symbols, day: (_ for _ in ()).throw(RuntimeError("no data"))
+    bot.eod()
+    assert "spy_vs" not in bot.daily and os.path.exists(os.path.join(bot.dd, "report.md"))
