@@ -814,7 +814,7 @@ def _watch_bot(tmp_path):
     return bot, api, mk, clk
 
 
-def test_watch_only_names_are_simulated_and_reported_without_orders(tmp_path):
+def test_watch_only_names_are_simulated_into_day_json_without_orders(tmp_path):
     bot, api, mk, clk = _watch_bot(tmp_path)
     bot.eod()
     assert not api.submitted                                               # a study, never an order
@@ -826,12 +826,7 @@ def test_watch_only_names_are_simulated_and_reported_without_orders(tmp_path):
     assert w["NVDA"]["A"]["time"] == "10:30" and w["NVDA"]["A"]["volume_ok"]          # PM RVOL 2.0 > 1.5
     assert w["IONQ"]["A"]["volume_ok"] is False                             # no premarket history: RVOL unknown
     rows = [r["properties"] for r in json.load(open(os.path.join(bot.dd, "notion_rows.json")))]
-    watch = [r for r in rows if "(watch:" in r["Trade"]]
-    assert len(watch) == 3 and all(r["Status"] == "Skipped" and "P&L $" not in r for r in watch)
-    assert all("watch-only, no order" in r["Notes"] for r in watch)
-    md = open(os.path.join(bot.dd, "report.md")).read()
-    assert "Watch-only" in md and "| IONQ | filtered: daily screen: below 200d" in md
-    assert any(e["kind"] == "watch" for e in _events(bot))
+    assert not [r for r in rows if "(watch:" in r["Trade"]]   # kept in day.json for the missed-trades log only (12-10)
 
 
 def test_a_failing_watch_study_does_not_cost_the_report(tmp_path):

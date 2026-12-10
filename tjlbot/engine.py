@@ -941,8 +941,6 @@ class Bot:
                         "rvol": round(rv, 2) if rv is not None else None, "volume_ok": ok}
             w["gap"] = round(w["gap"], 4)
             w["pm_rvol"] = round(w["pm_rvol"], 2) if w["pm_rvol"] is not None else None
-        self.event("watch", names={t: (w["kind"], (w["A"] or {}).get("r"), (w["B"] or {}).get("r"))
-                                   for t, w in cand.items()})
         return cand
 
     # ---------- the job ----------
