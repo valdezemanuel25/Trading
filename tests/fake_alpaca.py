@@ -160,7 +160,7 @@ class FakeAlpaca:
     def replace(self, oid, **fields):
         old = self.o[oid]
         assert old["status"] not in TERMINAL, "replace of a closed order"
-        new = dict(old, id=self._id(), **{k: str(v) for k, v in fields.items()})
+        new = dict(old, id=self._id(), replaces=oid, **{k: str(v) for k, v in fields.items()})
         if self.replace_lag:
             old["status"], new["status"] = "pending_replace", "pending_new"
             self.pending.append([self.replace_lag, "replace", oid, new["id"]])

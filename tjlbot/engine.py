@@ -760,7 +760,8 @@ class Bot:
                 self.cancel_all(sym)
                 self.api.submit({"symbol": sym, "qty": str(abs(int(float(p["qty"])))),
                                  "side": "sell" if float(p["qty"]) > 0 else "buy", "type": "market",
-                                 "time_in_force": "day"})
+                                 "time_in_force": "day",   # U = unknown position, labelled for the order history
+                                 "client_order_id": f"{self.day.isoformat()}-{sym}-U-X{int(time.time() * 1000) % 10**8}"})
 
     def _live_stop(self, sym):
         stops = [o for o in self.api.orders("open", symbols=[sym])
