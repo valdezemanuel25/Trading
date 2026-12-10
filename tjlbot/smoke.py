@@ -2,7 +2,7 @@
 <state>/runs/tjl-bot/checks/<date>-<HHMM>-<mode>.md, which the workflow pushes to the tjl-state branch.
 
 preflight  Read-only. Account (status, equity vs the pattern day trader rule), market clock, positions, open orders,
-           order history of 30 days by sender (bot, Worker backstop, other: from the client order id),
+           order history of 30 days by sender (bot, smoke, Worker backstop, other: from the client order id),
            and every data call the bot makes (latest trade, daily bars, 5m history, today's bars, news, fills).
 smoke      A tiny real paper round trip through the engine's own order code (tjlbot/engine.py), so the order path is
            proven before a real setup needs it: market buy of 3 shares, GTC stop, both partials (shrink the stop,
@@ -61,14 +61,17 @@ def _bot_state(state_dir, day):
 
 ORDER_HISTORY_DAYS = 30
 _BOT_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Z.]+-[AB]-[ESPX]\d+")   # engine: <date>-<TICKER>-<A|B>-<E|S|P|X><n>
+_SMOKE_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-smoke\d+-")                # check mode smoke: <date>-smoke<hhmm>-...
 _BACKSTOP_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Z.]+-W-X\d+$")    # tjl-starter/src/backstop.js
 
 
 def order_origin(cid):
-    """Who sent an order, from its client order id: 'bot', 'backstop' (the Worker's 15:52 close-all) or 'other'."""
+    """Who sent an order, from its client order id: 'bot', 'smoke', 'backstop' (the Worker's 15:52 close-all) or 'other'."""
     cid = cid or ""
     if _BACKSTOP_ID.match(cid):
         return "backstop"
+    if _SMOKE_ID.match(cid):
+        return "smoke"
     return "bot" if _BOT_ID.match(cid) else "other"
 
 
@@ -177,11 +180,18 @@ def run_preflight(api, mk, state_dir, clock=None, sleep=time.sleep, log=print, s
         """Every order of the last ORDER_HISTORY_DAYS by who sent it, from its client order id (user, 2026-12-10: proof
         of whether the Worker's 15:52 backstop ever sent an order). Read-only; the report is public, so no balances."""
         orders = api.orders("all", after=_iso(now - dt.timedelta(days=ORDER_HISTORY_DAYS)))
-        groups = {"bot": [], "backstop": [], "other": []}
+        by_id = {o["id"]: o for o in orders}
+
+        def origin(o, depth=0):   # a replaced order gets a new id and no client id: it belongs to what it replaced
+            if o.get("replaces") and depth < 20:
+                return origin(by_id[o["replaces"]], depth + 1) if o["replaces"] in by_id else "bot"
+            return order_origin(o.get("client_order_id"))
+        groups = {"bot": [], "smoke": [], "backstop": [], "other": []}
         for o in orders:
-            groups[order_origin(o.get("client_order_id"))].append(o)
-        d = (f"{len(orders)} orders in {ORDER_HISTORY_DAYS} days: bot {len(groups['bot'])}, "
-             f"Worker backstop {len(groups['backstop'])}, other (manual or unknown) {len(groups['other'])}")
+            groups[origin(o)].append(o)
+        d = (f"{len(orders)} orders in {ORDER_HISTORY_DAYS} days: bot {len(groups['bot'])}, smoke check "
+             f"{len(groups['smoke'])}, Worker backstop {len(groups['backstop'])}, other (manual or unknown) "
+             f"{len(groups['other'])}")
         flagged = groups["backstop"] + groups["other"]
         if flagged:
             d += "; " + ", ".join(f"{o.get('client_order_id')} {o['symbol']} {o['side']} {o.get('qty')} {o['status']} "

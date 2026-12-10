@@ -165,6 +165,7 @@ def test_order_origin_from_client_ids():
     assert smoke.order_origin("2026-12-09-BRK.B-W-X952") == "backstop"
     assert smoke.order_origin("a1e6bc2e-1234") == "other"
     assert smoke.order_origin(None) == "other"
+    assert smoke.order_origin("2026-12-01-smoke1015-SPY-A-E1") == "smoke"
 
 
 def test_preflight_order_history_flags_backstop_and_manual_orders(tmp_path):
@@ -181,3 +182,10 @@ def test_preflight_order_history_flags_backstop_and_manual_orders(tmp_path):
     row = next(s for s in res["steps"] if s["step"] == "order history")
     assert row["result"] == "WARN" and "bot 1" in row["detail"] and "Worker backstop 1" in row["detail"]
     assert "MU-W-X952" in row["detail"]
+
+
+def test_preflight_order_history_counts_a_smoke_run_and_its_replacements_as_smoke(tmp_path):
+    api, mk, clk = make(tmp_path)
+    assert run("smoke", api, mk, clk, tmp_path)["ok"]
+    row = next(s for s in run("preflight", api, mk, clk, tmp_path)["steps"] if s["step"] == "order history")
+    assert row["result"] == "PASS" and "other (manual or unknown) 0" in row["detail"], row
