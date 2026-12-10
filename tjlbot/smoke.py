@@ -2,6 +2,7 @@
 <state>/runs/tjl-bot/checks/<date>-<HHMM>-<mode>.md, which the workflow pushes to the tjl-state branch.
 
 preflight  Read-only. Account (status, equity vs the pattern day trader rule), market clock, positions, open orders,
+           order history of 30 days by sender (bot, Worker backstop, other: from the client order id),
            and every data call the bot makes (latest trade, daily bars, 5m history, today's bars, news, fills).
 smoke      A tiny real paper round trip through the engine's own order code (tjlbot/engine.py), so the order path is
            proven before a real setup needs it: market buy of 3 shares, GTC stop, both partials (shrink the stop,
@@ -14,6 +15,7 @@ the 14:15 afternoon hand-over), the account has no positions or open orders, the
 import datetime as dt
 import json
 import os
+import re
 import time
 
 from tjl import config as C
@@ -55,6 +57,19 @@ def _bot_state(state_dir, day):
     book = _load(os.path.join(root, "book.json"), {"trades": {}})
     live = [t for t in book.get("trades", {}).values() if t.get("status") in ("open", "pending")]
     return daily, live
+
+
+ORDER_HISTORY_DAYS = 30
+_BOT_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Z.]+-[AB]-[ESPX]\d+")   # engine: <date>-<TICKER>-<A|B>-<E|S|P|X><n>
+_BACKSTOP_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[A-Z.]+-W-X\d+$")    # tjl-starter/src/backstop.js
+
+
+def order_origin(cid):
+    """Who sent an order, from its client order id: 'bot', 'backstop' (the Worker's 15:52 close-all) or 'other'."""
+    cid = cid or ""
+    if _BACKSTOP_ID.match(cid):
+        return "backstop"
+    return "bot" if _BOT_ID.match(cid) else "other"
 
 
 def _finish(state_dir, kind, now, steps, log, refused=False):
@@ -158,6 +173,21 @@ def run_preflight(api, mk, state_dir, clock=None, sleep=time.sleep, log=print, s
     def fills():
         return "PASS", f"{len(api.fills(after=_iso(now - dt.timedelta(days=7))))} fills in 7 days"
 
+    def order_history():
+        """Every order of the last ORDER_HISTORY_DAYS by who sent it, from its client order id (user, 2026-12-10: proof
+        of whether the Worker's 15:52 backstop ever sent an order). Read-only; the report is public, so no balances."""
+        orders = api.orders("all", after=_iso(now - dt.timedelta(days=ORDER_HISTORY_DAYS)))
+        groups = {"bot": [], "backstop": [], "other": []}
+        for o in orders:
+            groups[order_origin(o.get("client_order_id"))].append(o)
+        d = (f"{len(orders)} orders in {ORDER_HISTORY_DAYS} days: bot {len(groups['bot'])}, "
+             f"Worker backstop {len(groups['backstop'])}, other (manual or unknown) {len(groups['other'])}")
+        flagged = groups["backstop"] + groups["other"]
+        if flagged:
+            d += "; " + ", ".join(f"{o.get('client_order_id')} {o['symbol']} {o['side']} {o.get('qty')} {o['status']} "
+                                  f"{(o.get('submitted_at') or o.get('created_at') or '')[:16]}" for o in flagged[:20])
+        return ("WARN" if flagged else "PASS"), d
+
     def kill_files():
         on = [f for f in ("HALT", "FLATTEN") if os.path.exists(os.path.join(state_dir, f))]
         return ("WARN", f"{', '.join(on)} present on tjl-state") if on else ("PASS", "no HALT or FLATTEN file")
@@ -178,7 +208,7 @@ def run_preflight(api, mk, state_dir, clock=None, sleep=time.sleep, log=print, s
 
     for name, fn in (("account", account), ("market clock", market_clock), ("positions", positions),
                      ("open orders", open_orders), ("latest trade", latest_trade), ("daily bars", daily_bars),
-                     ("5m history", history), ("today's bars", today_bars), ("news", news), ("fills", fills),
+                     ("5m history", history), ("today's bars", today_bars), ("news", news), ("fills", fills), ("order history", order_history),
                      ("kill files", kill_files), ("reference data", reference)):
         check(name, fn)
     return _finish(state_dir, "preflight", now, steps, log)
