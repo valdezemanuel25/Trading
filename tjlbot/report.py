@@ -134,7 +134,7 @@ def notion_rows(bot, touched, sims):
 
 
 PROBLEMS = ("error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "kill",
-            "unplanned carry", "partial skipped", "partial recovered", "closed outside", "entry missed")
+            "unplanned carry", "partial skipped", "partial recovered", "closed outside")
 
 
 def day_events(bot):

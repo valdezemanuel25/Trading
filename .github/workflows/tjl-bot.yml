@@ -32,7 +32,6 @@ jobs:
       ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       TJL_FEED: ${{ vars.TJL_FEED || 'iex' }}
-      TJL_ENTRY: ${{ vars.TJL_ENTRY || 'market' }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}   # push alerts (docs/tjl-bot.md); optional
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       PYTHONUNBUFFERED: "1"
