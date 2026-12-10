@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run = replay of the current rules; exits = exit-rule study on the replay's entries; entries = entry-signal study on a broad point-in-time list; swing = other strategy families on daily bars since 2016; momentum = momentum as a 30/50-stock account vs SPY"
+        description: "run = replay of the current rules; exits = exit-rule study on the replay's entries; entries = entry-signal study on a broad point-in-time list; swing = other strategy families on daily bars since 2016; momentum = momentum as a 30/50-stock account vs SPY; earnings = earnings-drift study (free SEC dates and EPS)"
         default: run
         type: choice
-        options: [run, exits, entries, swing, momentum]
+        options: [run, exits, entries, swing, momentum, earnings]
 
 concurrency:
   group: tjl-backtest
@@ -38,22 +38,22 @@ jobs:
       - name: Tests
         run: |
           python -m pip install -q pytest
-          case "${{ inputs.mode }}" in swing|momentum) python -m pip install -q numpy pandas;; esac
+          case "${{ inputs.mode }}" in swing|momentum|earnings) python -m pip install -q numpy pandas;; esac
           python -m pytest tests/ -q
       - uses: actions/cache@v4
-        if: inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum'
+        if: inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum' && inputs.mode != 'earnings'
         with:
           path: bars
           key: tjlbt-bars-v1-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
           restore-keys: tjlbt-bars-v1-${{ env.FETCH_FROM }}-
       - name: Fetch bars (skips months already in the cache)
-        if: inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum'
+        if: inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum' && inputs.mode != 'earnings'
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end "$REPLAY_TO"
       - name: Bot's paper book (for the comparison)
-        if: inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum'
+        if: inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum' && inputs.mode != 'earnings'
         run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
       - uses: actions/cache@v4
         if: inputs.mode == 'exits'
@@ -90,7 +90,7 @@ jobs:
           path: bars/broad
           key: tjlbt-broad-v1-${{ github.run_id }}
       - uses: actions/cache/restore@v4
-        if: inputs.mode == 'swing' || inputs.mode == 'momentum'
+        if: inputs.mode == 'swing' || inputs.mode == 'momentum' || inputs.mode == 'earnings'
         with:
           path: bars/swing
           key: tjlbt-swing-v1-${{ github.run_id }}
@@ -116,8 +116,29 @@ jobs:
         with:
           path: bars/swing
           key: tjlbt-swing-v1-${{ github.run_id }}
+      - uses: actions/cache/restore@v4
+        if: inputs.mode == 'earnings'
+        with:
+          path: bars/edgar
+          key: tjlbt-edgar-v1-${{ github.run_id }}
+          restore-keys: tjlbt-edgar-v1-
+      - name: Earnings-drift study (swing daily bars + SEC 8-K item 2.02 dates and XBRL EPS, ~2 GB of SEC bulk files the first time)
+        if: inputs.mode == 'earnings'
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          SEC_UA: ${{ vars.SEC_UA }}
+        run: |
+          [ -n "$SEC_UA" ] || unset SEC_UA
+          python -m tjlbt earnings --data bars --start 2016-01-01 --end "$REPLAY_TO" --out out
+          mkdir -p runs/tjl-backtest && cp out/earnings_report.md out/earnings_variants.csv runs/tjl-backtest/
+      - uses: actions/cache/save@v4
+        if: always() && inputs.mode == 'earnings'
+        with:
+          path: bars/edgar
+          key: tjlbt-edgar-v1-${{ github.run_id }}
       - name: Replay
-        if: inputs.mode != 'exits' && inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum'
+        if: inputs.mode != 'exits' && inputs.mode != 'entries' && inputs.mode != 'swing' && inputs.mode != 'momentum' && inputs.mode != 'earnings' && inputs.mode != 'earnings'
         run: python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json
       - uses: actions/upload-artifact@v4
         with:

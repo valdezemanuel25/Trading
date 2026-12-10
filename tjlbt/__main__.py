@@ -5,6 +5,7 @@
 
   python3 -m tjlbt entries --data DIR --start 2024-02-01 --end 2026-12-08 --out DIR   (entry-signal study)
   python3 -m tjlbt swing --data DIR --start 2016-01-01 --end 2026-12-08 --out DIR     (swing-strategy study, numpy+pandas)
+  python3 -m tjlbt earnings --data DIR --start 2016-01-01 --end 2026-12-08 --out DIR  (earnings-drift study, SEC data)
 
 `run` writes trades.csv, days.jsonl, summary.json and report.md to --out. --book (tjl-state's runs/tjl-bot/book.json)
 adds the comparison with the bot's paper trades.
@@ -134,6 +135,21 @@ def cmd_swing(a):
         print(swing.run(root, a.out))
 
 
+def cmd_earnings(a):
+    """Earnings-drift study (tjlbt/earnings.py): swing daily bars + free SEC earnings dates and EPS."""
+    from . import earnings, swing
+    root = os.path.join(a.data, "swing")
+    ed = os.path.join(a.data, "edgar")
+    os.makedirs(root, exist_ok=True)
+    if os.environ.get("ALPACA_KEY_ID"):
+        from tjlbot.broker import Alpaca
+        api = Alpaca()
+        swing.fetch(api, root, a.start, a.end)
+        earnings.fetch_names(api, root)
+    earnings.fetch_edgar(ed)
+    print(earnings.run(root, ed, a.out))
+
+
 def cmd_run(a):
     rp, intra = replay(a)
     book = None
@@ -183,8 +199,14 @@ def main(argv=None):
     w.add_argument("--end", required=True)
     w.add_argument("--out", required=True)
     w.add_argument("--momentum", action="store_true", help="only the momentum-as-an-account test")
+    g = sub.add_parser("earnings", help="earnings-drift study on daily bars + free SEC data (fetches when keys are set)")
+    g.add_argument("--data", required=True)
+    g.add_argument("--start", required=True, help="first daily bar to fetch (stats start a year later)")
+    g.add_argument("--end", required=True)
+    g.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits, "entries": cmd_entries, "swing": cmd_swing}[a.cmd](a)
+    {"fetch": cmd_fetch, "run": cmd_run, "exits": cmd_exits, "entries": cmd_entries, "swing": cmd_swing,
+     "earnings": cmd_earnings}[a.cmd](a)
 
 
 if __name__ == "__main__":
