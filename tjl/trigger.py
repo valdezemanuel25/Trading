@@ -113,7 +113,7 @@ def run(ticker, ms, bars5, hist5, liquid_price, now, day_pnl=0.0, trades_today=0
         cutoff = now_min
     ch = chart(bars, day, now_min)
     pmh = ch["pmh"] or r["pmh"]
-    level = max(pmh, ch["hod_before"] or 0)
+    level = max(pmh, ch["hod_before"] or 0, (r.get("recheck") or {}).get("level") or 0)   # re-check: fresh break only
     rvol_b, rvol_days = intraday_rvol(hist5.get(ticker, []), day, cutoff, bars) if hist5 else (None, 0)
 
     blocks = []
