@@ -1,0 +1,20 @@
+{
+ "events": [
+  {
+   "ts": "2026-12-11T09:15:00-05:00",
+   "kind": "error",
+   "where": "premarket",
+   "error": "AlpacaError('GET https://data.alpaca.markets/v2/stocks/bars -> 403: {\"message\":\"subscription does not permit querying recent SIP data\"}\\n')",
+   "trace": "e/runner/work/Trading/Trading/tjlbot/engine.py\", line 174, in premarket\n    pre_today = self.mk.premarket(fetch, day, S.PM_DATA_TO) if fetch else {}\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/Trading/Trading/tjlbot/market.py\", line 76, in premarket\n    return self._get(symbols, \"5Min\", et(day, \"04:00\"), end)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/Trading/Trading/tjlbt/dayrun.py\", line 46, in _get\n    got = super()._get(want, tf, start, self.day_end, feed, daily, adjustment)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntjlbot.broker.AlpacaError: GET https://data.alpaca.markets/v2/stocks/bars -> 403: {\"message\":\"subscription does not permit querying recent SIP data\"}\n\n"
+  },
+  {
+   "ts": "2026-12-11T09:15:00-05:00",
+   "kind": "eod",
+   "trades": 0,
+   "rows": 0
+  }
+ ],
+ "trades": [],
+ "shadow": {},
+ "added": {}
+}
