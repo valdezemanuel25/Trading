@@ -16,7 +16,7 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 | 8:38 | The Cloudflare Worker `tjl-starter` starts the job (`.github/workflows/tjl-bot.yml`) on GitHub's servers through the GitHub API; GitHub's own 8:40 cron line is the backup (see "Who starts the job"). No PC needed. The job runs the tests first; a failing test means no trading |
 | 8:57 | **Claude's morning check** (scheduled task): pushes "tjl-bot running" if a run started between 8:30 and 9:05, or "did not start" so you can start it by hand before 9:15 |
 | 9:15 | **Premarket scan**, using consolidated data up to 9:00 (the doc's 9:00 morning check). Daily bars of the 75-name universe -> after-close screen (`tjl.after_close`), then gap / prior-day high / premarket volume and RVOL (`tjl.morning`), the 9 A+ boxes, final 1-2 names. Headlines since yesterday's close classify the catalyst (box 6); a trap headline (offering, probe, miss, denied...) drops the name |
-| 9:15-10:00 | Nothing to do if no name is flagged (and nothing is carried): the report is written and the job ends |
+| 9:30-12:00 | **Re-check** every 5 min while fewer than 2 names are flagged: the step-1 names are checked again with the morning rules on the live price (up 3%+, above the prior-day high; premarket volume as at 9:00), and a name that passes joins the list (catalyst-trap check too). If still nothing is flagged or carried at 12:00, the report is written and the job ends |
 | 10:00-15:30 | Every 30 s: is a flagged name above max(premarket high, high of day so far)? `tjl.trigger` checks windows (A 10:00, B 10:05), RVOL (A premarket > 1.5, B intraday >= 2.0 vs 14 days), SPY regime, grade, and picks the version (alternating on days both qualify; the other is simulated as Shadow). Entry = market buy, then a GTC stop for the whole position at the broker. Profit targets are not resting orders: the bot sells each partial itself when the price reaches it: it shrinks the stop, waits until Alpaca confirms the change (Alpaca replaces orders asynchronously), then sells at market; if the sale is still refused it puts the stop back over the whole position and tries again on the next tick. While no job runs only the stop protects the position |
 | all day | Management by `tjl.manage`: A exits the last third on a 5m close below the 21 EMA once both targets filled; B moves the stop to breakeven at +1R, then under 5m swing lows. Stops are always at the broker, so a crashed job leaves no position unprotected |
 | 14:15 | The morning job hands over to the afternoon job (GitHub's 6-hour limit), which the Worker starts at 14:15 (10:25 is a backup start for the morning). Positions keep their broker stops during the hand-over |
@@ -226,7 +226,7 @@ adopts the stop it finds at Alpaca and counts the partials the position shows as
 manages nothing (no exits or partials on premarket prices); only the broker stops act.
 
 ## Telegram alerts (push to your phone)
-The bot pushes to Telegram (`tjlbot/alerts.py`): the 9:15 plan (also "no names today"), breakouts it saw but didn't
+The bot pushes to Telegram (`tjlbot/alerts.py`): the 9:15 plan (also "no names yet"), names the 9:30-12:00 re-check adds, breakouts it saw but didn't
 take and why, every entry (with "outside SPY rule" when it applies), partial, stop move, overnight carry, close and
 stop-out at Alpaca, every problem (errors, refused orders, stops missing or adopted, unplanned carries, kills), the
 end-of-day summary, the result of `preflight`/`smoke`, and a message when a GitHub run fails (including a failed
@@ -266,8 +266,9 @@ holds the bot's one concurrency slot and can replace a queued bot start.
   either way, plus one day trade). It refuses (nothing traded) unless: no HALT/FLATTEN file, market open, 10:00-14:00
   ET, no position or open order in the account, no open bot trade, and today's 9:15 plan has no names. Whatever happens
   after the entry, it ends flat; if it can't, the report says so and you close SPY in the Alpaca app.
-  **When:** a weekday 10:00-14:00 ET on which the 9:15 plan found no names (today's `events.jsonl` shows `"final": []`)
-  and the Actions tab shows no tjl-bot run queued or in progress. Run it once after any change to the order code.
+  **When:** a weekday 12:00-14:00 ET on which the bot found no names (today's `day.json` shows `"final": []`)
+  and the Actions tab shows no tjl-bot run queued or in progress. Before 12:00 the bot's job is still re-checking for
+  names, so a smoke start just waits in the queue behind it. Run it once after any change to the order code.
 
 ## Known limits
 - GitHub may start a scheduled run late or drop it (hours late on Nov 27-30, 2026), so the Cloudflare Worker starts

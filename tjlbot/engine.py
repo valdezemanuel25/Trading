@@ -188,10 +188,7 @@ class Bot:
         final = list(ms["final"])
         cats = {}
         if final:
-            start = et(prior, "16:00")
-            news = self.mk.news(final, start, self.clock())
-            for t in final:
-                cats[t] = catalyst.classify([n for n in news if t in (n.get("symbols") or [])], t)
+            cats = self.catalysts(final)
         for t in list(final):
             if cats[t]["trap"]:
                 final.remove(t)
@@ -203,6 +200,54 @@ class Bot:
         self.save()
         self._sync(force=True)
         return final
+
+    def catalysts(self, names):
+        """Headlines since the prior session's close, classified per name (box 6; a trap drops the name)."""
+        prior = dt.date.fromisoformat(self.plan["prior_session"])
+        news = self.mk.news(names, et(prior, "16:00"), self.clock())
+        return {t: catalyst.classify([n for n in news if t in (n.get("symbols") or [])], t) for t in names}
+
+    def recheck_due(self, m):
+        if self.plan is None or self.half or self.daily["halted"] or not C.RTH_OPEN <= m < C.RECHECK_UNTIL:
+            return False
+        if len(self.daily["final"]) >= C.MAX_TRADES_PER_DAY or len(self.trades_today()) >= C.MAX_TRADES_PER_DAY:
+            return False
+        last = self.daily.get("recheck_at")
+        return last is None or m - last >= C.RECHECK_EVERY
+
+    def recheck(self, now):
+        """9:30-12:00 ET, every 5 min (user 2026-12-11): the names not on the list, checked again with the morning
+        rules on the live price (tjl.morning.recheck). A name that passes joins the list after the trap check."""
+        m = mins(now)
+        self.daily["recheck_at"] = m
+        self.daily["rechecks"] = self.daily.get("rechecks", 0) + 1
+        names = [t for t in self.plan["all_rows"] if t not in self.daily["final"] and t not in self.daily["skipped"]]
+        if not names:
+            return
+        last = self.mk.last(names)
+        prices = {t: px for t, (px, ts) in last.items()
+                  if px and ts and (now - ts).total_seconds() <= S.STALE_TRADE_SEC}
+        new = morning.recheck(self.plan, prices, hhmm(now))
+        slots = C.MAX_TRADES_PER_DAY - len(self.daily["final"])
+        added = []
+        if new:
+            cats = self.catalysts(new)
+            for t in new:
+                if cats[t]["trap"]:
+                    self.daily["skipped"][t] = {"why": f"catalyst trap: {cats[t]['headline']}", "time": hhmm(now)}
+                    continue
+                if len(added) < slots:
+                    added.append(t)
+                    self.daily["catalyst"][t] = cats[t]
+        if added:
+            self.daily["final"] += added
+            self.plan["final"] = list(self.daily["final"])
+            self.plan["final_rows"].update({t: self.plan["all_rows"][t] for t in added})
+            _save(os.path.join(self.dd, "morning.json"), self.plan)
+            self.event("recheck", added=added, checked=len(prices),
+                       rows={t: self.plan["all_rows"][t]["recheck"] for t in added})
+            self.save()
+            self._sync(force=True)
 
     def earnings(self):
         e = _load(os.path.join(self.state_dir, "earnings.json"), {})
@@ -224,7 +269,7 @@ class Bot:
             if eod and m >= S.EOD_AT and not self.trades("open", "pending") or (eod and m >= S.DAY_END - 2):
                 self.eod()
                 return
-            if m >= end_min:
+            if m >= end_min or (not eod and self.idle(m)):
                 break
             try:
                 self.tick(now)
@@ -238,6 +283,10 @@ class Bot:
             self.sleep(S.LOOP_SECONDS)
         self.save()
         self._sync(force=True)
+
+    def idle(self, m):
+        """Nothing left to do today: the re-check window is over, no name is flagged and nothing is open."""
+        return m >= C.RECHECK_UNTIL and not self.daily["final"] and not self.trades("open", "pending")
 
     def heartbeat(self, now):
         """Proof the 30 s loop is alive (audit 12-03: 3 h with no trace). day.json gets the last tick time, so the
@@ -280,6 +329,8 @@ class Bot:
             pos = {p["symbol"]: p for p in positions}
             for t in live:
                 self.manage(t, bars, last, pos.get(t["ticker"]), now)
+        if not fl["HALT"] and self.recheck_due(m):
+            self.recheck(now)
         if self.entry_allowed(now, acct, fl):
             self.scan_entries(now, acct)
 
@@ -891,8 +942,9 @@ class Bot:
                 self.save()
         elif self.plan is None and self.daily["final"]:
             self.daily["final"] = []
-        if not self.daily["final"] and not self.trades("open", "pending"):
-            self.eod()
+        if not self.daily["final"] and not self.trades("open", "pending") and (
+                self.plan is None or self.half or mins(self.clock()) >= C.RECHECK_UNTIL):
+            self.eod()   # nothing flagged, nothing open, and no re-check left today
             return
         if mins(self.clock()) < S.MORNING_END - 5:
             self.run_until(S.MORNING_END)

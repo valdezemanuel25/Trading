@@ -59,6 +59,8 @@ FLAT_BY = 15 * 60 + 51          # close by here unless the overnight rule says c
 CARRY_CHECK = 15 * 60 + 45      # overnight decision time (user allowed overnight holds 2026-11-26)
 MORNING_CHECK = 9 * 60          # morning check runs at 9:00 ET (30 min before the open; user 2026-11-26)
 RTH_OPEN, RTH_CLOSE = 9 * 60 + 30, 16 * 60
+RECHECK_UNTIL = 12 * 60         # re-check the morning rules on live prices 9:30-12:00 ET (user 2026-12-11: "11 am" CT)
+RECHECK_EVERY = 5               # minutes between re-checks
 
 VERSION_NAME = {"A": "A: TJL-report", "B": "B: TJL-bot"}
 

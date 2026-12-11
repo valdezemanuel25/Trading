@@ -318,6 +318,74 @@ def test_premarket_ignores_a_below200_gapper(tmp_path):
     assert final == []
 
 
+# ---------- re-check 9:30-12:00 ET (user 2026-12-11) ----------
+def _recheck_bot(tmp_path):
+    bot, final = _premarket_bot(tmp_path, mu_pre=(100.1, 100.3, 100.2))   # MU +0.2% premarket, below the prior-day high
+    assert final == []
+    clk = {"t": et(DAY, "09:16")}
+    bot.clock = bot.api.now = bot.mk.clock = lambda: clk["t"]
+    return bot, clk
+
+
+def _kind(bot, kind):
+    return [e for e in map(json.loads, open(os.path.join(bot.dd, "events.jsonl"))) if e["kind"] == kind]
+
+
+def test_recheck_adds_a_name_that_qualifies_after_the_open(tmp_path):
+    bot, clk = _recheck_bot(tmp_path)
+    bot.api.px.update(MU=104.0, NVDA=100.4)                            # MU now +4% and above 100.5; NVDA still flat
+    bot.recheck(at(clk, "09:35"))
+    assert bot.daily["final"] == ["MU"] and bot.daily["catalyst"]["MU"]["type"] == "Earnings/guidance"
+    ms = json.load(open(os.path.join(bot.dd, "morning.json")))
+    r = ms["all_rows"]["MU"]
+    assert ms["final"] == ["MU"] and r["tradable"] and r["recheck"] == {"time": "09:35", "price": 104.0, "gap_live": 0.04}
+    assert r["checks"]["above prior-day high"] and "plan" in ms["final_rows"]["MU"]
+    assert _kind(bot, "recheck")[-1]["added"] == ["MU"]
+
+
+def test_recheck_alert_text():
+    from tjlbot import alerts
+    assert "MU" in alerts.message("recheck", {"added": ["MU"]})
+    assert "12:00 ET" in alerts.message("plan", {"final": [], "spy": "Uptrend"})
+
+
+def test_recheck_needs_the_same_rules(tmp_path):
+    bot, clk = _recheck_bot(tmp_path)
+    bot.api.px.update(MU=102.0)                                        # above the prior-day high but only +2%
+    bot.recheck(at(clk, "09:35"))
+    assert bot.daily["final"] == [] and not _kind(bot, "recheck")
+
+
+def test_recheck_drops_a_trap_headline(tmp_path):
+    bot, clk = _recheck_bot(tmp_path)
+    bot.mk.items = [{"headline": "Micron announces $2 billion stock offering", "symbols": ["MU"]}]
+    bot.api.px.update(MU=104.0)
+    bot.recheck(at(clk, "09:40"))
+    assert bot.daily["final"] == [] and "trap" in bot.daily["skipped"]["MU"]["why"]
+
+
+def test_recheck_window_and_pace(tmp_path):
+    bot, _clk = _recheck_bot(tmp_path)
+    assert not bot.recheck_due(9 * 60 + 25)                            # before the open
+    assert bot.recheck_due(9 * 60 + 30)
+    bot.daily["recheck_at"] = 9 * 60 + 30
+    assert not bot.recheck_due(9 * 60 + 34) and bot.recheck_due(9 * 60 + 35)
+    assert not bot.recheck_due(12 * 60)                                # cutoff: 11 AM CT = 12:00 ET
+    bot.daily["final"] = ["NVDA", "AMD"]
+    assert not bot.recheck_due(10 * 60)                                # list already full
+
+
+def test_no_names_job_keeps_checking_until_noon(tmp_path):
+    bot, clk = _recheck_bot(tmp_path)
+
+    def sleep(s):
+        clk["t"] += dt.timedelta(seconds=max(s, 1))
+    bot.sleep = sleep
+    bot.auto()
+    assert bot.daily["eod_done"] and dt.time(12, 0) <= clk["t"].time() < dt.time(12, 2)
+    assert bot.daily["rechecks"] == 30                                 # every 5 min, 9:30-11:55
+
+
 def test_full_day_two_jobs(tmp_path):
     """Morning job from 10:30 to the 14:15 hand-over, then the afternoon job: flat by 15:51 and the report."""
     bot, api, mk, clk = make(tmp_path, now="10:30")

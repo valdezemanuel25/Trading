@@ -131,6 +131,38 @@ def run(prev, snapshot, pre_bars, date, now=None, allow_snapshot=False):
             "all_rows": {r["ticker"]: r for r in rows}}
 
 
+def recheck(ms, prices, now):
+    """After the open (user 2026-12-11): the names not on the list, checked again with the same morning rules on
+    the live price instead of the 9:00 premarket price (up >= GAP_MIN on the prior close, above the prior-day
+    high). Premarket high, volume and RVOL stay as measured at 9:00. Updates the rows of `ms` in place and returns
+    the newly tradable tickers, best first. The caller decides how many join the list."""
+    added = []
+    for t, r in ms["all_rows"].items():
+        px = prices.get(t)
+        if t in ms["final"] or not px:
+            continue
+        gap = px / r["prior_close"] - 1
+        checks = dict(r["checks"])
+        gap_key = next(k for k in checks if k.startswith("gap"))
+        checks[gap_key] = gap >= C.GAP_MIN
+        checks["above prior-day high"] = px > r["pdh"]
+        if not all(checks.values()):
+            continue
+        boxes = {int(k): v for k, v in r["boxes"].items()}
+        boxes[1] = True
+        aplus = all(boxes[k] for k in (2, 3, 4, 5, 7, 8, 9))
+        _risk, outside = C.risk_for("A+" if aplus else "Normal", ms["spy"])
+        r.update(checks=checks, core=True, tradable=not r["blocked"], boxes=boxes,
+                 box_count=sum(1 for v in boxes.values() if v), aplus_if_catalyst=aplus, outside_spy_rule=outside,
+                 recheck={"time": now, "price": px, "gap_live": round(gap, 4)})
+        if r["tradable"]:
+            r["plan"] = plan(r)
+            added.append(r)
+    ms["rows"] = [ms["all_rows"].get(r["ticker"], r) for r in ms["rows"]]
+    added.sort(key=lambda r: (-r["box_count"], -r["recheck"]["gap_live"]))
+    return [r["ticker"] for r in added]
+
+
 def _p(x):
     return "-" if x is None else f"{x * 100:+.1f}%"
 

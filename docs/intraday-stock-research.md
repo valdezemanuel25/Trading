@@ -50,6 +50,13 @@ Read this first in a new session that continues this work.
   a simple bot that follows its defined rules, few factors). The bot trades only names that pass the core rules at a
   3% gap. In the replay (2024-02 to 2026-12) the lanes made 61 of 228 trades and lost (`gap2` -0.31R, `adr25`
   -0.45R a trade). Fewer trades a week is accepted. The lane design and plan docs were deleted (in git history).
+- **Keep checking for names until 12:00 ET** (user, 2026-12-11: "keep checking for trades until 11 am", his time, CT).
+  The 9:15 scan stays. From 9:30 to 12:00 ET (`tjl.config.RECHECK_UNTIL`), every 5 minutes, the step-1 names not on the list are
+  checked again with the same morning rules, using the live price instead of the 9:00 premarket price for the two
+  price checks (up >= 3% on the prior close, above the prior-day high). Premarket high, volume and RVOL stay as
+  measured at 9:00. A name that passes joins the list (still at most 2 names, 2 trades, same risk), after the same
+  catalyst-trap check; entries keep the 10:00 / 10:05 start. Example: NET on 12-11 was up 4.5% premarket but below
+  its prior-day high at 9:00. Not in the historical replay (`tjlbt`).
 
 ## Sources reviewed (all Humbled Trader, YouTube)
 Videos were watched with the `/watch` skill. Gemini returned HTTP 503 ("high demand") on every model for hours on 2026-11-26, even for plain text calls, so the summaries came from Claude Code on the user's PC (local engine: captions + frames). Timestamps refer to the videos.

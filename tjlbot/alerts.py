@@ -63,8 +63,10 @@ def message(kind, rec):
     if kind == "plan":
         names = rec.get("final") or []
         if not names:
-            return f"📋 TJL 9:15 plan: SPY {rec.get('spy')}. No names today; done for the day."
+            return f"📋 TJL 9:15 plan: SPY {rec.get('spy')}. No names yet; re-checking every 5 min until 12:00 ET."
         return f"📋 TJL 9:15 plan: SPY {rec.get('spy')}. Watching for breakouts: {', '.join(names)}."
+    if kind == "recheck":
+        return f"📋 TJL re-check: now watching {', '.join(rec.get('added') or [])} (passed the morning rules after the open)."
     if kind == "setup not taken":
         return f"👀 {tk} broke out but was not taken: {rec.get('why')}"
     if kind == "entry":
