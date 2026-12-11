@@ -33,7 +33,8 @@ class SimMarket(M.Market):
         super().__init__(api, clock=clock)
         self.fake, self.day = fake, day
         self.cache = {}
-        self.day_end = M.et(day, "20:00")
+        # the free plan refuses SIP data from the last 15 minutes, so a same-evening run fetches up to now - 17 min
+        self.day_end = min(M.et(day, "20:00"), dt.datetime.now(ET) - dt.timedelta(minutes=17))
 
     def _get(self, symbols, tf, start, end, feed="sip", daily=False, adjustment="raw"):
         if daily or end < M.et(self.day, "04:00"):
