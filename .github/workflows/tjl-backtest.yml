@@ -6,6 +6,13 @@
 name: tjl-backtest
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py)"
+        default: replay
+      date:
+        description: "day mode: the date (YYYY-MM-DD)"
+        default: ""
 
 concurrency:
   group: tjl-backtest
@@ -20,7 +27,42 @@ env:
   REPLAY_TO: "2026-12-08"
 
 jobs:
+  day:
+    if: inputs.mode == 'day'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: |
+          python -m pip install -q pytest
+          python -m pytest tests/ -q
+      - name: State inputs from tjl-state (caps, earnings, book; nothing of the day itself)
+        run: |
+          git fetch -q origin tjl-state
+          mkdir -p daystate/runs/tjl-bot
+          for f in caps.json earnings.json; do git show FETCH_HEAD:$f > daystate/$f; done
+          git show FETCH_HEAD:runs/tjl-bot/book.json > daystate/runs/tjl-bot/book.json
+      - name: Day replay (read-only, in-memory broker)
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python -m tjlbt day --date "${{ inputs.date }}" --state daystate --out out
+      - name: Commit the results
+        run: |
+          mkdir -p runs/tjl-backtest/days
+          cp out/day-*.md out/day-*.json runs/tjl-backtest/days/
+          git config user.name "tjl-backtest"
+          git config user.email "tjl-backtest@users.noreply.github.com"
+          git add runs/tjl-backtest/days
+          git diff --cached --quiet || git commit -qm "tjl-backtest day ${{ inputs.date }}"
+          git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
+
   backtest:
+    if: inputs.mode != 'day'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:

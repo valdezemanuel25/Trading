@@ -97,8 +97,18 @@ def main(argv=None):
     r.add_argument("--end", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
+    d = sub.add_parser("day", help="one past day through the bot's own code (tjlbt/dayrun.py)")
+    d.add_argument("--date", required=True)
+    d.add_argument("--state", required=True, help="dir with caps.json, earnings.json, runs/tjl-bot/book.json")
+    d.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    {"fetch": cmd_fetch, "run": cmd_run}[a.cmd](a)
+    {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day}[a.cmd](a)
+
+
+def cmd_day(a):
+    from tjlbot.broker import Alpaca
+    from . import dayrun
+    print(dayrun.run(Alpaca(), dt.date.fromisoformat(a.date), a.state, a.out))
 
 
 if __name__ == "__main__":
