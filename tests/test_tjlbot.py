@@ -305,87 +305,17 @@ def test_premarket_flags_the_gapper(tmp_path):
     assert r["gap"] > 0.03 and r["pm_rvol"] == pytest.approx(4.0) and r["pdh"] == pytest.approx(100.5)
 
 
-def test_premarket_uses_the_2pct_fallback_only_when_no_name_gaps_3pct(tmp_path):
+def test_premarket_has_no_2pct_fallback(tmp_path):
     bot, final = _premarket_bot(tmp_path, mu_pre=(102, 102.6, 102.5))     # MU +2.5%, the rest +0.2%
-    assert final == ["MU"]
-    ms = json.load(open(os.path.join(bot.dd, "morning.json")))
-    assert ms["gap_min"] == 0.02 and ms["final_rows"]["MU"]["gap_fallback"]
+    assert final == []                                                    # main rules only (user 2026-12-10)
     plan = [json.loads(x) for x in open(os.path.join(bot.dd, "events.jsonl")) if '"plan"' in x][-1]
-    assert plan["gap_min"] == 0.02 and plan["gappers"] == ["MU"]
+    assert plan["gappers"] == [] and "lanes" not in plan
 
 
-def test_gap_fallback_trade_is_tagged_in_the_report(tmp_path):
-    bot, api, mk, clk = make(tmp_path)
-    bot.plan["all_rows"]["MU"].update(gap_fallback=True, lane="gap2", lane_status="trial", lane_factor=0.25,
-                                      lane_n=0, lane_avg=None, tradable=True)
-    bot.plan["gap_min"] = 0.02
-    bot.tick(clk["t"])
-    t = bot.book["trades"][f"{DAY}-MU-A"]
-    assert t["lane"] == "gap2" and t["grade"] == "Normal" and t["risk_actual"] <= 62.5 * 1.02
-    at(clk, "16:12")
-    bot.eod()
-    assert "Fallback gap2 (2% gap): trial, 0/10 trades" in _real_row(bot)["Notes"]
-    md = open(os.path.join(bot.dd, "report.md")).read()
-    assert "(2% gap fallback: no name passed at 3%)" in md
-    assert any(x.startswith(f"- {DAY}-MU-A (") and ", fallback gap2 (trial))" in x for x in md.splitlines())
-    assert "**Fallback lanes:** no closed trades yet" in md                 # the trade is still open
-
-
-def test_premarket_takes_a_below200_gapper_at_quarter_size(tmp_path):
+def test_premarket_ignores_a_below200_gapper(tmp_path):
     bot, final = _premarket_bot(tmp_path, mu_pre=(100.1, 100.3, 100.2), down=("NVDA",),
-                                pre_over={"NVDA": ((103, 104.6, 104.5), 600)})    # +4.5%, RVOL 6
-    assert final == ["NVDA"]
-    ms = json.load(open(os.path.join(bot.dd, "morning.json")))
-    r = ms["final_rows"]["NVDA"]
-    assert r["lane"] == "below200" and r["lane_factor"] == 0.25 and r["plan"]["risk_planned"] == pytest.approx(62.5)
-    plan = [json.loads(x) for x in open(os.path.join(bot.dd, "events.jsonl")) if '"plan"' in x][-1]
-    assert plan["lanes"] == {"NVDA": "below200"}
-
-
-def test_premarket_ignores_a_below200_gapper_without_the_volume(tmp_path):
-    bot, final = _premarket_bot(tmp_path, mu_pre=(100.1, 100.3, 100.2), down=("NVDA",),
-                                pre_over={"NVDA": ((103, 104.6, 104.5), 300)})    # RVOL 3 < 5
+                                pre_over={"NVDA": ((103, 104.6, 104.5), 600)})    # +4.5%, RVOL 6, below 200d
     assert final == []
-
-
-def test_next_in_line_joins_at_1100_once(tmp_path):
-    bot, api, mk, clk = make(tmp_path, now="10:59")
-    amd = dict(bot.plan["all_rows"]["MU"], ticker="AMD", lane="core", tradable=True, pml=102.0)   # a real row has pml
-    bot.plan["all_rows"]["AMD"] = amd
-    bot.plan["ranked"] = ["MU", "AMD"]
-    bot.next_in_line(clk["t"])
-    assert bot.daily["final"] == ["MU"]                                       # not before 11:00
-    bot.next_in_line(at(clk, "11:00"))
-    assert bot.daily["final"] == ["MU", "AMD"]
-    saved = json.load(open(os.path.join(bot.dd, "morning.json")))["all_rows"]["AMD"]
-    assert saved["lane"] == "next" and saved["lane_factor"] == 0.25 and saved["plan"]["risk_planned"] == 62.5
-    bot.daily["final"] = ["MU"]
-    bot.next_in_line(at(clk, "11:30"))
-    assert bot.daily["final"] == ["MU"]                                       # once a day
-
-
-def test_no_next_in_line_after_a_trade(tmp_path):
-    bot, api, mk, clk = make(tmp_path)
-    bot.plan["all_rows"]["AMD"] = dict(bot.plan["all_rows"]["MU"], ticker="AMD", lane="core", tradable=True)
-    bot.plan["ranked"] = ["MU", "AMD"]
-    bot.tick(clk["t"])                                                        # MU trades at 10:33
-    bot.next_in_line(at(clk, "11:00"))
-    assert bot.daily["final"] == ["MU"]
-
-
-def test_lane_status_change_is_logged_and_alerted(tmp_path):
-    from tjlbot import report
-    bot, api, mk, clk = make(tmp_path)
-    for i in range(10):
-        bot.book["trades"][f"x{i}"] = {"id": f"x{i}", "date": "2026-12-01", "ticker": "IONQ", "lane": "below200",
-                                       "status": "closed", "pnl": 30.0, "risk_actual": 100.0, "st": {}}
-    st = bot.lane_statuses()
-    assert st["below200"]["status"] == "earned" and bot.book["lane_status"]["below200"] == "earned"
-    assert bot.daily["lane_changes"][0]["to"] == "earned"
-    assert "Fallback lane below200: trial -> earned" in report.summary(bot, [])
-    assert bot.lane_statuses() and bot.daily["lane_changes"] == []           # logged once
-    table = "\n".join(report.lanes_table(bot))
-    assert "| below200 (below 200d, strong gapper) | 10/10 | 100% | +0.30R | $+300.00 | earned (1x) |" in table
 
 
 def test_full_day_two_jobs(tmp_path):

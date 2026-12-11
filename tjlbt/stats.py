@@ -2,7 +2,7 @@
 import csv
 import statistics
 
-FIELDS = ["id", "date", "ticker", "version", "shadow", "lane", "lane_status", "outside_spy_rule", "entry_time",
+FIELDS = ["id", "date", "ticker", "version", "shadow", "outside_spy_rule", "entry_time",
           "entry", "stop", "qty", "risk_planned", "risk_actual", "r_gross", "fee_r", "r", "pnl", "mfe_r", "mae_r",
           "exit_reason", "exit_time", "gap", "pm_rvol", "rvol_b", "other_version_r"]
 

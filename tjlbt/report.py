@@ -64,7 +64,6 @@ def report(rp, start, end, intra, book=None):
                    "the whole period is measured).")
     out += ["", "## Slices", "", *HEAD]
     for name, key in (("Year", lambda t: t["date"][:4]), ("Version", lambda t: t["version"]),
-                      ("Lane", lambda t: t["lane"]),
                       ("SPY", lambda t: "half risk (outside SPY rule)" if t["outside_spy_rule"] else "full risk"),
                       ("Entry window", _window)):
         for k, v in by(tr, key):
@@ -87,8 +86,8 @@ def report(rp, start, end, intra, book=None):
     out += ["", "## How this was run", "",
             "Bars: Alpaca consolidated (SIP) 5-minute and daily bars, split-adjusted, pulled with the paper keys "
             f"(free plan). Intraday data for {len(have)} of 75 universe names (the rest listed later or had no bars).",
-            "Rules: the bot's own code (tjl.after_close, tjl.morning, tjl.lanes, tjl.trigger.intraday_rvol, "
-            "tjl.shadow.simulate) at today's settings, including the fallback lanes, the $500 daily budget, max 2 "
+            "Rules: the bot's own code (tjl.after_close, tjl.morning, tjl.trigger.intraday_rvol, "
+            "tjl.shadow.simulate) at today's settings, the $500 daily budget, max 2 "
             "trades a day and the alternation of A and B. Entry at the break level (or the bar's open above it), "
             "0.15% round-trip cost for slippage.",
             "Not replayed: catalysts (so no catalyst trap and no A+ trades: everything is Normal risk), overnight "

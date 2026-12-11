@@ -82,8 +82,7 @@ After the bot's end-of-day report exists: `runs/tjl-bot/<TODAY>/report.md` on `t
 - **Funnel stage:**
   - The stage comes from the bot's `after_close.json` (daily screen), `morning.json` (morning rules and ranking),
     `day.json` (final list, traps, setups not taken) and `book.json` (trades).
-  - Bucket names: `screen: below 200d`, `screen: ADR20 < 3%`, `morning: gap >= 3%` (the first failed check; `morning: gap >= 2%`
-    on a day the 2% fallback was used, see `morning.json` `gap_min`), `unranked`,
+  - Bucket names: `screen: below 200d`, `screen: ADR20 < 3%`, `morning: gap >= 3%` (the first failed check), `unranked`,
     `trap`, `final: no breakout`, `traded`.
 - **Breakout:** the bot's trigger replayed on Webull 5m bars (`tjl.shadow.breakout`).
   - The trigger is the first bar inside 10:00-15:30 (A) or 10:05-15:30 (B) whose high clears max(premarket high, the
