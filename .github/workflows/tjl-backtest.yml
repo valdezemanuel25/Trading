@@ -11,7 +11,7 @@ on:
         description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py)"
         default: replay
       date:
-        description: "day mode: the date (YYYY-MM-DD)"
+        description: "day mode: one or more dates (YYYY-MM-DD, space-separated)"
         default: ""
 
 concurrency:
@@ -50,7 +50,11 @@ jobs:
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
-        run: python -m tjlbt day --date "${{ inputs.date }}" --state daystate --out out
+        run: |
+          for d in ${{ inputs.date }}; do
+            rm -rf "st-$d" && cp -r daystate "st-$d"
+            python -m tjlbt day --date "$d" --state "st-$d" --out out
+          done
       - name: Commit the results
         run: |
           mkdir -p runs/tjl-backtest/days
@@ -58,7 +62,7 @@ jobs:
           git config user.name "tjl-backtest"
           git config user.email "tjl-backtest@users.noreply.github.com"
           git add runs/tjl-backtest/days
-          git diff --cached --quiet || git commit -qm "tjl-backtest day ${{ inputs.date }}"
+          git diff --cached --quiet || git commit -qm "tjl-backtest day(s) ${{ inputs.date }}"
           git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
 
   backtest:

@@ -74,6 +74,13 @@ class SimMarket(M.Market):
 
 
 def run(api, day, state, out):
+    bp = os.path.join(state, "runs", "tjl-bot", "book.json")
+    if os.path.exists(bp):   # the replayed day starts from the book as it stood the evening before
+        with open(bp) as f:
+            book = json.load(f)
+        book["trades"] = {k: t for k, t in book["trades"].items() if t["date"] < day.isoformat()}
+        with open(bp, "w") as f:
+            json.dump(book, f)
     clk = {"t": M.et(day, "09:14")}
     clock = lambda: clk["t"]   # noqa: E731
     fake = FakeAlpaca(clock)
