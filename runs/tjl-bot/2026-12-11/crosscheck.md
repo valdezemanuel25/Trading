@@ -1,0 +1,10 @@
+### Webull cross-check (2026-12-11)
+Names with Webull premarket data: 75 of 75. Data disagreements: 8. Flagged by both: none. Flagged by the bot only: none. Webull gappers the bot didn't flag: 0.
+- data AMZN: premarket volume 466,985 (bot) vs 286,667 (Webull)
+- data BB: premarket volume 95,203 (bot) vs 63,017 (Webull)
+- data GME: premarket volume 1,250,026 (bot) vs 670,624 (Webull)
+- data META: premarket volume 433,453 (bot) vs 245,579 (Webull)
+- data NET: premarket volume 91,779 (bot) vs 62,511 (Webull)
+- data PANW: premarket volume 61,072 (bot) vs 40,157 (Webull)
+- data PLTR: premarket volume 301,554 (bot) vs 188,030 (Webull)
+- data TWST: gap +2.3% (bot) vs +0.9% (Webull); premarket high 103.00 (bot) vs 105.00 (Webull)

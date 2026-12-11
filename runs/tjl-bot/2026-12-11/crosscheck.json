@@ -1,0 +1,708 @@
+{
+ "date": "2026-12-11",
+ "bot_ran": true,
+ "names": {
+  "AAOI": {
+   "webull_prior_close": 34.46,
+   "bot_prior_close": 34.46,
+   "webull_gap": 0.007086477074869313,
+   "webull_pmh": 35.34,
+   "webull_pm_vol": 157362.0,
+   "webull_pm_rvol": null
+  },
+  "AAPL": {
+   "webull_prior_close": 341.43,
+   "bot_prior_close": 341.43,
+   "webull_gap": -0.0006150601880325901,
+   "webull_pmh": 342.6,
+   "webull_pm_vol": 155007.0,
+   "webull_pm_rvol": null
+  },
+  "AMAT": {
+   "webull_prior_close": 296.9,
+   "bot_prior_close": 296.9,
+   "webull_gap": 0.011788480970023496,
+   "webull_pmh": 303.7167,
+   "webull_pm_vol": 39390.0,
+   "webull_pm_rvol": null
+  },
+  "AMD": {
+   "webull_prior_close": 407.45,
+   "bot_prior_close": 407.45,
+   "webull_gap": 0.0075837526076820705,
+   "webull_pmh": 417.0,
+   "webull_pm_vol": 314115.0,
+   "webull_pm_rvol": null
+  },
+  "AMZN": {
+   "webull_prior_close": 249.89,
+   "bot_prior_close": 249.89,
+   "webull_gap": 0.003573172195766139,
+   "webull_pmh": 252.2,
+   "webull_pm_vol": 286667.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.003855696506462891,
+   "bot_pmh": 252.2,
+   "bot_pm_vol": 466985.0,
+   "bot_pm_rvol": 0.4152840359638126
+  },
+  "ARM": {
+   "webull_prior_close": 152.12,
+   "bot_prior_close": 152.12,
+   "webull_gap": 0.0070339205890086465,
+   "webull_pmh": 154.84,
+   "webull_pm_vol": 21711.0,
+   "webull_pm_rvol": null
+  },
+  "ASML": {
+   "webull_prior_close": 1247.01,
+   "bot_prior_close": 1247.01,
+   "webull_gap": 0.011868389186935113,
+   "webull_pmh": 1272.13,
+   "webull_pm_vol": 19809.0,
+   "webull_pm_rvol": null
+  },
+  "AVGO": {
+   "webull_prior_close": 322.66,
+   "bot_prior_close": 322.66,
+   "webull_gap": 0.013915576768114946,
+   "webull_pmh": 328.8135,
+   "webull_pm_vol": 369917.0,
+   "webull_pm_rvol": null
+  },
+  "BABA": {
+   "webull_prior_close": 85.29,
+   "bot_prior_close": 85.29,
+   "webull_gap": 0.01852503224293578,
+   "webull_pmh": 87.12,
+   "webull_pm_vol": 108091.0,
+   "webull_pm_rvol": null
+  },
+  "BB": {
+   "webull_prior_close": 10.59,
+   "bot_prior_close": 10.59,
+   "webull_gap": 0.0056657223796034994,
+   "webull_pmh": 10.73,
+   "webull_pm_vol": 63017.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.0056657223796034994,
+   "bot_pmh": 10.74,
+   "bot_pm_vol": 95203.0,
+   "bot_pm_rvol": 0.3687597717015121
+  },
+  "BE": {
+   "webull_prior_close": 180.31,
+   "bot_prior_close": 180.31,
+   "webull_gap": 0.010759247961843466,
+   "webull_pmh": 185.56,
+   "webull_pm_vol": 196708.0,
+   "webull_pm_rvol": null
+  },
+  "BMNR": {
+   "webull_prior_close": 11.65,
+   "bot_prior_close": 11.65,
+   "webull_gap": -0.0017167381974249052,
+   "webull_pmh": 11.77,
+   "webull_pm_vol": 277919.0,
+   "webull_pm_rvol": null
+  },
+  "BX": {
+   "webull_prior_close": 112.44,
+   "bot_prior_close": 112.44,
+   "webull_gap": 0.008537886872999056,
+   "webull_pmh": 114.9402,
+   "webull_pm_vol": 1411.0,
+   "webull_pm_rvol": null
+  },
+  "CBRS": {
+   "webull_prior_close": 100.69,
+   "bot_prior_close": 100.69,
+   "webull_gap": 0.013010229417022456,
+   "webull_pmh": 102.99,
+   "webull_pm_vol": 68014.0,
+   "webull_pm_rvol": null
+  },
+  "CIEN": {
+   "webull_prior_close": 233.57,
+   "bot_prior_close": 233.57,
+   "webull_gap": -0.00235475446333,
+   "webull_pmh": 237.8427,
+   "webull_pm_vol": 20923.0,
+   "webull_pm_rvol": null
+  },
+  "CIFR": {
+   "webull_prior_close": 7.38,
+   "bot_prior_close": 7.38,
+   "webull_gap": 0.04336043360433606,
+   "webull_pmh": 7.77,
+   "webull_pm_vol": 550445.0,
+   "webull_pm_rvol": null
+  },
+  "COHR": {
+   "webull_prior_close": 239.19,
+   "bot_prior_close": 239.19,
+   "webull_gap": 0.003929930181027608,
+   "webull_pmh": 244.71,
+   "webull_pm_vol": 82936.0,
+   "webull_pm_rvol": null
+  },
+  "COIN": {
+   "webull_prior_close": 100.59,
+   "bot_prior_close": 100.59,
+   "webull_gap": -0.008764290684958764,
+   "webull_pmh": 100.42,
+   "webull_pm_vol": 84093.0,
+   "webull_pm_rvol": null
+  },
+  "COST": {
+   "webull_prior_close": 1066.32,
+   "bot_prior_close": 1066.32,
+   "webull_gap": -0.001115987696001075,
+   "webull_pmh": 1074.0,
+   "webull_pm_vol": 7941.0,
+   "webull_pm_rvol": null
+  },
+  "CRCL": {
+   "webull_prior_close": 45.88,
+   "bot_prior_close": 45.88,
+   "webull_gap": -0.005013077593722826,
+   "webull_pmh": 45.966,
+   "webull_pm_vol": 171941.0,
+   "webull_pm_rvol": null
+  },
+  "CRDO": {
+   "webull_prior_close": 86.78,
+   "bot_prior_close": 86.78,
+   "webull_gap": 0.012665360682184712,
+   "webull_pmh": 89.13,
+   "webull_pm_vol": 80868.0,
+   "webull_pm_rvol": null
+  },
+  "CRWD": {
+   "webull_prior_close": 234.57,
+   "bot_prior_close": 234.57,
+   "webull_gap": 0.012789359253101429,
+   "webull_pmh": 239.5,
+   "webull_pm_vol": 75201.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.012746728055591072,
+   "bot_pmh": 239.5,
+   "bot_pm_vol": 99200.0,
+   "bot_pm_rvol": 0.29515947389013936
+  },
+  "CRWV": {
+   "webull_prior_close": 43.93,
+   "bot_prior_close": 43.93,
+   "webull_gap": 0.015706806282722363,
+   "webull_pmh": 45.2,
+   "webull_pm_vol": 564330.0,
+   "webull_pm_rvol": null
+  },
+  "CVX": {
+   "webull_prior_close": 210.08,
+   "bot_prior_close": 210.08,
+   "webull_gap": -0.032463823305407535,
+   "webull_pmh": 208.164,
+   "webull_pm_vol": 87661.0,
+   "webull_pm_rvol": null
+  },
+  "DELL": {
+   "webull_prior_close": 329.99,
+   "bot_prior_close": 329.99,
+   "webull_gap": -0.06472923421921883,
+   "webull_pmh": 318.79,
+   "webull_pm_vol": 320188.0,
+   "webull_pm_rvol": null
+  },
+  "DKNG": {
+   "webull_prior_close": 16.54,
+   "bot_prior_close": 16.54,
+   "webull_gap": -0.0006045949214025237,
+   "webull_pmh": 16.7,
+   "webull_pm_vol": 22403.0,
+   "webull_pm_rvol": null
+  },
+  "EBAY": {
+   "webull_prior_close": 101.42,
+   "bot_prior_close": 101.42,
+   "webull_gap": 0.025340169591796524,
+   "webull_pmh": 104.2489,
+   "webull_pm_vol": 14572.0,
+   "webull_pm_rvol": 21.556213017751478
+  },
+  "GEV": {
+   "webull_prior_close": 691.76,
+   "bot_prior_close": 691.76,
+   "webull_gap": 0.002515323233491351,
+   "webull_pmh": 700.55,
+   "webull_pm_vol": 10092.0,
+   "webull_pm_rvol": null
+  },
+  "GLW": {
+   "webull_prior_close": 101.04,
+   "bot_prior_close": 101.04,
+   "webull_gap": 0.0035629453681709222,
+   "webull_pmh": 102.63,
+   "webull_pm_vol": 24386.0,
+   "webull_pm_rvol": null
+  },
+  "GME": {
+   "webull_prior_close": 25.23,
+   "bot_prior_close": 25.23,
+   "webull_gap": -0.15735235830360672,
+   "webull_pmh": 22.05,
+   "webull_pm_vol": 670624.0,
+   "webull_pm_rvol": null,
+   "bot_gap": -0.1569560047562426,
+   "bot_pmh": 22.05,
+   "bot_pm_vol": 1250026.0,
+   "bot_pm_rvol": 12.52606369120388
+  },
+  "GOOGL": {
+   "webull_prior_close": 271.98,
+   "bot_prior_close": 271.98,
+   "webull_gap": -0.01974409883079642,
+   "webull_pmh": 270.74,
+   "webull_pm_vol": 2636672.0,
+   "webull_pm_rvol": null
+  },
+  "HIMS": {
+   "webull_prior_close": 13.32,
+   "bot_prior_close": 13.32,
+   "webull_gap": 0.0052102102102102865,
+   "webull_pmh": 13.53,
+   "webull_pm_vol": 82644.0,
+   "webull_pm_rvol": null
+  },
+  "HOOD": {
+   "webull_prior_close": 69.2,
+   "bot_prior_close": 69.2,
+   "webull_gap": -0.011705202312138785,
+   "webull_pmh": 68.88,
+   "webull_pm_vol": 159307.0,
+   "webull_pm_rvol": null
+  },
+  "IBM": {
+   "webull_prior_close": 278.38,
+   "bot_prior_close": 278.38,
+   "webull_gap": 0.0007902866585243196,
+   "webull_pmh": 281.7,
+   "webull_pm_vol": 40769.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.0004310654501042954,
+   "bot_pmh": 281.9648,
+   "bot_pm_vol": 47453.0,
+   "bot_pm_rvol": 0.5856613287844528
+  },
+  "ICE": {
+   "webull_prior_close": 181.1,
+   "bot_prior_close": 181.1,
+   "webull_gap": 0.021203754831584876,
+   "webull_pmh": 184.94,
+   "webull_pm_vol": 145.0,
+   "webull_pm_rvol": 0.015149668274505024
+  },
+  "INTC": {
+   "webull_prior_close": 53.28,
+   "bot_prior_close": 53.28,
+   "webull_gap": 0.007710210210210233,
+   "webull_pmh": 54.43,
+   "webull_pm_vol": 885428.0,
+   "webull_pm_rvol": null
+  },
+  "IONQ": {
+   "webull_prior_close": 30.02,
+   "bot_prior_close": 30.02,
+   "webull_gap": 0.002611592271818841,
+   "webull_pmh": 30.4763,
+   "webull_pm_vol": 409885.0,
+   "webull_pm_rvol": null
+  },
+  "IREN": {
+   "webull_prior_close": 13.74,
+   "bot_prior_close": 13.74,
+   "webull_gap": 0.01232168850072779,
+   "webull_pmh": 14.24,
+   "webull_pm_vol": 1383227.0,
+   "webull_pm_rvol": null
+  },
+  "LITE": {
+   "webull_prior_close": 552.6,
+   "bot_prior_close": 552.6,
+   "webull_gap": 0.00097719869706836,
+   "webull_pmh": 562.15,
+   "webull_pm_vol": 28932.0,
+   "webull_pm_rvol": null
+  },
+  "LLY": {
+   "webull_prior_close": 1369.98,
+   "bot_prior_close": 1369.98,
+   "webull_gap": -0.0037883764726492908,
+   "webull_pmh": 1374.9988,
+   "webull_pm_vol": 7827.0,
+   "webull_pm_rvol": null
+  },
+  "LRCX": {
+   "webull_prior_close": 177.87,
+   "bot_prior_close": 177.87,
+   "webull_gap": 0.011525271265530934,
+   "webull_pmh": 181.98,
+   "webull_pm_vol": 41343.0,
+   "webull_pm_rvol": null
+  },
+  "MELI": {
+   "webull_prior_close": 1420.0,
+   "bot_prior_close": 1420.0,
+   "webull_gap": 0.014084507042253502,
+   "webull_pmh": 1449.8,
+   "webull_pm_vol": 2264.0,
+   "webull_pm_rvol": null
+  },
+  "META": {
+   "webull_prior_close": 649.34,
+   "bot_prior_close": 649.34,
+   "webull_gap": 0.015566113284257943,
+   "webull_pmh": 664.52,
+   "webull_pm_vol": 245579.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.015566113284257943,
+   "bot_pmh": 664.29,
+   "bot_pm_vol": 433453.0,
+   "bot_pm_rvol": 1.2514370195370317
+  },
+  "MRNA": {
+   "webull_prior_close": 238.7,
+   "bot_prior_close": 238.7,
+   "webull_gap": -0.0029325513196480912,
+   "webull_pmh": 240.74,
+   "webull_pm_vol": 18588.0,
+   "webull_pm_rvol": null,
+   "bot_gap": -0.003058232090490165,
+   "bot_pmh": 240.21,
+   "bot_pm_vol": 24259.0,
+   "bot_pm_rvol": 0.24937770487277278
+  },
+  "MRVL": {
+   "webull_prior_close": 145.17,
+   "bot_prior_close": 145.17,
+   "webull_gap": 0.002273196941516842,
+   "webull_pmh": 147.8,
+   "webull_pm_vol": 204481.0,
+   "webull_pm_rvol": null
+  },
+  "MSFT": {
+   "webull_prior_close": 441.6,
+   "bot_prior_close": 441.6,
+   "webull_gap": -0.006004302536231854,
+   "webull_pmh": 442.3133,
+   "webull_pm_vol": 97073.0,
+   "webull_pm_rvol": null
+  },
+  "MSTR": {
+   "webull_prior_close": 64.33,
+   "bot_prior_close": 64.33,
+   "webull_gap": -0.009731074148919605,
+   "webull_pmh": 64.94,
+   "webull_pm_vol": 445700.0,
+   "webull_pm_rvol": null
+  },
+  "MU": {
+   "webull_prior_close": 709.77,
+   "bot_prior_close": 709.77,
+   "webull_gap": 0.024237429026304325,
+   "webull_pmh": 736.99,
+   "webull_pm_vol": 906915.0,
+   "webull_pm_rvol": null
+  },
+  "NBIS": {
+   "webull_prior_close": 90.23,
+   "bot_prior_close": 90.23,
+   "webull_gap": 0.013521001884074124,
+   "webull_pmh": 92.81,
+   "webull_pm_vol": 466720.0,
+   "webull_pm_rvol": null
+  },
+  "NET": {
+   "webull_prior_close": 330.87,
+   "bot_prior_close": 330.87,
+   "webull_gap": 0.04533502584096483,
+   "webull_pmh": 348.08,
+   "webull_pm_vol": 62511.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.04533502584096483,
+   "bot_pmh": 349.25,
+   "bot_pm_vol": 91779.0,
+   "bot_pm_rvol": 1.0350700958859196
+  },
+  "NFLX": {
+   "webull_prior_close": 59.99,
+   "bot_prior_close": 59.99,
+   "webull_gap": -0.00900150025004165,
+   "webull_pmh": 59.7955,
+   "webull_pm_vol": 405045.0,
+   "webull_pm_rvol": null
+  },
+  "NOK": {
+   "webull_prior_close": 7.54,
+   "bot_prior_close": 7.54,
+   "webull_gap": 0.0026525198938991412,
+   "webull_pmh": 7.63,
+   "webull_pm_vol": 1317480.0,
+   "webull_pm_rvol": null
+  },
+  "NOW": {
+   "webull_prior_close": 79.95,
+   "bot_prior_close": 79.95,
+   "webull_gap": -0.00250156347717323,
+   "webull_pmh": 80.22,
+   "webull_pm_vol": 94661.0,
+   "webull_pm_rvol": null
+  },
+  "NVDA": {
+   "webull_prior_close": 125.57,
+   "bot_prior_close": 125.57,
+   "webull_gap": 0.003366249900454088,
+   "webull_pmh": 127.39,
+   "webull_pm_vol": 6501989.0,
+   "webull_pm_rvol": null
+  },
+  "ORCL": {
+   "webull_prior_close": 96.76,
+   "bot_prior_close": 96.76,
+   "webull_gap": 0.0019636213311284845,
+   "webull_pmh": 97.7,
+   "webull_pm_vol": 379971.0,
+   "webull_pm_rvol": null
+  },
+  "PANW": {
+   "webull_prior_close": 439.12,
+   "bot_prior_close": 439.12,
+   "webull_gap": 0.003666423756604198,
+   "webull_pmh": 446.47,
+   "webull_pm_vol": 40157.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.0032109673893241375,
+   "bot_pmh": 446.6295,
+   "bot_pm_vol": 61072.0,
+   "bot_pm_rvol": 0.34852735323059414
+  },
+  "PLTR": {
+   "webull_prior_close": 180.87,
+   "bot_prior_close": 180.87,
+   "webull_gap": -0.014430253773428547,
+   "webull_pmh": 180.99,
+   "webull_pm_vol": 188030.0,
+   "webull_pm_rvol": null,
+   "bot_gap": -0.014430253773428547,
+   "bot_pmh": 180.99,
+   "bot_pm_vol": 301554.0,
+   "bot_pm_rvol": 0.6637562631664261
+  },
+  "QCOM": {
+   "webull_prior_close": 151.96,
+   "bot_prior_close": 151.96,
+   "webull_gap": 0.00796262174256368,
+   "webull_pmh": 154.4092,
+   "webull_pm_vol": 129506.0,
+   "webull_pm_rvol": null
+  },
+  "RDDT": {
+   "webull_prior_close": 93.52,
+   "bot_prior_close": 93.52,
+   "webull_gap": -0.00021385799828910201,
+   "webull_pmh": 94.5813,
+   "webull_pm_vol": 9090.0,
+   "webull_pm_rvol": null
+  },
+  "RIVN": {
+   "webull_prior_close": 11.01,
+   "bot_prior_close": 11.01,
+   "webull_gap": 0.0009082652134422275,
+   "webull_pmh": 11.1,
+   "webull_pm_vol": 297184.0,
+   "webull_pm_rvol": null
+  },
+  "RKLB": {
+   "webull_prior_close": 56.67,
+   "bot_prior_close": 56.67,
+   "webull_gap": 0.000529380624669118,
+   "webull_pmh": 57.3,
+   "webull_pm_vol": 154093.0,
+   "webull_pm_rvol": null
+  },
+  "SMCI": {
+   "webull_prior_close": 22.37,
+   "bot_prior_close": 22.37,
+   "webull_gap": -0.006705409029950871,
+   "webull_pmh": 22.83,
+   "webull_pm_vol": 343868.0,
+   "webull_pm_rvol": null
+  },
+  "SNDK": {
+   "webull_prior_close": 85.43,
+   "bot_prior_close": 85.43,
+   "webull_gap": 0.01872410160365212,
+   "webull_pmh": 87.969,
+   "webull_pm_vol": 3309268.0,
+   "webull_pm_rvol": null
+  },
+  "SOFI": {
+   "webull_prior_close": 12.65,
+   "bot_prior_close": 12.65,
+   "webull_gap": 0.0030830039525691078,
+   "webull_pmh": 12.77,
+   "webull_pm_vol": 463077.0,
+   "webull_pm_rvol": null
+  },
+  "STX": {
+   "webull_prior_close": 504.57,
+   "bot_prior_close": 504.57,
+   "webull_gap": 0.008105911964643164,
+   "webull_pmh": 514.74,
+   "webull_pm_vol": 14966.0,
+   "webull_pm_rvol": null
+  },
+  "TER": {
+   "webull_prior_close": 211.44,
+   "bot_prior_close": 211.44,
+   "webull_gap": 0.014472190692395026,
+   "webull_pmh": 216.8618,
+   "webull_pm_vol": 10891.0,
+   "webull_pm_rvol": null
+  },
+  "TSLA": {
+   "webull_prior_close": 347.87,
+   "bot_prior_close": 347.87,
+   "webull_gap": -0.005263460488113436,
+   "webull_pmh": 349.36,
+   "webull_pm_vol": 385437.0,
+   "webull_pm_rvol": null
+  },
+  "TSM": {
+   "webull_prior_close": 324.26,
+   "bot_prior_close": 324.26,
+   "webull_gap": -0.0020970825880466393,
+   "webull_pmh": 325.93,
+   "webull_pm_vol": 169832.0,
+   "webull_pm_rvol": null
+  },
+  "TTWO": {
+   "webull_prior_close": 225.8,
+   "bot_prior_close": 225.8,
+   "webull_gap": 0.004561558901682972,
+   "webull_pmh": 227.7,
+   "webull_pm_vol": 13606.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.004561558901682972,
+   "bot_pmh": 227.8,
+   "bot_pm_vol": 13541.0,
+   "bot_pm_rvol": 0.241346736534417
+  },
+  "TWST": {
+   "webull_prior_close": 100.65,
+   "bot_prior_close": 100.65,
+   "webull_gap": 0.008743169398907069,
+   "webull_pmh": 105.0,
+   "webull_pm_vol": 4698.0,
+   "webull_pm_rvol": null,
+   "bot_gap": 0.023348236462990446,
+   "bot_pmh": 103.0,
+   "bot_pm_vol": 4134.0,
+   "bot_pm_rvol": 0.8107699204303485
+  },
+  "UMC": {
+   "webull_prior_close": 13.06,
+   "bot_prior_close": 13.06,
+   "webull_gap": -0.014548238897396759,
+   "webull_pmh": 13.0,
+   "webull_pm_vol": 15402.0,
+   "webull_pm_rvol": null
+  },
+  "USAR": {
+   "webull_prior_close": 6.51,
+   "bot_prior_close": 6.51,
+   "webull_gap": 0.006144393241167334,
+   "webull_pmh": 6.67,
+   "webull_pm_vol": 207698.0,
+   "webull_pm_rvol": null
+  },
+  "VST": {
+   "webull_prior_close": 131.62,
+   "bot_prior_close": 131.62,
+   "webull_gap": 0.03479714329129302,
+   "webull_pmh": 136.7,
+   "webull_pm_vol": 36995.0,
+   "webull_pm_rvol": null
+  },
+  "WDC": {
+   "webull_prior_close": 296.74,
+   "bot_prior_close": 296.74,
+   "webull_gap": 0.0056278223360517465,
+   "webull_pmh": 302.5178,
+   "webull_pm_vol": 26515.0,
+   "webull_pm_rvol": null
+  },
+  "ZM": {
+   "webull_prior_close": 88.31,
+   "bot_prior_close": 88.31,
+   "webull_gap": 0.0004529498358056827,
+   "webull_pmh": 88.84,
+   "webull_pm_vol": 1879.0,
+   "webull_pm_rvol": null
+  }
+ },
+ "data_issues": [
+  {
+   "ticker": "AMZN",
+   "issues": [
+    "premarket volume 466,985 (bot) vs 286,667 (Webull)"
+   ]
+  },
+  {
+   "ticker": "BB",
+   "issues": [
+    "premarket volume 95,203 (bot) vs 63,017 (Webull)"
+   ]
+  },
+  {
+   "ticker": "GME",
+   "issues": [
+    "premarket volume 1,250,026 (bot) vs 670,624 (Webull)"
+   ]
+  },
+  {
+   "ticker": "META",
+   "issues": [
+    "premarket volume 433,453 (bot) vs 245,579 (Webull)"
+   ]
+  },
+  {
+   "ticker": "NET",
+   "issues": [
+    "premarket volume 91,779 (bot) vs 62,511 (Webull)"
+   ]
+  },
+  {
+   "ticker": "PANW",
+   "issues": [
+    "premarket volume 61,072 (bot) vs 40,157 (Webull)"
+   ]
+  },
+  {
+   "ticker": "PLTR",
+   "issues": [
+    "premarket volume 301,554 (bot) vs 188,030 (Webull)"
+   ]
+  },
+  {
+   "ticker": "TWST",
+   "issues": [
+    "gap +2.3% (bot) vs +0.9% (Webull)",
+    "premarket high 103.00 (bot) vs 105.00 (Webull)"
+   ]
+  }
+ ],
+ "missed": [],
+ "flagged_both": [],
+ "flagged_bot_only": []
+}
