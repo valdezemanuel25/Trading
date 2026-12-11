@@ -338,7 +338,8 @@ def test_recheck_adds_a_name_that_qualifies_after_the_open(tmp_path):
     assert bot.daily["final"] == ["MU"] and bot.daily["catalyst"]["MU"]["type"] == "Earnings/guidance"
     ms = json.load(open(os.path.join(bot.dd, "morning.json")))
     r = ms["all_rows"]["MU"]
-    assert ms["final"] == ["MU"] and r["tradable"] and r["recheck"] == {"time": "09:35", "price": 104.0, "gap_live": 0.04}
+    assert ms["final"] == ["MU"] and r["tradable"] and r["gap"] == pytest.approx(0.04)          # live gap for Notion
+    assert r["recheck"] == {"time": "09:35", "price": 104.0, "gap_9am": 0.002, "level": 104.0}
     assert r["checks"]["above prior-day high"] and "plan" in ms["final_rows"]["MU"]
     assert _kind(bot, "recheck")[-1]["added"] == ["MU"]
 
@@ -347,6 +348,32 @@ def test_recheck_alert_text():
     from tjlbot import alerts
     assert "MU" in alerts.message("recheck", {"added": ["MU"]})
     assert "12:00 ET" in alerts.message("plan", {"final": [], "spy": "Uptrend"})
+
+
+def test_recheck_leaves_rows_alone_when_no_slot(tmp_path):
+    import copy
+    bot, clk = _recheck_bot(tmp_path)
+    bot.daily["final"] = bot.plan["final"] = ["NVDA"]                  # one slot left, two names qualify
+    bot.api.px.update(MU=104.0, AVGO=104.0)
+    before = copy.deepcopy(bot.plan["all_rows"])
+    bot.recheck(at(clk, "09:35"))
+    assert len(bot.daily["final"]) == 2
+    loser = ({"MU", "AVGO"} - set(bot.daily["final"])).pop()
+    assert bot.plan["all_rows"][loser] == before[loser]                # the name without a slot keeps its 9:00 row
+
+
+def test_recheck_name_needs_a_fresh_break(tmp_path):
+    from tjl import trigger
+    bot, clk = _recheck_bot(tmp_path)
+    bot.mk.bars = {"MU": series(DAY, "09:30", [(101, 104.2, 104)] * 7)}  # 9:30-10:00, high 104.2
+    bot.api.px.update(MU=104.0)
+    bot.recheck(at(clk, "10:00"))
+    assert bot.plan["all_rows"]["MU"]["recheck"]["level"] == 104.2
+    bars = {"MU": bot.mk.bars["MU"] + [m5(DAY, "10:05", 104, 104.1, 103.9, 104.1)]}
+    st = trigger.run("MU", bot.plan, bars, {}, 104.1, "10:06")
+    assert not st["holds"] and st["trigger_level"] == 104.2           # above the PMH, but no new high since added
+    bars["MU"][-1] = m5(DAY, "10:05", 104, 104.6, 103.9, 104.5)
+    assert trigger.run("MU", bot.plan, bars, {}, 104.5, "10:06")["holds"]
 
 
 def test_recheck_needs_the_same_rules(tmp_path):

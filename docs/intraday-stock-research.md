@@ -55,7 +55,8 @@ Read this first in a new session that continues this work.
   checked again with the same morning rules, using the live price instead of the 9:00 premarket price for the two
   price checks (up >= 3% on the prior close, above the prior-day high). Premarket high, volume and RVOL stay as
   measured at 9:00. A name that passes joins the list (still at most 2 names, 2 trades, same risk), after the same
-  catalyst-trap check; entries keep the 10:00 / 10:05 start. Example: NET on 12-11 was up 4.5% premarket but below
+  catalyst-trap check; entries keep the 10:00 / 10:05 start, and such a name is bought only on a fresh break
+  above its high as it stood when it was added (approved by the user 2026-12-11). Its gap is recorded as the live gap. Example: NET on 12-11 was up 4.5% premarket but below
   its prior-day high at 9:00. Not in the historical replay (`tjlbt`).
 
 ## Sources reviewed (all Humbled Trader, YouTube)

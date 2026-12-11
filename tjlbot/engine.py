@@ -231,7 +231,7 @@ class Bot:
         slots = C.MAX_TRADES_PER_DAY - len(self.daily["final"])
         added = []
         if new:
-            cats = self.catalysts(new)
+            cats = self.catalysts(list(new))
             for t in new:
                 if cats[t]["trap"]:
                     self.daily["skipped"][t] = {"why": f"catalyst trap: {cats[t]['headline']}", "time": hhmm(now)}
@@ -240,12 +240,20 @@ class Bot:
                     added.append(t)
                     self.daily["catalyst"][t] = cats[t]
         if added:
+            # Buy only on a fresh break: the trigger must clear the high as it stood when the name was added
+            # (premarket high and today's high so far, current bar included), never on the adding tick itself.
+            bars, _cut, _last = self.mk.today(added, self.day)
+            for t in added:
+                row = new[t]
+                highs = [b["high"] for b in bars.get(t, []) if b["date"] == self.day]
+                row["recheck"]["level"] = round(max([row["pmh"], prices[t]] + highs), 4)
+                self.plan["all_rows"][t] = row
+                self.plan["final_rows"][t] = row
+            self.plan["rows"] = [self.plan["all_rows"].get(r["ticker"], r) for r in self.plan["rows"]]
             self.daily["final"] += added
             self.plan["final"] = list(self.daily["final"])
-            self.plan["final_rows"].update({t: self.plan["all_rows"][t] for t in added})
             _save(os.path.join(self.dd, "morning.json"), self.plan)
-            self.event("recheck", added=added, checked=len(prices),
-                       rows={t: self.plan["all_rows"][t]["recheck"] for t in added})
+            self.event("recheck", added=added, checked=len(prices), rows={t: new[t]["recheck"] for t in added})
             self.save()
             self._sync(force=True)
 
