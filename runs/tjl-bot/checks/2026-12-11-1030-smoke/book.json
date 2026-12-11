@@ -1,0 +1,104 @@
+{
+ "trades": {
+  "2026-12-11-smoke1030-SPY-A": {
+   "id": "2026-12-11-smoke1030-SPY-A",
+   "date": "2026-12-11-smoke1030",
+   "ticker": "SPY",
+   "version": "A",
+   "shadow": null,
+   "grade": "smoke",
+   "status": "open",
+   "entry_time": "2026-12-11T10:30:54.494071-05:00",
+   "st": {
+    "kind": "smoke",
+    "date": "2026-12-11-smoke1030",
+    "time_et": "10:30",
+    "ticker": "SPY",
+    "liquid": null,
+    "group": null,
+    "chart": null,
+    "pmh": null,
+    "trigger_level": null,
+    "confirm_5m": null,
+    "rvol_b": null,
+    "rvol_days": null,
+    "pm_rvol": null,
+    "conditions": null,
+    "blocks": null,
+    "eligible": null,
+    "real": "A",
+    "shadow": null,
+    "grade": "smoke",
+    "boxes": null,
+    "risk": null,
+    "risk_target": null,
+    "legs": {
+     "A": {
+      "quantity": 3,
+      "liquid_stop": 692.41,
+      "risk": 42.39,
+      "liquid_entry_ref": 706.54,
+      "one_r_liquid": 14.13,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 705.83
+       },
+       {
+        "r": 2.0,
+        "price": 705.83
+       }
+      ]
+     }
+    },
+    "spy_state": null,
+    "catalyst": null,
+    "catalyst_type": null,
+    "gap": null,
+    "row": null,
+    "notion": null,
+    "outside_spy_rule": null
+   },
+   "risk_planned": 42.39,
+   "stop0": 692.41,
+   "stop_now": 695.94,
+   "partials_filled": 2,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 1,
+     "price": 705.83,
+     "done": true,
+     "fill": "706.55"
+    },
+    {
+     "n": 2,
+     "qty": 1,
+     "price": 705.83,
+     "done": true,
+     "fill": "706.52"
+    }
+   ],
+   "entry_id": "72eb0436-70f6-4ef2-adb9-ccd38a6d0f39",
+   "stop_id": "a48726ba-63e6-470b-8aae-97aed7f0ac91",
+   "order_ids": [
+    "72eb0436-70f6-4ef2-adb9-ccd38a6d0f39",
+    "4e269257-15ff-4231-996a-534bbb72c2b6",
+    "bc965347-d5c2-456d-8c2c-7bce8be1d350",
+    "1e365cf7-1798-4f8b-bd9b-5742633cb6fd",
+    "fd7501ca-a65c-4d3d-9b58-398679c28efd"
+   ],
+   "n": 5,
+   "catalyst": {},
+   "entry_ref": 706.54,
+   "fill": 706.58,
+   "qty": 3,
+   "qty_open": 1,
+   "risk_actual": 42.51,
+   "hi_seen": 706.54,
+   "exit_reason": "Manual",
+   "exit_why": "smoke test: close the last share"
+  }
+ },
+ "ab_last": null
+}
