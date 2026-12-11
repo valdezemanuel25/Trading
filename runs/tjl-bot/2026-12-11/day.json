@@ -3,10 +3,42 @@
  "orders": 0,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [],
  "catalyst": {},
  "skipped": {},
  "notes": [],
- "spy": "Trend down"
+ "spy": "Trend down",
+ "watch": {
+  "NET": {
+   "kind": "filtered",
+   "why": "morning rules: fails above prior-day high",
+   "gap": 0.0453,
+   "pm_rvol": 1.04,
+   "group": "Software",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "CIFR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 7.38 vs 200d 16.37, ADR20 12.4%)",
+   "gap": 0.0434,
+   "pm_rvol": 1.44,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "VST": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 131.62 vs 200d 148.84, ADR20 4.1%)",
+   "gap": 0.0342,
+   "pm_rvol": 2.23,
+   "group": "Energy/power",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  }
+ }
 }
