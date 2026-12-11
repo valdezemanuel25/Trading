@@ -362,8 +362,8 @@ def test_trigger_low_spy_confidence_trades_at_half_risk():
     assert st["grade"] == "A+" and not st["outside_spy_rule"] and st["risk"] == 500
 
 
-# ---------- 2% gap fallback (rules doc step 2: "2% acceptable per video 7 if the list is empty") ----------
-def _fallback_run(prices):
+# ---------- main rules only: no 2% gap fallback, no fallback lanes (user 2026-12-10) ----------
+def _gap_run(prices):
     """morning.run on 2026-12-08 with one step-1 name per {ticker: premarket price}; prior close 99, PDH 100."""
     day = dt.date(2026, 12, 8)
     names = {t: dict(_m(), ticker=t, liquid=f"xyz:{t}") for t in prices}
@@ -373,166 +373,27 @@ def _fallback_run(prices):
     return morning.run(prev, {}, pre, day.isoformat())
 
 
-def test_gap_fallback_only_when_no_name_passes_at_3pct():
-    ms = _fallback_run({"MU": 101.5, "AMD": 103.0})              # gaps 2.5% and 4.0%
+def test_only_3pct_gappers_make_the_list():
+    ms = _gap_run({"MU": 101.5, "AMD": 103.0})                   # gaps 2.5% and 4.0%
     assert ms["final"] == ["AMD"] and ms["gap_min"] == 0.03
-    assert not ms["all_rows"]["MU"]["core"] and "gap_fallback" not in ms["all_rows"]["MU"]
+    assert not ms["all_rows"]["MU"]["tradable"] and "lane" not in ms["all_rows"]["AMD"]
 
 
-def test_gap_fallback_takes_2pct_gappers_and_tags_them():
-    ms = _fallback_run({"MU": 101.5, "AMD": 100.5})              # gaps 2.5% and 1.5%
-    assert ms["final"] == ["MU"] and ms["gap_min"] == 0.02
-    mu, amd = ms["all_rows"]["MU"], ms["all_rows"]["AMD"]
-    assert mu["core"] and mu["gap_fallback"] and mu["checks"]["gap >= 2%"]
-    assert not amd["core"] and amd["checks"] == amd["checks"] | {"gap >= 2%": False}
-    assert "2% fallback" in morning.report(ms)
+def test_no_2pct_fallback_when_nothing_gaps_3pct():
+    ms = _gap_run({"MU": 101.5})                                 # 2.5%: the old fallback would have taken it
+    assert ms["final"] == [] and "gap >= 3%" in ms["all_rows"]["MU"]["checks"]
 
 
-def test_gap_fallback_not_used_when_nothing_gaps_2pct():
-    ms = _fallback_run({"MU": 100.5})                            # 1.5%
-    assert ms["final"] == [] and ms["gap_min"] == 0.03 and "gap >= 3%" in ms["all_rows"]["MU"]["checks"]
-
-
-def _lane_ms(lane="gap2", factor=0.25, status="trial"):
-    ms = _ms()
-    ms["all_rows"]["MU"].update(lane=lane, lane_factor=factor, lane_status=status, lane_n=3, lane_avg=0.12,
-                                tradable=True, core=lane in ("core", "gap2", "next"), gap_fallback=lane == "gap2")
-    return ms
-
-
-def test_gap_fallback_trade_is_tagged_in_notion():
-    st = trigger.run("MU", _lane_ms(), _today(), _hist(), 105.0, now="10:33", catalyst=False)
-    assert st["real"] and st["gap_fallback"] and st["lane"] == "gap2"
-    assert "Fallback gap2 (2% gap): trial, 3/10 trades, avg +0.12R" in st["notion"][0]["Notes"]
-    core = trigger.run("MU", _ms(), _today(), _hist(), 105.0, now="10:33")
-    assert not core["gap_fallback"] and core["lane"] == "core" and "Fallback" not in core["notion"][0]["Notes"]
-
-
-def test_fallback_lane_trades_normal_at_its_lane_size():
-    st = trigger.run("MU", _lane_ms("below200"), _today(), _hist(), 105.0, now="10:33", catalyst=True)
-    assert st["real"] and st["grade"] == "Normal" and st["risk"] == pytest.approx(62.5)   # A+ boxes, still Normal
-    assert st["legs"][st["real"]]["risk"] <= 62.5 + 1e-6
-    st = trigger.run("MU", _lane_ms("below200", factor=1.0, status="earned"), _today(), _hist(), 105.0,
-                     now="10:33", catalyst=True)
-    assert st["grade"] == "Normal" and st["risk"] == 250
-
-
-def test_fallback_size_that_rounds_to_zero_shares_is_not_traded():
-    st = trigger.run("MU", _lane_ms("below200", factor=0.001), _today(), _hist(), 105.0, now="10:33",
-                     sz_decimals=0)
-    assert not st["real"] and any("0 shares" in b for b in st["blocks"])
-
-
-def test_row_that_is_not_tradable_is_blocked():
-    ms = _lane_ms("below200")
-    ms["all_rows"]["MU"]["tradable"] = False
-    st = trigger.run("MU", ms, _today(), _hist(), 105.0, now="10:33")
-    assert not st["real"]
-
-
-# ---------- fallback lanes (user 2026-12-09) ----------
-from tjl import lanes  # noqa: E402
-
-
-def _closed(lane, r, date="2026-12-10", risk=100.0, status="closed"):
-    t = {"date": date, "status": status, "risk_actual": risk, "pnl": r * risk}
-    if lane:
-        t["lane"] = lane
-    return t
-
-
-def test_near_lane_names_the_one_rule_a_name_failed():
-    assert lanes.near_lane({"step1_fails": ["below 200d"], "adr20": 0.05}) == "below200"
-    assert lanes.near_lane({"step1_fails": ["no 200d SMA (140 bars)"], "adr20": 0.05}) == "below200"
-    assert lanes.near_lane({"step1_fails": ["ADR20 < 3%"], "adr20": 0.027}) == "adr25"
-    assert lanes.near_lane({"step1_fails": ["ADR20 < 3%"], "adr20": 0.02}) is None
-    assert lanes.near_lane({"step1_fails": ["below 200d", "ADR20 < 3%"], "adr20": 0.028}) is None
-    assert lanes.near_lane({"step1_fails": ["avg vol < 1M"], "adr20": 0.05}) is None
-    assert lanes.near_lane({"step1_fails": [], "adr20": 0.05}) is None
-
-
-def test_lane_record_counts_closed_trades_of_the_lane_only(monkeypatch):
-    trades = [_closed("below200", 1.0), _closed("below200", -0.5), _closed("below200", 2.0, status="open"),
-              _closed("adr25", 3.0), _closed(None, 1.0)]
-    rec = lanes.record(trades, "below200")
-    assert rec["n"] == 2 and rec["wins"] == 1 and rec["avg_r"] == pytest.approx(0.25) and rec["pnl"] == 50
-    assert lanes.record(trades, "core")["n"] == 1                      # trades without a lane are core
-    monkeypatch.setitem(lanes.C.LANE_SINCE, "below200", "2026-12-11")
-    assert lanes.record(trades, "below200")["n"] == 0
-
-
-def test_lane_status_earns_full_size_or_switches_off():
-    assert lanes.status(lanes.record([_closed("gap2", 5.0)] * 9, "gap2"))["status"] == "trial"
-    s = lanes.status(lanes.record([_closed("gap2", 0.25)] * 10, "gap2"))
-    assert s["status"] == "earned" and s["factor"] == 1.0
-    s = lanes.status(lanes.record([_closed("gap2", -0.35)] * 10, "gap2"))
-    assert s["status"] == "off" and s["factor"] == 0.0
-    s = lanes.status(lanes.record([_closed("gap2", 0.0)] * 10, "gap2"))
-    assert s["status"] == "trial" and s["factor"] == 0.25
-    earned_then_lost = [_closed("gap2", 0.25)] * 10 + [_closed("gap2", -1.0)] * 3
-    assert lanes.status(lanes.record(earned_then_lost, "gap2"))["status"] == "trial"   # drops back
-    st = lanes.statuses([])
-    assert set(st) == {"gap2", "below200", "adr25", "next"} and all(v["status"] == "trial" for v in st.values())
-
-
-def _lane_run(names, lanes_st=None):
-    """morning.run on 2026-12-08. names: {ticker: (premarket price, today's volume per bar, step1_fails, adr20)}.
-    Prior close 99, PDH 100; 12 prior sessions with 1,000 shares per premarket bar, so RVOL = volume / 1,000."""
-    day = dt.date(2026, 12, 8)
-    prior_days = []
-    d = day
-    while len(prior_days) < 12:
-        d = sessions.prev_trading_day(d)
-        prior_days.append(d)
-    allm, step1, pre = {}, [], {}
-    for t, (px, vol, fails, adr) in names.items():
-        allm[t] = dict(_m(), ticker=t, liquid=f"xyz:{t}", step1_fails=fails, adr20=adr)
-        if not fails:
-            step1.append(t)
-        bars = []
-        for pd in prior_days:
-            bars += series(pd, "08:00", [(98.5, 99, 99)] * 6, "PRE", v=1000)
-        pre[t] = bars + series(day, "08:00", [(px - 0.5, px, px)] * 6, "PRE", v=vol)
-    prev = {"session": "2026-12-07", "spy": FULL, "step1_pass": step1, "all": allm, "top": [], "hot_groups": []}
-    return morning.run(prev, {}, pre, day.isoformat(), lanes=lanes_st)
-
-
-def test_below200_lane_fills_an_empty_slot_at_quarter_size():
-    ms = _lane_run({"MU": (103.0, 5000, [], 0.05), "IONQ": (104.0, 8000, ["below 200d"], 0.10)})
-    assert ms["final"] == ["MU", "IONQ"]
-    io = ms["all_rows"]["IONQ"]
-    assert io["lane"] == "below200" and io["tradable"] and io["lane_factor"] == 0.25 and not io["core"]
-    assert ms["all_rows"]["MU"]["lane"] == "core" and ms["all_rows"]["MU"]["lane_factor"] == 1.0
-    assert morning.plan(io)["risk_planned"] == pytest.approx(62.5) and not io["aplus_if_catalyst"]
-
-
-def test_core_names_keep_both_slots():
-    ms = _lane_run({"MU": (103.0, 5000, [], 0.05), "AMD": (103.5, 5000, [], 0.05),
-                    "IONQ": (104.0, 8000, ["below 200d"], 0.10)})
-    assert ms["final"] == ["AMD", "MU"] and ms["ranked"] == ["AMD", "MU", "IONQ"]     # AMD gaps more
-
-
-def test_fallback_lanes_need_their_volume_and_skip_off_lanes():
-    ms = _lane_run({"IONQ": (104.0, 4000, ["below 200d"], 0.10)})            # RVOL 4 < 5
-    assert ms["final"] == [] and not ms["fallback_rows"]["IONQ"]["tradable"]
-    ms = _lane_run({"IBM": (104.0, 4000, ["ADR20 < 3%"], 0.027)})              # RVOL 4 >= 1.5
-    assert ms["final"] == ["IBM"] and ms["all_rows"]["IBM"]["lane"] == "adr25"
-    off = lanes.statuses([]) | {"adr25": dict(lanes.statuses([])["adr25"], status="off", factor=0.0)}
-    ms = _lane_run({"IBM": (104.0, 4000, ["ADR20 < 3%"], 0.027)}, off)
-    assert ms["final"] == []
-
-
-def test_earned_lane_trades_full_size_and_gap2_is_a_lane():
-    earned = lanes.statuses([]) | {"gap2": dict(lanes.statuses([])["gap2"], status="earned", factor=1.0)}
-    ms = _lane_run({"MU": (101.5, 5000, [], 0.05)}, earned)                     # 2.5% gap
-    mu = ms["all_rows"]["MU"]
-    assert ms["final"] == ["MU"] and mu["lane"] == "gap2" and mu["lane_factor"] == 1.0
-    assert _lane_run({"MU": (101.5, 5000, [], 0.05)})["all_rows"]["MU"]["lane_factor"] == 0.25
-
-
-def test_near_miss_name_without_premarket_bars_is_skipped():
+def test_name_that_failed_the_daily_screen_is_never_added():
     day = dt.date(2026, 12, 8)
     prev = {"session": "2026-12-07", "spy": FULL, "step1_pass": [], "top": [], "hot_groups": [],
             "all": {"IONQ": dict(_m(), ticker="IONQ", liquid="xyz:IONQ", step1_fails=["below 200d"])}}
-    ms = morning.run(prev, {}, {}, day.isoformat())
-    assert ms["final"] == [] and ms["fallback_rows"] == {}
+    pre = {"IONQ": series(day, "08:00", [(103.5, 104, 104)] * 6, "PRE", v=8000)}
+    assert morning.run(prev, {}, pre, day.isoformat())["final"] == []
+
+
+def test_row_that_is_not_tradable_is_blocked():
+    ms = _ms()
+    ms["all_rows"]["MU"]["tradable"] = False
+    st = trigger.run("MU", ms, _today(), _hist(), 105.0, now="10:33")
+    assert not st["real"]

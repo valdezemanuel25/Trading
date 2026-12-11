@@ -76,8 +76,7 @@ def run(day_dir, bars, date):
     traded = {}
     for tr in (book.get("trades") or {}).values():
         if tr.get("date") == date and tr.get("status") != "failed":
-            lane = tr.get("lane", "core")
-            traded.setdefault(tr["ticker"], []).append(tr["id"] + ("" if lane == "core" else f" (fallback {lane})"))
+            traded.setdefault(tr["ticker"], []).append(tr["id"])
     spy = ms.get("spy") or {}
     risk = C.risk_for("Normal", spy)[0]
     watch = daily.get("watch") or {}

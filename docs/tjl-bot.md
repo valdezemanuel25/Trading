@@ -171,17 +171,10 @@ bot closes it at the open and the report flags it. Every grade can carry (user, 
 2. **Catalyst (box 6):** not required to trade (user, 2026-12-03); it only ticks A+ box 6. Mechanical headline classification instead of Claude's judgment at 9:00: only the headline is read (not the summary), and only headlines that name the company or its ticker count, for the classes and for traps (`tjl.config.COMPANY_NAMES`; fix for audit 12-03 B3); Claude re-reads it after the close and notes disagreements in the Notion row.
 3. **Universe:** the same 75 Liquid names (`tjl/config.py`), market caps from Webull (refreshed daily by the report task).
 4. **Prior-day high/low** from regular-hours 5m bars (the doc's levels are regular-hours levels).
-5. **Fallback lanes (user, 2026-12-09; rules doc, Decisions):** when the main rules leave a slot empty, the 9:15 scan
-   fills it from `gap2` (2% gap), `below200` (below the 200-day, gap >= 3%, premarket RVOL >= 5) and `adr25` (ADR20
-   2.5-3%, gap >= 3%, RVOL >= 1.5); at 11:00 with no trade yet, `next` adds the next-ranked name. Each fallback lane
-   trades at quarter size until 10 closed trades decide: >= +0.2R average -> full size, <= -0.3R -> off.
-   - `morning.json`: rows carry `lane`, `lane_status`, `lane_factor`, `tradable`; `ranked` lists every tradable name in
-     order; `fallback_rows` holds the below200/adr25 candidates; `gap_min` is 0.02 on a `gap2` day.
-   - `book.json`: each trade has `lane` (older trades count as `core`); `lane_status` keeps the last statuses, and a
-     change is a `lane status` event plus a line in the day's alert. `day.json` `lanes` has each lane's record.
-   - Notion Notes and `report.md` say "Fallback below200 (below 200d, strong gapper): trial, 3/10 trades, avg +0.12R";
-     `report.md` ends with a "Fallback lanes" table. The `plan` event lists each final name's lane; the 11:00 add is a
-     `next in line` event.
+5. **Main rules only (user, 2026-12-10):** the 2% gap fallback and the four fallback lanes (`gap2`, `below200`,
+   `adr25`, 11:00 `next`) were removed; a name trades only if it passes the daily screen and the morning rules at 3%.
+   In the replay they made 61 of 228 trades and lost overall (gap2 -0.31R, adr25 -0.45R a trade). See the rules doc,
+   Decisions.
 6. **Fees:** Alpaca paper charges none; costs show up only as fill slippage. Real money would add tiny SEC/FINRA fees.
 
 ## Webull cross-check (daily, automatic)
@@ -198,8 +191,7 @@ that day's cross-check, vs 214,946 on Alpaca). Over 107 name-days the bot/Webull
 1.14-1.99), and it doesn't depend on share price (about 1.6 under $50 and 1.7 over $400), so odd lots alone don't
 explain it. Premarket highs agree (median difference 0.0%). Effect on the rules: premarket RVOL compares Alpaca with
 Alpaca, so a fixed ratio cancels out; the 20,000-share minimum is easier to pass on Alpaca's count (7 of 107
-name-days were on different sides of 20k, one of them NET on 11-30 at a 2.2% gap, which matters now that the 2%
-fallback exists). Not yet known: which prints Webull leaves out. Finding out needs Alpaca's trade-level data with
+name-days were on different sides of 20k). Not yet known: which prints Webull leaves out. Finding out needs Alpaca's trade-level data with
 its condition codes for one name and morning (needs the paper keys; no run mode for it yet).
 
 ## Output and state
