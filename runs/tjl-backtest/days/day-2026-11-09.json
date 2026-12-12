@@ -1,0 +1,1015 @@
+{
+ "events": [
+  {
+   "ts": "2026-11-09T09:15:00-05:00",
+   "kind": "plan",
+   "final": [
+    "AMD"
+   ],
+   "spy": "Trend down",
+   "step1": 11,
+   "gappers": [
+    "AMD"
+   ]
+  },
+  {
+   "ts": "2026-11-09T09:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T09:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T09:45:00-05:00",
+   "kind": "recheck",
+   "added": [
+    "NET"
+   ],
+   "checked": 10,
+   "rows": {
+    "NET": {
+     "time": "09:45",
+     "price": 290.55,
+     "gap_9am": 0.0116,
+     "level": 290.9
+    }
+   }
+  },
+  {
+   "ts": "2026-11-09T09:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T10:00:00-05:00",
+   "kind": "setup not taken",
+   "ticker": "NET",
+   "why": "A: PM RVOL > 1.5; B: window 10:05-15:30, RVOL >= 2.0 (14d, same time)"
+  },
+  {
+   "ts": "2026-11-09T10:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T10:13:00-05:00",
+   "kind": "entry",
+   "trade": "2026-11-09-NET-B",
+   "grade": "Normal",
+   "qty": 11,
+   "fill": 293.63,
+   "stop": 271.26,
+   "order_id": "o1",
+   "client_order_id": "2026-11-09-NET-B-E1",
+   "order_type": "market",
+   "last": 293.63,
+   "trigger_level": 292.865,
+   "slip": 0.0,
+   "slip_r": 0.0,
+   "risk": 246.07,
+   "targets": [
+    [
+     1,
+     3,
+     310.41
+    ]
+   ],
+   "shadow": null,
+   "catalyst": "Other news",
+   "outside_spy_rule": false
+  },
+  {
+   "ts": "2026-11-09T10:13:00-05:00",
+   "kind": "stop placed",
+   "trade": "2026-11-09-NET-B",
+   "qty": 11,
+   "stop": 271.26,
+   "order_id": "o2",
+   "client_order_id": "2026-11-09-NET-B-S2"
+  },
+  {
+   "ts": "2026-11-09T10:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T10:16:00-05:00",
+   "kind": "entry",
+   "trade": "2026-11-09-AMD-A",
+   "grade": "Normal",
+   "qty": 11,
+   "fill": 490.51,
+   "stop": 468.21,
+   "order_id": "o3",
+   "client_order_id": "2026-11-09-AMD-A-E1",
+   "order_type": "market",
+   "last": 490.51,
+   "trigger_level": 489.96,
+   "slip": 0.0,
+   "slip_r": 0.0,
+   "risk": 245.3,
+   "targets": [
+    [
+     1,
+     3,
+     512.81
+    ],
+    [
+     2,
+     3,
+     535.11
+    ]
+   ],
+   "shadow": null,
+   "catalyst": "Earnings/guidance",
+   "outside_spy_rule": false
+  },
+  {
+   "ts": "2026-11-09T10:16:00-05:00",
+   "kind": "stop placed",
+   "trade": "2026-11-09-AMD-A",
+   "qty": 11,
+   "stop": 468.21,
+   "order_id": "o4",
+   "client_order_id": "2026-11-09-AMD-A-S2"
+  },
+  {
+   "ts": "2026-11-09T10:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T10:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T11:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T11:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 241,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T11:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 271,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T11:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 301,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T12:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 331,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T12:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 361,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T12:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 391,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T12:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 421,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T13:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 451,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T13:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 481,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T13:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 511,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T13:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 541,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T14:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 571,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T14:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T14:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T14:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T15:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T15:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T15:16:00-05:00",
+   "kind": "partial",
+   "trade": "2026-11-09-AMD-A",
+   "target": 1,
+   "qty": 3,
+   "at": 512.81,
+   "fill": "513.75"
+  },
+  {
+   "ts": "2026-11-09T15:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T15:45:00-05:00",
+   "kind": "carry check",
+   "trade": "2026-11-09-NET-B",
+   "carry": false,
+   "price": 294.82,
+   "why": "15:45 overnight check failed (below the 21 EMA): flat by 15:51"
+  },
+  {
+   "ts": "2026-11-09T15:45:00-05:00",
+   "kind": "close",
+   "trade": "2026-11-09-NET-B",
+   "reason": "Time 3:51",
+   "why": "15:45 overnight check failed (below the 21 EMA): flat by 15:51",
+   "qty": 11,
+   "fill": 294.82,
+   "order_id": "o7",
+   "client_order_id": "2026-11-09-NET-B-X3",
+   "status": "filled"
+  },
+  {
+   "ts": "2026-11-09T15:45:00-05:00",
+   "kind": "carry check",
+   "trade": "2026-11-09-AMD-A",
+   "carry": true,
+   "price": 512.78,
+   "why": "Overnight: CARRY (+1.00R, 5m close 512.79 >= 21 EMA 510.23). Check funding with analyze_market; tick 'Held overnight' in Notion."
+  },
+  {
+   "ts": "2026-11-09T15:45:00-05:00",
+   "kind": "move stop",
+   "trade": "2026-11-09-AMD-A",
+   "frm": 468.21,
+   "to": 490.51,
+   "why": "carry overnight (in profit, above the 21 EMA): stop to breakeven"
+  },
+  {
+   "ts": "2026-11-09T15:45:00-05:00",
+   "kind": "carry",
+   "trade": "2026-11-09-AMD-A",
+   "qty": 8,
+   "stop": 490.51,
+   "notes": [
+    "Overnight: CARRY (+1.00R, 5m close 512.79 >= 21 EMA 510.23). Check funding with analyze_market; tick 'Held overnight' in Notion."
+   ]
+  },
+  {
+   "ts": "2026-11-09T15:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [
+    "2026-11-09-NET-B",
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T15:45:30-05:00",
+   "kind": "closed",
+   "trade": "2026-11-09-NET-B",
+   "reason": "Time 3:51",
+   "by": "bot"
+  },
+  {
+   "ts": "2026-11-09T16:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [
+    "2026-11-09-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-09T16:13:00-05:00",
+   "kind": "eod",
+   "trades": 2,
+   "rows": 2
+  }
+ ],
+ "trades": [
+  {
+   "id": "2026-11-09-NET-B",
+   "date": "2026-11-09",
+   "ticker": "NET",
+   "version": "B",
+   "shadow": null,
+   "grade": "Normal",
+   "status": "closed",
+   "entry_time": "2026-11-09T10:13:00-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-11-09",
+    "time_et": "10:13",
+    "ticker": "NET",
+    "liquid": "xyz:NET",
+    "group": "Software",
+    "chart": {
+     "pmh": 278.0,
+     "hod_before": 292.865,
+     "hod": 293.63,
+     "lod": 274.0,
+     "last": 293.63,
+     "cur_high": 293.63,
+     "last_done_close": 292.145,
+     "last_done_time": "10:05",
+     "vwap": 286.53460712362687,
+     "ema8": 288.0306007731462,
+     "ema21": 281.3968929594686,
+     "rth_vol": 1166316.0
+    },
+    "pmh": 278.0,
+    "trigger_level": 292.865,
+    "confirm_5m": true,
+    "rvol_b": 2.1009473215767738,
+    "rvol_days": 14,
+    "pm_rvol": 1.3068794507445476,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": true
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "B"
+    ],
+    "real": "B",
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": false,
+     "7": true,
+     "8": false,
+     "9": true
+    },
+    "risk": 250,
+    "risk_target": 250,
+    "legs": {
+     "A": {
+      "stop_pct": 6.69,
+      "notional": 3739.56,
+      "leverage": 2,
+      "margin": 1869.78,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 274.0,
+      "liquid_entry_ref": 293.63,
+      "liquid_stop": 274.0,
+      "one_r_liquid": 19.63,
+      "quantity": 12.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 313.26,
+        "quantity": 4.0
+       },
+       {
+        "r": 2.0,
+        "price": 332.89,
+        "quantity": 4.0
+       }
+      ],
+      "breakeven_at": 313.26
+     },
+     "B": {
+      "stop_pct": 7.62,
+      "notional": 3281.52,
+      "leverage": 2,
+      "margin": 1640.76,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 271.26,
+      "liquid_entry_ref": 293.63,
+      "liquid_stop": 271.26,
+      "one_r_liquid": 22.37,
+      "quantity": 11.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 310.41,
+        "quantity": 3.0
+       }
+      ],
+      "breakeven_at": 316.0
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "Netcall Announces Collaboration with Box, Inc.",
+    "catalyst_type": "Other news",
+    "gap": 0.08111627906976748,
+    "row": {
+     "adr20": 0.06244460002004572,
+     "ext20": -0.11147625533940764,
+     "pos52": 0.5196671709531013,
+     "prior_close": 268.75,
+     "pdh": 286.97,
+     "pm_vol": 71245.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-11-09 NET B",
+      "date:Date:start": "2026-11-09",
+      "date:Date:is_datetime": 0,
+      "Ticker": "NET",
+      "Status": "Planned",
+      "Version": "B: TJL-bot",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "4 Market cap $100B+",
+       "7 Not extended (20d SMA 10% or less)",
+       "9 SPY trending"
+      ],
+      "Sector": "Software",
+      "Catalyst": "Netcall Announces Collaboration with Box, Inc.",
+      "Catalyst type": "Other news",
+      "SPY regime": "Trend down",
+      "Gap %": 8.11,
+      "Premarket RVOL": 1.31,
+      "ADR20 %": 6.24,
+      "Extension vs 20d SMA %": -11.15,
+      "52w range position %": 52.0,
+      "Premarket high": 278.0,
+      "Trigger price": 292.865,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-11-09T10:13:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 293.63,
+      "Stop price": 271.26,
+      "Stop %": 7.62,
+      "Risk $": 250.0,
+      "Position $": 3281.52,
+      "Leverage": 2,
+      "Margin $": 1640.76,
+      "Trail method": "Swing low 5m",
+      "Partial 1 price": 310.41,
+      "Notes": "Webull entry ref 293.63, Webull stop 271.26; RVOL B 2.1; entry price = Liquid mark at trigger; replace with the fill"
+     }
+    ],
+    "outside_spy_rule": false
+   },
+   "risk_planned": 250.0,
+   "stop0": 271.26,
+   "stop_now": 271.26,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 3,
+     "price": 310.41,
+     "done": false
+    }
+   ],
+   "entry_id": "o1",
+   "stop_id": "o2",
+   "order_ids": [
+    "o1",
+    "o2",
+    "o7"
+   ],
+   "n": 3,
+   "catalyst": {
+    "catalyst": false,
+    "type": "Other news",
+    "trap": false,
+    "headline": "Netcall Announces Collaboration with Box, Inc."
+   },
+   "entry_ref": 293.63,
+   "fill": 293.63,
+   "qty": 11,
+   "qty_open": 0,
+   "risk_actual": 246.07,
+   "hi_seen": 298.95,
+   "carry_checked": "2026-11-09",
+   "exit_reason": "Time 3:51",
+   "exit_why": "15:45 overnight check failed (below the 21 EMA): flat by 15:51",
+   "closed_at": "2026-11-09T15:45:30-05:00",
+   "bought": 11.0,
+   "sold": 11.0,
+   "pnl": 13.09,
+   "exit_px": 294.82,
+   "final_exit_px": 294.82,
+   "exit_time": "2026-11-09T15:45:00-05:00"
+  },
+  {
+   "id": "2026-11-09-AMD-A",
+   "date": "2026-11-09",
+   "ticker": "AMD",
+   "version": "A",
+   "shadow": null,
+   "grade": "Normal",
+   "status": "open",
+   "entry_time": "2026-11-09T10:16:00-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-11-09",
+    "time_et": "10:16",
+    "ticker": "AMD",
+    "liquid": "xyz:AMD",
+    "group": "Semis",
+    "chart": {
+     "pmh": 476.63,
+     "hod_before": 489.96,
+     "hod": 490.51,
+     "lod": 468.21,
+     "last": 490.51,
+     "cur_high": 490.51,
+     "last_done_close": 489.67,
+     "last_done_time": "10:10",
+     "vwap": 478.79961557716535,
+     "ema8": 484.38698786996605,
+     "ema21": 477.414493756399,
+     "rth_vol": 7882215.0
+    },
+    "pmh": 476.63,
+    "trigger_level": 489.96,
+    "confirm_5m": true,
+    "rvol_b": 1.6979757405533034,
+    "rvol_days": 14,
+    "pm_rvol": 1.9791618174112693,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": true
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "A"
+    ],
+    "real": "A",
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": false,
+     "6": true,
+     "7": true,
+     "8": false,
+     "9": true
+    },
+    "risk": 250,
+    "risk_target": 250,
+    "legs": {
+     "A": {
+      "stop_pct": 4.55,
+      "notional": 5498.99,
+      "leverage": 3,
+      "margin": 1833.0,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 468.21,
+      "liquid_entry_ref": 490.51,
+      "liquid_stop": 468.21,
+      "one_r_liquid": 22.3,
+      "quantity": 11.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 512.81,
+        "quantity": 3.0
+       },
+       {
+        "r": 2.0,
+        "price": 535.11,
+        "quantity": 3.0
+       }
+      ],
+      "breakeven_at": 512.81
+     },
+     "B": {
+      "stop_pct": 5.5,
+      "notional": 4545.13,
+      "leverage": 2,
+      "margin": 2272.56,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 463.5279,
+      "liquid_entry_ref": 490.51,
+      "liquid_stop": 463.53,
+      "one_r_liquid": 26.98,
+      "quantity": 9.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 510.75,
+        "quantity": 3.0
+       }
+      ],
+      "breakeven_at": 517.49
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "Stone Fox Capital Projects Potential $100 Billion Revenue for AMD by 2027",
+    "catalyst_type": "Earnings/guidance",
+    "gap": 0.038882950293960494,
+    "row": {
+     "adr20": 0.053991039901519045,
+     "ext20": -0.14841323122788252,
+     "pos52": 0.5545821815862217,
+     "prior_close": 449.04,
+     "pdh": 459.8,
+     "pm_vol": 1968412.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-11-09 AMD A",
+      "date:Date:start": "2026-11-09",
+      "date:Date:is_datetime": 0,
+      "Ticker": "AMD",
+      "Status": "Planned",
+      "Version": "A: TJL-report",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "3 Dollar volume $5B+",
+       "4 Market cap $100B+",
+       "6 Real catalyst",
+       "7 Not extended (20d SMA 10% or less)",
+       "9 SPY trending"
+      ],
+      "Sector": "Semis",
+      "Catalyst": "Stone Fox Capital Projects Potential $100 Billion Revenue for AMD by 2027",
+      "Catalyst type": "Earnings/guidance",
+      "SPY regime": "Trend down",
+      "Gap %": 3.89,
+      "Premarket RVOL": 1.98,
+      "ADR20 %": 5.4,
+      "Extension vs 20d SMA %": -14.84,
+      "52w range position %": 55.0,
+      "Premarket high": 476.63,
+      "Trigger price": 489.96,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-11-09T10:16:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 490.51,
+      "Stop price": 468.21,
+      "Stop %": 4.55,
+      "Risk $": 250.0,
+      "Position $": 5498.99,
+      "Leverage": 3,
+      "Margin $": 1833.0,
+      "Trail method": "21-EMA 5m",
+      "Partial 1 price": 512.81,
+      "Partial 2 price": 535.11,
+      "Notes": "Webull entry ref 490.51, Webull stop 468.21; RVOL B 1.7; entry price = Liquid mark at trigger; replace with the fill"
+     }
+    ],
+    "outside_spy_rule": false
+   },
+   "risk_planned": 250.0,
+   "stop0": 468.21,
+   "stop_now": 490.51,
+   "partials_filled": 1,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 3,
+     "price": 512.81,
+     "done": true,
+     "fill": "513.75"
+    },
+    {
+     "n": 2,
+     "qty": 3,
+     "price": 535.11,
+     "done": false
+    }
+   ],
+   "entry_id": "o3",
+   "stop_id": "o8",
+   "order_ids": [
+    "o3",
+    "o4",
+    "o6"
+   ],
+   "n": 3,
+   "catalyst": {
+    "catalyst": true,
+    "type": "Earnings/guidance",
+    "trap": false,
+    "headline": "Stone Fox Capital Projects Potential $100 Billion Revenue for AMD by 2027"
+   },
+   "entry_ref": 490.51,
+   "fill": 490.51,
+   "qty": 11,
+   "qty_open": 8,
+   "risk_actual": 245.3,
+   "hi_seen": 515.1,
+   "carry_checked": "2026-11-09",
+   "carry_date": "2026-11-09",
+   "carried": true,
+   "bought": 11.0,
+   "sold": 3.0,
+   "pnl": null
+  }
+ ],
+ "shadow": {
+  "NET": {
+   "time": "09:45",
+   "price": 290.55,
+   "gap": 0.0811
+  },
+  "PLTR": {
+   "time": "09:45",
+   "price": 166.24,
+   "gap": 0.0365
+  },
+  "MRNA": {
+   "time": "10:05",
+   "price": 269.1806,
+   "gap": 0.059
+  },
+  "LLY": {
+   "time": "10:25",
+   "price": 1396.5291,
+   "gap": 0.0314
+  },
+  "BB": {
+   "time": "10:55",
+   "price": 9.045,
+   "gap": 0.0349
+  }
+ },
+ "added": {
+  "NET": {
+   "time": "09:45",
+   "price": 290.55,
+   "gap_9am": 0.0116,
+   "level": 290.9,
+   "at": "09:45"
+  }
+ }
+}

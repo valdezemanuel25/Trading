@@ -1,0 +1,361 @@
+{
+ "events": [
+  {
+   "ts": "2026-11-30T09:15:00-05:00",
+   "kind": "plan",
+   "final": [
+    "TSLA"
+   ],
+   "spy": "Trend down",
+   "step1": 16,
+   "gappers": [
+    "TSLA"
+   ]
+  },
+  {
+   "ts": "2026-11-30T09:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T09:30:00-05:00",
+   "kind": "recheck",
+   "added": [
+    "NET"
+   ],
+   "checked": 12,
+   "rows": {
+    "NET": {
+     "time": "09:30",
+     "price": 309.58,
+     "gap_9am": 0.0219,
+     "level": 311.0
+    }
+   }
+  },
+  {
+   "ts": "2026-11-30T09:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T09:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T10:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T10:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T10:21:00-05:00",
+   "kind": "setup not taken",
+   "ticker": "NET",
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)"
+  },
+  {
+   "ts": "2026-11-30T10:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T10:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T11:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T11:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 241,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T11:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 271,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T11:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 301,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T12:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 331,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T12:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 361,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T12:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 391,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T12:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 421,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T13:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 451,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T13:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 481,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T13:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 511,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T13:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 541,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T14:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 571,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T14:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T14:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T14:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T15:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T15:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T15:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T15:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T16:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-30T16:12:00-05:00",
+   "kind": "eod",
+   "trades": 0,
+   "rows": 1
+  }
+ ],
+ "trades": [],
+ "shadow": {
+  "NET": {
+   "time": "09:30",
+   "price": 309.58,
+   "gap": 0.0431
+  },
+  "PANW": {
+   "time": "09:30",
+   "price": 378.66,
+   "gap": 0.0324
+  },
+  "MRNA": {
+   "time": "09:30",
+   "price": 238.0,
+   "gap": 0.0409
+  },
+  "CRWD": {
+   "time": "09:50",
+   "price": 225.105,
+   "gap": 0.0364
+  },
+  "BB": {
+   "time": "10:45",
+   "price": 9.3318,
+   "gap": 0.0311
+  }
+ },
+ "added": {
+  "NET": {
+   "time": "09:30",
+   "price": 309.58,
+   "gap_9am": 0.0219,
+   "level": 311.0,
+   "at": "09:30"
+  }
+ }
+}

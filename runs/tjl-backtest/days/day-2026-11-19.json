@@ -1,0 +1,330 @@
+{
+ "events": [
+  {
+   "ts": "2026-11-19T09:15:00-05:00",
+   "kind": "plan",
+   "final": [
+    "PANW",
+    "CRWD"
+   ],
+   "spy": "Trend down",
+   "step1": 13,
+   "gappers": [
+    "PANW",
+    "CRWD",
+    "NET",
+    "TWST"
+   ]
+  },
+  {
+   "ts": "2026-11-19T09:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T09:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T09:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T10:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T10:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T10:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T10:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T11:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T11:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 241,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T11:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 271,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T11:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 301,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T12:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 331,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T12:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 361,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T12:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 391,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T12:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 421,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T13:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 451,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T13:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 481,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T13:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 511,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T13:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 541,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T14:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 571,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T14:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T14:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T14:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T15:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T15:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T15:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T15:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T16:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-19T16:12:00-05:00",
+   "kind": "eod",
+   "trades": 0,
+   "rows": 0
+  }
+ ],
+ "trades": [],
+ "shadow": {
+  "NET": {
+   "time": "09:30",
+   "price": 315.0,
+   "gap": 0.0468
+  },
+  "PLTR": {
+   "time": "09:35",
+   "price": 165.12,
+   "gap": 0.0539
+  },
+  "BB": {
+   "time": "09:35",
+   "price": 8.839,
+   "gap": 0.0326
+  },
+  "AMD": {
+   "time": "09:45",
+   "price": 549.705,
+   "gap": 0.0369
+  }
+ },
+ "added": {}
+}
