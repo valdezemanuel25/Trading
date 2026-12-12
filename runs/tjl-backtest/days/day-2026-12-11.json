@@ -1,0 +1,339 @@
+{
+ "events": [
+  {
+   "ts": "2026-12-11T09:15:00-05:00",
+   "kind": "plan",
+   "final": [],
+   "spy": "Trend down",
+   "step1": 12,
+   "gappers": [
+    "NET"
+   ]
+  },
+  {
+   "ts": "2026-12-11T09:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T09:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T09:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T10:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T10:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T10:25:00-05:00",
+   "kind": "recheck",
+   "added": [
+    "META"
+   ],
+   "checked": 12,
+   "rows": {
+    "META": {
+     "time": "10:25",
+     "price": 674.785,
+     "gap_9am": 0.014,
+     "level": 677.44
+    }
+   }
+  },
+  {
+   "ts": "2026-12-11T10:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T10:33:00-05:00",
+   "kind": "setup not taken",
+   "ticker": "META",
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)"
+  },
+  {
+   "ts": "2026-12-11T10:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T11:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T11:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 241,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T11:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 271,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T11:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 301,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T12:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 331,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T12:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 361,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T12:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 391,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T12:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 421,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T13:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 451,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T13:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 481,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T13:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 511,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T13:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 541,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T14:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 571,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T14:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T14:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T14:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T15:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T15:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T15:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T15:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T16:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-11T16:12:00-05:00",
+   "kind": "eod",
+   "trades": 0,
+   "rows": 1
+  }
+ ],
+ "trades": [],
+ "shadow": {
+  "META": {
+   "time": "10:25",
+   "price": 674.785,
+   "gap": 0.0392
+  }
+ },
+ "added": {
+  "META": {
+   "time": "10:25",
+   "price": 674.785,
+   "gap_9am": 0.014,
+   "level": 677.44,
+   "at": "10:25"
+  }
+ }
+}

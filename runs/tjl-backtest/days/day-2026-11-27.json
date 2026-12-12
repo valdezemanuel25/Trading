@@ -1,0 +1,19 @@
+{
+ "events": [
+  {
+   "ts": "2026-11-27T09:15:00-05:00",
+   "kind": "plan",
+   "final": [],
+   "why": "half day: no new trades"
+  },
+  {
+   "ts": "2026-11-27T09:15:00-05:00",
+   "kind": "eod",
+   "trades": 0,
+   "rows": 0
+  }
+ ],
+ "trades": [],
+ "shadow": {},
+ "added": {}
+}

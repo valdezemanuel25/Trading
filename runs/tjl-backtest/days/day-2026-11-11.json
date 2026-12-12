@@ -1,0 +1,672 @@
+{
+ "events": [
+  {
+   "ts": "2026-11-11T09:15:00-05:00",
+   "kind": "plan",
+   "final": [
+    "AMD",
+    "NET"
+   ],
+   "spy": "Trend down",
+   "step1": 15,
+   "gappers": [
+    "AMD",
+    "NET",
+    "QCOM",
+    "CRWD",
+    "BB",
+    "TWST"
+   ]
+  },
+  {
+   "ts": "2026-11-11T09:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T09:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T09:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T10:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T10:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T10:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T10:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T11:00:00-05:00",
+   "kind": "setup not taken",
+   "ticker": "NET",
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)"
+  },
+  {
+   "ts": "2026-11-11T11:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T11:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 241,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T11:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 271,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T11:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 301,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T11:59:00-05:00",
+   "kind": "entry",
+   "trade": "2026-11-11-AMD-A",
+   "grade": "Normal",
+   "qty": 7,
+   "fill": 556.42,
+   "stop": 522.65,
+   "order_id": "o1",
+   "client_order_id": "2026-11-11-AMD-A-E1",
+   "order_type": "market",
+   "last": 556.425,
+   "trigger_level": 555.94,
+   "slip": 0.0,
+   "slip_r": 0.0,
+   "risk": 236.42,
+   "targets": [
+    [
+     1,
+     2,
+     590.2
+    ],
+    [
+     2,
+     2,
+     623.98
+    ]
+   ],
+   "shadow": null,
+   "catalyst": "Analyst upgrade",
+   "outside_spy_rule": false
+  },
+  {
+   "ts": "2026-11-11T11:59:00-05:00",
+   "kind": "stop placed",
+   "trade": "2026-11-11-AMD-A",
+   "qty": 7,
+   "stop": 522.65,
+   "order_id": "o2",
+   "client_order_id": "2026-11-11-AMD-A-S2"
+  },
+  {
+   "ts": "2026-11-11T12:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 331,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T12:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 361,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T12:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 391,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T12:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 421,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T13:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 451,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T13:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 481,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T13:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 511,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T13:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 541,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T14:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 571,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T14:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T14:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T14:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T15:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T15:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T15:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T15:45:00-05:00",
+   "kind": "carry check",
+   "trade": "2026-11-11-AMD-A",
+   "carry": false,
+   "price": 555.87,
+   "why": "15:45 overnight check failed (not in profit): flat by 15:51"
+  },
+  {
+   "ts": "2026-11-11T15:45:00-05:00",
+   "kind": "close",
+   "trade": "2026-11-11-AMD-A",
+   "reason": "Time 3:51",
+   "why": "15:45 overnight check failed (not in profit): flat by 15:51",
+   "qty": 7,
+   "fill": 555.87,
+   "order_id": "o3",
+   "client_order_id": "2026-11-11-AMD-A-X3",
+   "status": "filled"
+  },
+  {
+   "ts": "2026-11-11T15:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [
+    "2026-11-11-AMD-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T15:45:30-05:00",
+   "kind": "closed",
+   "trade": "2026-11-11-AMD-A",
+   "reason": "Time 3:51",
+   "by": "bot"
+  },
+  {
+   "ts": "2026-11-11T16:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-11-11T16:12:00-05:00",
+   "kind": "eod",
+   "trades": 1,
+   "rows": 2
+  }
+ ],
+ "trades": [
+  {
+   "id": "2026-11-11-AMD-A",
+   "date": "2026-11-11",
+   "ticker": "AMD",
+   "version": "A",
+   "shadow": null,
+   "grade": "Normal",
+   "status": "closed",
+   "entry_time": "2026-11-11T11:59:00-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-11-11",
+    "time_et": "11:59",
+    "ticker": "AMD",
+    "liquid": "xyz:AMD",
+    "group": "Semis",
+    "chart": {
+     "pmh": 555.94,
+     "hod_before": 555.68,
+     "hod": 556.425,
+     "lod": 522.65,
+     "last": 556.425,
+     "cur_high": 556.425,
+     "last_done_close": 554.86,
+     "last_done_time": "11:50",
+     "vwap": 540.2748867286715,
+     "ema8": 552.8382087131565,
+     "ema21": 549.2752507587506,
+     "rth_vol": 19494469.0
+    },
+    "pmh": 555.94,
+    "trigger_level": 555.94,
+    "confirm_5m": true,
+    "rvol_b": 1.3697045461644852,
+    "rvol_days": 14,
+    "pm_rvol": 1.6130516640769328,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": true
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "A"
+    ],
+    "real": "A",
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": false,
+     "6": true,
+     "7": true,
+     "8": false,
+     "9": true
+    },
+    "risk": 250,
+    "risk_target": 250,
+    "legs": {
+     "A": {
+      "stop_pct": 6.07,
+      "notional": 4118.62,
+      "leverage": 2,
+      "margin": 2059.31,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 522.65,
+      "liquid_entry_ref": 556.425,
+      "liquid_stop": 522.65,
+      "one_r_liquid": 33.775,
+      "quantity": 7.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 590.2,
+        "quantity": 2.0
+       },
+       {
+        "r": 2.0,
+        "price": 623.98,
+        "quantity": 2.0
+       }
+      ],
+      "breakeven_at": 590.2
+     },
+     "B": {
+      "stop_pct": 7.01,
+      "notional": 3566.37,
+      "leverage": 2,
+      "margin": 1783.18,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 517.4235,
+      "liquid_entry_ref": 556.425,
+      "liquid_stop": 517.42,
+      "one_r_liquid": 39.005,
+      "quantity": 6.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 585.68,
+        "quantity": 2.0
+       }
+      ],
+      "breakeven_at": 595.43
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "Freedom Capital Markets Initiates Coverage on AMD with Buy Rating",
+    "catalyst_type": "Analyst upgrade",
+    "gap": 0.0519982143203741,
+    "row": {
+     "adr20": 0.05905883354937602,
+     "ext20": -0.006343310208891451,
+     "pos52": 0.6952796087603658,
+     "prior_close": 515.21,
+     "pdh": 539.25,
+     "pm_vol": 1935846.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-11-11 AMD A",
+      "date:Date:start": "2026-11-11",
+      "date:Date:is_datetime": 0,
+      "Ticker": "AMD",
+      "Status": "Planned",
+      "Version": "A: TJL-report",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "3 Dollar volume $5B+",
+       "4 Market cap $100B+",
+       "6 Real catalyst",
+       "7 Not extended (20d SMA 10% or less)",
+       "9 SPY trending"
+      ],
+      "Sector": "Semis",
+      "Catalyst": "Freedom Capital Markets Initiates Coverage on AMD with Buy Rating",
+      "Catalyst type": "Analyst upgrade",
+      "SPY regime": "Trend down",
+      "Gap %": 5.2,
+      "Premarket RVOL": 1.61,
+      "ADR20 %": 5.91,
+      "Extension vs 20d SMA %": -0.63,
+      "52w range position %": 70.0,
+      "Premarket high": 555.94,
+      "Trigger price": 555.94,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-11-11T11:59:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "11:00-14:00",
+      "Entry price": 556.425,
+      "Stop price": 522.65,
+      "Stop %": 6.07,
+      "Risk $": 250.0,
+      "Position $": 4118.62,
+      "Leverage": 2,
+      "Margin $": 2059.31,
+      "Trail method": "21-EMA 5m",
+      "Partial 1 price": 590.2,
+      "Partial 2 price": 623.98,
+      "Notes": "Webull entry ref 556.42, Webull stop 522.65; RVOL B 1.37; entry price = Liquid mark at trigger; replace with the fill"
+     }
+    ],
+    "outside_spy_rule": false
+   },
+   "risk_planned": 250.0,
+   "stop0": 522.65,
+   "stop_now": 522.65,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 2,
+     "price": 590.2,
+     "done": false
+    },
+    {
+     "n": 2,
+     "qty": 2,
+     "price": 623.98,
+     "done": false
+    }
+   ],
+   "entry_id": "o1",
+   "stop_id": "o2",
+   "order_ids": [
+    "o1",
+    "o2",
+    "o3"
+   ],
+   "n": 3,
+   "catalyst": {
+    "catalyst": true,
+    "type": "Analyst upgrade",
+    "trap": false,
+    "headline": "Freedom Capital Markets Initiates Coverage on AMD with Buy Rating"
+   },
+   "entry_ref": 556.425,
+   "fill": 556.425,
+   "qty": 7,
+   "qty_open": 0,
+   "risk_actual": 236.42,
+   "hi_seen": 567.65,
+   "carry_checked": "2026-11-11",
+   "exit_reason": "Time 3:51",
+   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51",
+   "closed_at": "2026-11-11T15:45:30-05:00",
+   "bought": 7.0,
+   "sold": 7.0,
+   "pnl": -3.88,
+   "exit_px": 555.87,
+   "final_exit_px": 555.87,
+   "exit_time": "2026-11-11T15:45:00-05:00"
+  }
+ ],
+ "shadow": {
+  "CRWD": {
+   "time": "09:30",
+   "price": 236.2,
+   "gap": 0.0462
+  },
+  "PANW": {
+   "time": "09:30",
+   "price": 336.61,
+   "gap": 0.0314
+  },
+  "BB": {
+   "time": "09:30",
+   "price": 9.48,
+   "gap": 0.0372
+  },
+  "PLTR": {
+   "time": "09:35",
+   "price": 174.34,
+   "gap": 0.0327
+  },
+  "TTWO": {
+   "time": "09:45",
+   "price": 232.955,
+   "gap": 0.037
+  }
+ },
+ "added": {}
+}

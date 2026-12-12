@@ -1,0 +1,742 @@
+{
+ "events": [
+  {
+   "ts": "2026-12-09T09:15:00-05:00",
+   "kind": "plan",
+   "final": [],
+   "spy": "Trend down",
+   "step1": 14,
+   "gappers": []
+  },
+  {
+   "ts": "2026-12-09T09:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T09:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T09:35:00-05:00",
+   "kind": "recheck",
+   "added": [
+    "MRNA"
+   ],
+   "checked": 12,
+   "rows": {
+    "MRNA": {
+     "time": "09:35",
+     "price": 267.12,
+     "gap_9am": -0.0026,
+     "level": 267.93
+    }
+   }
+  },
+  {
+   "ts": "2026-12-09T09:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T10:00:00-05:00",
+   "kind": "recheck",
+   "added": [
+    "GME"
+   ],
+   "checked": 11,
+   "rows": {
+    "GME": {
+     "time": "10:00",
+     "price": 26.2789,
+     "gap_9am": -0.0555,
+     "level": 26.2789
+    }
+   }
+  },
+  {
+   "ts": "2026-12-09T10:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T10:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T10:28:00-05:00",
+   "kind": "entry",
+   "trade": "2026-12-09-GME-A",
+   "grade": "Normal",
+   "qty": 71,
+   "fill": 26.3,
+   "stop": 24.55,
+   "order_id": "o1",
+   "client_order_id": "2026-12-09-GME-A-E1",
+   "order_type": "market",
+   "last": 26.3,
+   "trigger_level": 26.29,
+   "slip": 0.0,
+   "slip_r": 0.0,
+   "risk": 124.25,
+   "targets": [
+    [
+     1,
+     23,
+     28.05
+    ],
+    [
+     2,
+     23,
+     29.8
+    ]
+   ],
+   "shadow": "B",
+   "catalyst": "Earnings/guidance",
+   "outside_spy_rule": true
+  },
+  {
+   "ts": "2026-12-09T10:28:00-05:00",
+   "kind": "stop placed",
+   "trade": "2026-12-09-GME-A",
+   "qty": 71,
+   "stop": 24.55,
+   "order_id": "o2",
+   "client_order_id": "2026-12-09-GME-A-S2"
+  },
+  {
+   "ts": "2026-12-09T10:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T10:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T11:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T11:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 241,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T11:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 271,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T11:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 301,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T12:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 331,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T12:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 361,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T12:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 391,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T12:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 421,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T13:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 451,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T13:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 481,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T13:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 511,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T13:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 541,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T14:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 571,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T14:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 1,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T14:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 31,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T14:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 61,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T15:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 91,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T15:15:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 121,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T15:30:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 151,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T15:45:00-05:00",
+   "kind": "carry check",
+   "trade": "2026-12-09-GME-A",
+   "carry": false,
+   "price": 25.3,
+   "why": "15:45 overnight check failed (not in profit): flat by 15:51"
+  },
+  {
+   "ts": "2026-12-09T15:45:00-05:00",
+   "kind": "close",
+   "trade": "2026-12-09-GME-A",
+   "reason": "Time 3:51",
+   "why": "15:45 overnight check failed (not in profit): flat by 15:51",
+   "qty": 71,
+   "fill": 25.3,
+   "order_id": "o3",
+   "client_order_id": "2026-12-09-GME-A-X3",
+   "status": "filled"
+  },
+  {
+   "ts": "2026-12-09T15:45:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 181,
+   "errors": 0,
+   "open": [
+    "2026-12-09-GME-A"
+   ],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T15:45:30-05:00",
+   "kind": "closed",
+   "trade": "2026-12-09-GME-A",
+   "reason": "Time 3:51",
+   "by": "bot"
+  },
+  {
+   "ts": "2026-12-09T16:00:00-05:00",
+   "kind": "heartbeat",
+   "ticks": 211,
+   "errors": 0,
+   "open": [],
+   "halt": false,
+   "flatten": false,
+   "halted": null
+  },
+  {
+   "ts": "2026-12-09T16:12:00-05:00",
+   "kind": "eod",
+   "trades": 1,
+   "rows": 2
+  }
+ ],
+ "trades": [
+  {
+   "id": "2026-12-09-GME-A",
+   "date": "2026-12-09",
+   "ticker": "GME",
+   "version": "A",
+   "shadow": "B",
+   "grade": "Normal",
+   "status": "closed",
+   "entry_time": "2026-12-09T10:28:00-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-09",
+    "time_et": "10:28",
+    "ticker": "GME",
+    "liquid": "xyz:GME",
+    "group": "Consumer/auto",
+    "chart": {
+     "pmh": 24.8,
+     "hod_before": 26.29,
+     "hod": 26.3,
+     "lod": 24.7,
+     "last": 26.3,
+     "cur_high": 26.3,
+     "last_done_close": 26.21,
+     "last_done_time": "10:20",
+     "vwap": 25.681612058237626,
+     "ema8": 25.978915293398966,
+     "ema21": 25.332839448098635,
+     "rth_vol": 2634929.0
+    },
+    "pmh": 24.8,
+    "trigger_level": 26.29,
+    "confirm_5m": true,
+    "rvol_b": 2.5836280634481676,
+    "rvol_days": 14,
+    "pm_rvol": 2.9202488325044746,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": true
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": true
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "A",
+     "B"
+    ],
+    "real": "A",
+    "shadow": "B",
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": false,
+     "3": false,
+     "4": false,
+     "5": true,
+     "6": true,
+     "7": true,
+     "8": true,
+     "9": true
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 6.65,
+      "notional": 1878.57,
+      "leverage": 2,
+      "margin": 939.29,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 24.552,
+      "liquid_entry_ref": 26.3,
+      "liquid_stop": 24.55,
+      "one_r_liquid": 1.75,
+      "quantity": 71.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 28.05,
+        "quantity": 23.0
+       },
+       {
+        "r": 2.0,
+        "price": 29.8,
+        "quantity": 23.0
+       }
+      ],
+      "breakeven_at": 28.05
+     },
+     "B": {
+      "stop_pct": 7.02,
+      "notional": 1777.03,
+      "leverage": 2,
+      "margin": 888.51,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 24.453,
+      "liquid_entry_ref": 26.3,
+      "liquid_stop": 24.45,
+      "one_r_liquid": 1.85,
+      "quantity": 67.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 27.69,
+        "quantity": 22.0
+       }
+      ],
+      "breakeven_at": 28.15
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "GameStop Reports Fiscal Q3 2026 Financial Results",
+    "catalyst_type": "Earnings/guidance",
+    "gap": 0.03419519874065324,
+    "row": {
+     "adr20": 0.034408763078261226,
+     "ext20": -0.023124387290237025,
+     "pos52": 0.725023786869648,
+     "prior_close": 25.41,
+     "pdh": 26.03,
+     "pm_vol": 250442.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-12-09 GME A",
+      "date:Date:start": "2026-12-09",
+      "date:Date:is_datetime": 0,
+      "Ticker": "GME",
+      "Status": "Planned",
+      "Version": "A: TJL-report",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "5 Hot sector top 2",
+       "6 Real catalyst",
+       "7 Not extended (20d SMA 10% or less)",
+       "8 Upper 52-week range",
+       "9 SPY trending"
+      ],
+      "Sector": "Consumer/auto",
+      "Catalyst": "GameStop Reports Fiscal Q3 2026 Financial Results",
+      "Catalyst type": "Earnings/guidance",
+      "SPY regime": "Trend down",
+      "Gap %": 3.42,
+      "Premarket RVOL": 2.92,
+      "ADR20 %": 3.44,
+      "Extension vs 20d SMA %": -2.31,
+      "52w range position %": 73.0,
+      "Premarket high": 24.8,
+      "Trigger price": 26.29,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-09T10:28:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 26.3,
+      "Stop price": 24.55,
+      "Stop %": 6.65,
+      "Risk $": 125.0,
+      "Position $": 1878.57,
+      "Leverage": 2,
+      "Margin $": 939.29,
+      "Trail method": "21-EMA 5m",
+      "Partial 1 price": 28.05,
+      "Partial 2 price": 29.8,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 26.30, Webull stop 24.55; RVOL B 2.58; entry price = Liquid mark at trigger; replace with the fill"
+     },
+     {
+      "Trade": "2026-12-09 GME B (shadow)",
+      "date:Date:start": "2026-12-09",
+      "date:Date:is_datetime": 0,
+      "Ticker": "GME",
+      "Status": "Shadow",
+      "Version": "B: TJL-bot",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "5 Hot sector top 2",
+       "6 Real catalyst",
+       "7 Not extended (20d SMA 10% or less)",
+       "8 Upper 52-week range",
+       "9 SPY trending"
+      ],
+      "Sector": "Consumer/auto",
+      "Catalyst": "GameStop Reports Fiscal Q3 2026 Financial Results",
+      "Catalyst type": "Earnings/guidance",
+      "SPY regime": "Trend down",
+      "Gap %": 3.42,
+      "Premarket RVOL": 2.92,
+      "ADR20 %": 3.44,
+      "Extension vs 20d SMA %": -2.31,
+      "52w range position %": 73.0,
+      "Premarket high": 24.8,
+      "Trigger price": 26.29,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-09T10:28:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 26.3,
+      "Stop price": 24.45,
+      "Stop %": 7.02,
+      "Risk $": 125.0,
+      "Position $": 1777.03,
+      "Leverage": 2,
+      "Margin $": 888.51,
+      "Trail method": "Swing low 5m",
+      "Partial 1 price": 27.69,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 26.30, Webull stop 24.45; RVOL B 2.58; shadow: result simulated from Webull 5m bars after the close"
+     }
+    ],
+    "outside_spy_rule": true
+   },
+   "risk_planned": 125.0,
+   "stop0": 24.55,
+   "stop_now": 24.55,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 23,
+     "price": 28.05,
+     "done": false
+    },
+    {
+     "n": 2,
+     "qty": 23,
+     "price": 29.8,
+     "done": false
+    }
+   ],
+   "entry_id": "o1",
+   "stop_id": "o2",
+   "order_ids": [
+    "o1",
+    "o2",
+    "o3"
+   ],
+   "n": 3,
+   "catalyst": {
+    "catalyst": true,
+    "type": "Earnings/guidance",
+    "trap": false,
+    "headline": "GameStop Reports Fiscal Q3 2026 Financial Results"
+   },
+   "entry_ref": 26.3,
+   "fill": 26.3,
+   "qty": 71,
+   "qty_open": 0,
+   "risk_actual": 124.25,
+   "hi_seen": 26.39,
+   "carry_checked": "2026-12-09",
+   "exit_reason": "Time 3:51",
+   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51",
+   "closed_at": "2026-12-09T15:45:30-05:00",
+   "bought": 71.0,
+   "sold": 71.0,
+   "pnl": -71.0,
+   "exit_px": 25.3,
+   "final_exit_px": 25.3,
+   "exit_time": "2026-12-09T15:45:00-05:00"
+  }
+ ],
+ "shadow": {
+  "MRNA": {
+   "time": "09:35",
+   "price": 267.12,
+   "gap": 0.0407
+  },
+  "GME": {
+   "time": "10:00",
+   "price": 26.2789,
+   "gap": 0.0342
+  }
+ },
+ "added": {
+  "MRNA": {
+   "time": "09:35",
+   "price": 267.12,
+   "gap_9am": -0.0026,
+   "level": 267.93,
+   "at": "09:35"
+  },
+  "GME": {
+   "time": "10:00",
+   "price": 26.2789,
+   "gap_9am": -0.0555,
+   "level": 26.2789,
+   "at": "10:00"
+  }
+ }
+}
