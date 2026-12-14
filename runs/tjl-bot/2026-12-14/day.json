@@ -5,10 +5,17 @@
  "plan_done": true,
  "eod_done": false,
  "final": [
-  "BB"
+  "BB",
+  "CRWD"
  ],
  "catalyst": {
   "BB": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  },
+  "CRWD": {
    "catalyst": false,
    "type": "None",
    "trap": false,
@@ -18,7 +25,7 @@
  "skipped": {},
  "notes": [],
  "spy": "Trend down",
- "last_tick": "2026-12-14T09:34:44-05:00",
- "recheck_at": 575,
- "rechecks": 2
+ "last_tick": "2026-12-14T09:39:49-05:00",
+ "recheck_at": 580,
+ "rechecks": 3
 }

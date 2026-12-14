@@ -348,7 +348,7 @@
    "group": "Software",
    "prior_close": 231.4,
    "pdh": 239.5,
-   "gap": -0.028046672428694963,
+   "gap": 0.0386343993085565,
    "pmh": 233.0,
    "pml": 224.5658,
    "pm_last": 224.91,
@@ -357,15 +357,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": true,
@@ -375,7 +375,7 @@
     "8": false,
     "9": true
    },
-   "box_count": 4,
+   "box_count": 5,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -385,7 +385,39 @@
    "pos52": 0.723859084923295,
    "mcap": 238480034959.4,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:40",
+    "price": 240.34,
+    "gap_9am": -0.028,
+    "level": 240.34
+   },
+   "plan": {
+    "trigger": 233.0,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 224.5658,
+     "one_r": 8.434200000000004,
+     "stop_pct": 0.03619828326180259,
+     "notional": 3453.2,
+     "leverage": 2,
+     "margin": 1726.6,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 222.320142,
+     "one_r": 10.679857999999996,
+     "stop_pct": 0.04583630042918453,
+     "notional": 2727.1,
+     "leverage": 2,
+     "margin": 1363.55,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   {
    "ticker": "IBM",
@@ -511,7 +543,8 @@
   }
  ],
  "final": [
-  "BB"
+  "BB",
+  "CRWD"
  ],
  "ranked": [],
  "final_rows": {
@@ -586,6 +619,83 @@
      "notional": 3923.62,
      "leverage": 2,
      "margin": 1961.81,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
+  },
+  "CRWD": {
+   "ticker": "CRWD",
+   "liquid": "xyz:CRWD",
+   "group": "Software",
+   "prior_close": 231.4,
+   "pdh": 239.5,
+   "gap": 0.0386343993085565,
+   "pmh": 233.0,
+   "pml": 224.5658,
+   "pm_last": 224.91,
+   "pm_vol": 146597.0,
+   "pm_rvol": 0.44004575506034027,
+   "rvol_days": 14,
+   "source": "5m PRE bars",
+   "checks": {
+    "gap >= 3%": true,
+    "above prior-day high": true,
+    "premarket vol >= 20k": true,
+    "full session": true
+   },
+   "core": true,
+   "a_rvol_ok": false,
+   "boxes": {
+    "1": true,
+    "2": true,
+    "3": false,
+    "4": true,
+    "5": false,
+    "6": null,
+    "7": true,
+    "8": false,
+    "9": true
+   },
+   "box_count": 5,
+   "aplus_if_catalyst": false,
+   "blocked": null,
+   "outside_spy_rule": true,
+   "near_resistance": 238.5,
+   "adr20": 0.06539968628307027,
+   "ext20": -0.01260696935625305,
+   "pos52": 0.723859084923295,
+   "mcap": 238480034959.4,
+   "earnings": null,
+   "tradable": true,
+   "recheck": {
+    "time": "09:40",
+    "price": 240.34,
+    "gap_9am": -0.028,
+    "level": 240.34
+   },
+   "plan": {
+    "trigger": 233.0,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 224.5658,
+     "one_r": 8.434200000000004,
+     "stop_pct": 0.03619828326180259,
+     "notional": 3453.2,
+     "leverage": 2,
+     "margin": 1726.6,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 222.320142,
+     "one_r": 10.679857999999996,
+     "stop_pct": 0.04583630042918453,
+     "notional": 2727.1,
+     "leverage": 2,
+     "margin": 1363.55,
      "risk": 125.0,
      "risk_target": 125.0,
      "capped": false
@@ -915,7 +1025,7 @@
    "group": "Software",
    "prior_close": 231.4,
    "pdh": 239.5,
-   "gap": -0.028046672428694963,
+   "gap": 0.0386343993085565,
    "pmh": 233.0,
    "pml": 224.5658,
    "pm_last": 224.91,
@@ -924,15 +1034,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": true,
@@ -942,7 +1052,7 @@
     "8": false,
     "9": true
    },
-   "box_count": 4,
+   "box_count": 5,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -952,7 +1062,39 @@
    "pos52": 0.723859084923295,
    "mcap": 238480034959.4,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:40",
+    "price": 240.34,
+    "gap_9am": -0.028,
+    "level": 240.34
+   },
+   "plan": {
+    "trigger": 233.0,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 224.5658,
+     "one_r": 8.434200000000004,
+     "stop_pct": 0.03619828326180259,
+     "notional": 3453.2,
+     "leverage": 2,
+     "margin": 1726.6,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 222.320142,
+     "one_r": 10.679857999999996,
+     "stop_pct": 0.04583630042918453,
+     "notional": 2727.1,
+     "leverage": 2,
+     "margin": 1363.55,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   "IBM": {
    "ticker": "IBM",
