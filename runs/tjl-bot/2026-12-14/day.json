@@ -4,10 +4,21 @@
  "halted": null,
  "plan_done": true,
  "eod_done": false,
- "final": [],
- "catalyst": {},
+ "final": [
+  "BB"
+ ],
+ "catalyst": {
+  "BB": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  }
+ },
  "skipped": {},
  "notes": [],
  "spy": "Trend down",
- "last_tick": "2026-12-14T09:25:07-05:00"
+ "last_tick": "2026-12-14T09:34:44-05:00",
+ "recheck_at": 575,
+ "rechecks": 2
 }

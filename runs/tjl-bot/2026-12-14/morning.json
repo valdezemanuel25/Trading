@@ -438,7 +438,7 @@
    "group": "Space/quantum/other",
    "prior_close": 10.55,
    "pdh": 10.7903,
-   "gap": 0.017450236966824573,
+   "gap": 0.03127962085308056,
    "pmh": 10.87,
    "pml": 10.63,
    "pm_last": 10.7341,
@@ -447,15 +447,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -465,7 +465,7 @@
     "8": false,
     "9": true
    },
-   "box_count": 2,
+   "box_count": 3,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -475,12 +475,124 @@
    "pos52": 0.7096438361397913,
    "mcap": 6193190543.45,
    "earnings": "2026-12-17 time n/a (Webull gives no before/after)",
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 10.88,
+    "gap_9am": 0.0175,
+    "level": 10.96
+   },
+   "plan": {
+    "trigger": 10.87,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 10.63,
+     "one_r": 0.23999999999999844,
+     "stop_pct": 0.022079116835326446,
+     "notional": 5661.46,
+     "leverage": 3,
+     "margin": 1887.15,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 10.5237,
+     "one_r": 0.3462999999999994,
+     "stop_pct": 0.03185832566697327,
+     "notional": 3923.62,
+     "leverage": 2,
+     "margin": 1961.81,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   }
  ],
- "final": [],
+ "final": [
+  "BB"
+ ],
  "ranked": [],
- "final_rows": {},
+ "final_rows": {
+  "BB": {
+   "ticker": "BB",
+   "liquid": "xyz:BB",
+   "group": "Space/quantum/other",
+   "prior_close": 10.55,
+   "pdh": 10.7903,
+   "gap": 0.03127962085308056,
+   "pmh": 10.87,
+   "pml": 10.63,
+   "pm_last": 10.7341,
+   "pm_vol": 97033.0,
+   "pm_rvol": 0.3985143228616623,
+   "rvol_days": 14,
+   "source": "5m PRE bars",
+   "checks": {
+    "gap >= 3%": true,
+    "above prior-day high": true,
+    "premarket vol >= 20k": true,
+    "full session": true
+   },
+   "core": true,
+   "a_rvol_ok": false,
+   "boxes": {
+    "1": true,
+    "2": true,
+    "3": false,
+    "4": false,
+    "5": false,
+    "6": null,
+    "7": false,
+    "8": false,
+    "9": true
+   },
+   "box_count": 3,
+   "aplus_if_catalyst": false,
+   "blocked": null,
+   "outside_spy_rule": true,
+   "near_resistance": 11.19,
+   "adr20": 0.06269183137760466,
+   "ext20": 0.11169652265542673,
+   "pos52": 0.7096438361397913,
+   "mcap": 6193190543.45,
+   "earnings": "2026-12-17 time n/a (Webull gives no before/after)",
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 10.88,
+    "gap_9am": 0.0175,
+    "level": 10.96
+   },
+   "plan": {
+    "trigger": 10.87,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 10.63,
+     "one_r": 0.23999999999999844,
+     "stop_pct": 0.022079116835326446,
+     "notional": 5661.46,
+     "leverage": 3,
+     "margin": 1887.15,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 10.5237,
+     "one_r": 0.3462999999999994,
+     "stop_pct": 0.03185832566697327,
+     "notional": 3923.62,
+     "leverage": 2,
+     "margin": 1961.81,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
+  }
+ },
  "all_rows": {
   "AMZN": {
    "ticker": "AMZN",
@@ -893,7 +1005,7 @@
    "group": "Space/quantum/other",
    "prior_close": 10.55,
    "pdh": 10.7903,
-   "gap": 0.017450236966824573,
+   "gap": 0.03127962085308056,
    "pmh": 10.87,
    "pml": 10.63,
    "pm_last": 10.7341,
@@ -902,15 +1014,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -920,7 +1032,7 @@
     "8": false,
     "9": true
    },
-   "box_count": 2,
+   "box_count": 3,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -930,7 +1042,39 @@
    "pos52": 0.7096438361397913,
    "mcap": 6193190543.45,
    "earnings": "2026-12-17 time n/a (Webull gives no before/after)",
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 10.88,
+    "gap_9am": 0.0175,
+    "level": 10.96
+   },
+   "plan": {
+    "trigger": 10.87,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 10.63,
+     "one_r": 0.23999999999999844,
+     "stop_pct": 0.022079116835326446,
+     "notional": 5661.46,
+     "leverage": 3,
+     "margin": 1887.15,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 10.5237,
+     "one_r": 0.3462999999999994,
+     "stop_pct": 0.03185832566697327,
+     "notional": 3923.62,
+     "leverage": 2,
+     "margin": 1961.81,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   }
  }
 }
