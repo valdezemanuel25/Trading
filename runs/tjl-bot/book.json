@@ -525,9 +525,267 @@
    "exit_px": 375.36,
    "final_exit_px": 375.36,
    "exit_time": "2026-12-03T20:46:01.382749Z"
+  },
+  "2026-12-15-NET-A": {
+   "id": "2026-12-15-NET-A",
+   "date": "2026-12-15",
+   "ticker": "NET",
+   "version": "A",
+   "shadow": "B",
+   "grade": "Normal",
+   "status": "open",
+   "entry_time": "2026-12-15T10:31:14.866525-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-15",
+    "time_et": "10:31",
+    "ticker": "NET",
+    "liquid": "xyz:NET",
+    "group": "Software",
+    "chart": {
+     "pmh": 335.39,
+     "hod_before": 335.95,
+     "hod": 336.39,
+     "lod": 313.37,
+     "last": 336.39,
+     "cur_high": 336.39,
+     "last_done_close": 335.59,
+     "last_done_time": "10:25",
+     "vwap": 324.0000115939026,
+     "ema8": 331.20314840023184,
+     "ema21": 329.48221083624117,
+     "rth_vol": 2859374.0
+    },
+    "pmh": 335.39,
+    "trigger_level": 335.95,
+    "confirm_5m": true,
+    "rvol_b": 3.282888774648998,
+    "rvol_days": 14,
+    "pm_rvol": 3.6871624422201945,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": true
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": true
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "A",
+     "B"
+    ],
+    "real": "A",
+    "shadow": "B",
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": true,
+     "7": true,
+     "8": false,
+     "9": true
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 6.84,
+      "notional": 1826.62,
+      "leverage": 2,
+      "margin": 913.31,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 313.37,
+      "liquid_entry_ref": 336.39,
+      "liquid_stop": 313.37,
+      "one_r_liquid": 23.02,
+      "quantity": 5.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 359.41,
+        "quantity": 1.0
+       },
+       {
+        "r": 2.0,
+        "price": 382.43,
+        "quantity": 1.0
+       }
+      ],
+      "breakeven_at": 359.41
+     },
+     "B": {
+      "stop_pct": 7.77,
+      "notional": 1607.98,
+      "leverage": 2,
+      "margin": 803.99,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 310.2363,
+      "liquid_entry_ref": 336.39,
+      "liquid_stop": 310.24,
+      "one_r_liquid": 26.15,
+      "quantity": 4.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 356.01,
+        "quantity": 1.0
+       }
+      ],
+      "breakeven_at": 362.54
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "Cloudflare Signs $8.6 Billion Compute Infrastructure Deal and Updates 2026 Outlook",
+    "catalyst_type": "Earnings/guidance",
+    "gap": 0.07787122038903505,
+    "row": {
+     "adr20": 0.07021018294405779,
+     "ext20": -0.027665072845532435,
+     "pos52": 0.6634661337272452,
+     "prior_close": 311.54,
+     "pdh": 335.5929,
+     "pm_vol": 334226.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-12-15 NET A",
+      "date:Date:start": "2026-12-15",
+      "date:Date:is_datetime": 0,
+      "Ticker": "NET",
+      "Status": "Planned",
+      "Version": "A: TJL-report",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "4 Market cap $100B+",
+       "6 Real catalyst",
+       "7 Not extended (20d SMA 10% or less)",
+       "9 SPY trending"
+      ],
+      "Sector": "Software",
+      "Catalyst": "Cloudflare Signs $8.6 Billion Compute Infrastructure Deal and Updates 2026 Outlook",
+      "Catalyst type": "Earnings/guidance",
+      "SPY regime": "Trend down",
+      "Gap %": 7.79,
+      "Premarket RVOL": 3.69,
+      "ADR20 %": 7.02,
+      "Extension vs 20d SMA %": -2.77,
+      "52w range position %": 66.0,
+      "Premarket high": 335.39,
+      "Trigger price": 335.95,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-15T10:31:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 336.39,
+      "Stop price": 313.37,
+      "Stop %": 6.84,
+      "Risk $": 125.0,
+      "Position $": 1826.62,
+      "Leverage": 2,
+      "Margin $": 913.31,
+      "Trail method": "21-EMA 5m",
+      "Partial 1 price": 359.41,
+      "Partial 2 price": 382.43,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 336.39, Webull stop 313.37; RVOL B 3.28; entry price = Liquid mark at trigger; replace with the fill"
+     },
+     {
+      "Trade": "2026-12-15 NET B (shadow)",
+      "date:Date:start": "2026-12-15",
+      "date:Date:is_datetime": 0,
+      "Ticker": "NET",
+      "Status": "Shadow",
+      "Version": "B: TJL-bot",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "4 Market cap $100B+",
+       "6 Real catalyst",
+       "7 Not extended (20d SMA 10% or less)",
+       "9 SPY trending"
+      ],
+      "Sector": "Software",
+      "Catalyst": "Cloudflare Signs $8.6 Billion Compute Infrastructure Deal and Updates 2026 Outlook",
+      "Catalyst type": "Earnings/guidance",
+      "SPY regime": "Trend down",
+      "Gap %": 7.79,
+      "Premarket RVOL": 3.69,
+      "ADR20 %": 7.02,
+      "Extension vs 20d SMA %": -2.77,
+      "52w range position %": 66.0,
+      "Premarket high": 335.39,
+      "Trigger price": 335.95,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-15T10:31:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "10:00-11:00",
+      "Entry price": 336.39,
+      "Stop price": 310.24,
+      "Stop %": 7.77,
+      "Risk $": 125.0,
+      "Position $": 1607.98,
+      "Leverage": 2,
+      "Margin $": 803.99,
+      "Trail method": "Swing low 5m",
+      "Partial 1 price": 356.01,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 336.39, Webull stop 310.24; RVOL B 3.28; shadow: result simulated from Webull 5m bars after the close"
+     }
+    ],
+    "outside_spy_rule": true
+   },
+   "risk_planned": 125.0,
+   "stop0": 313.37,
+   "stop_now": 313.37,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 1,
+     "price": 359.41,
+     "done": false
+    },
+    {
+     "n": 2,
+     "qty": 1,
+     "price": 382.43,
+     "done": false
+    }
+   ],
+   "entry_id": "8e1dce0e-24d7-4784-b7e2-53da3bead15b",
+   "stop_id": "62e83b67-e690-4552-a539-c107d11b71db",
+   "order_ids": [
+    "8e1dce0e-24d7-4784-b7e2-53da3bead15b",
+    "62e83b67-e690-4552-a539-c107d11b71db"
+   ],
+   "n": 2,
+   "catalyst": {
+    "catalyst": true,
+    "type": "Earnings/guidance",
+    "trap": false,
+    "headline": "Cloudflare Signs $8.6 Billion Compute Infrastructure Deal and Updates 2026 Outlook"
+   },
+   "entry_ref": 336.39,
+   "fill": 336.65,
+   "qty": 5,
+   "qty_open": 5,
+   "risk_actual": 116.4
   }
  },
- "ab_last": "B",
+ "ab_last": "A",
  "lane_status": {
   "gap2": "trial",
   "below200": "trial",
