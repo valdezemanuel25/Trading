@@ -936,3 +936,45 @@ def test_restart_cancels_a_resting_entry(tmp_path):
     assert not [o for o in api.orders("open")]
     api.move("MU", 99.0, low=99.0)                       # the price comes back: nothing fills
     assert "MU" not in api.pos
+
+
+# ---------- weekly summary ----------
+def test_weekly_summary_lists_trades_missed_trades_and_problems(tmp_path):
+    from tjlbot import weekly
+    root = tmp_path / "runs" / "tjl-bot"
+    for d, eod in (("2026-12-14", True), ("2026-12-15", False)):
+        (root / d).mkdir(parents=True)
+        json.dump({"final": ["MU"] if d == "2026-12-14" else [], "eod_done": eod}, open(root / d / "day.json", "w"))
+    (root / "2026-12-14" / "events.jsonl").write_text(
+        json.dumps({"ts": "2026-12-14T09:15:00", "kind": "plan"}) + "\n"
+        + json.dumps({"ts": "2026-12-14T10:40:00", "kind": "stop missing", "trade": "X"}) + "\n")
+    json.dump({"trades": {
+        "2026-12-14-MU-A": {"id": "2026-12-14-MU-A", "date": "2026-12-14", "ticker": "MU", "version": "A",
+                            "grade": "Normal", "status": "closed", "pnl": 125.0, "risk_actual": 250.0,
+                            "exit_reason": "Stop", "deviations": []},
+        "2026-12-07-NVDA-B": {"id": "2026-12-07-NVDA-B", "date": "2026-12-07", "ticker": "NVDA", "version": "B",
+                              "grade": "Normal", "status": "closed", "pnl": -50.0, "risk_actual": 250.0}}},
+              open(root / "book.json", "w"))
+    leg = {"r": 0.8, "usd": 100.0, "volume_ok": True, "time": "10:30"}
+    (root / "missed-log.jsonl").write_text("".join(json.dumps(x) + "\n" for x in (
+        {"date": "2026-12-14", "ticker": "IONQ", "stage": "daily screen", "why": "below 200d", "A": leg, "B": None},
+        {"date": "2026-12-14", "ticker": "MU", "stage": "traded", "why": "traded", "A": leg, "B": None},
+        {"date": "2026-12-08", "ticker": "AMD", "stage": "unranked", "why": "old week", "A": leg, "B": None})))
+    path, md = weekly.write(str(root), "2026-12-15")
+    assert path.endswith("weekly/2026-12-14.md") and open(path).read().strip() == md
+    assert "| 2026-12-14 | MU | A | Normal | $+125.00 (+0.50R) | Stop | 0 |" in md and "NVDA" not in md
+    assert "Closed: 1, won 1, net $+125.00 (+0.50R)" in md and "Names flagged: 12-14 MU." in md
+    assert "profitable and not traded: 1" in md and "| 2026-12-14 | IONQ | +0.80R | below 200d |" in md
+    assert "AMD" not in md and "No missed-trades log for: 2026-12-15" in md
+    assert "2026-12-14: 10:40 stop missing" in md
+    assert "2026-12-15: No 9:15 plan" in md and "2026-12-15: no end-of-day report." in md
+
+
+def test_eod_writes_the_week_to_date_summary(tmp_path):
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    at(clk, "16:12")
+    bot.eod()
+    mon = DAY - dt.timedelta(days=DAY.weekday())
+    md = open(os.path.join(bot.root, "weekly", f"{mon.isoformat()}.md")).read()
+    assert f"{DAY.isoformat()} | MU | A" in md and f"{DAY.isoformat()}: no end-of-day report" not in md

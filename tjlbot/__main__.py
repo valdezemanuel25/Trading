@@ -10,6 +10,10 @@
    python3 -m tjlbot missed --state DIR --date D --bars F [F ...]
         the daily missed-trades log (tjlbot/missed.py) from saved Webull get_stock_bars M5 PRE,RTH results: writes
         runs/tjl-bot/<D>/missed.md and .json and updates runs/tjl-bot/missed-log.jsonl and missed-summary.md.
+        Also refreshes that week's summary.
+   python3 -m tjlbot weekly --state DIR [--date D]
+        week-to-date summary (tjlbot/weekly.py) of trades taken, missed trades and problems, from files already on
+        tjl-state: writes runs/tjl-bot/weekly/<Monday>.md under DIR. Needs no keys.
 """
 import argparse
 import json
@@ -18,7 +22,7 @@ import os
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="tjlbot")
-    p.add_argument("cmd", choices=["auto", "status", "crosscheck", "missed", "preflight", "smoke"])
+    p.add_argument("cmd", choices=["auto", "status", "crosscheck", "missed", "preflight", "smoke", "weekly"])
     p.add_argument("--state", default=os.environ.get("TJL_STATE_DIR", "state"))
     p.add_argument("--no-sync", action="store_true")
     p.add_argument("--date")
@@ -56,6 +60,16 @@ def main(argv=None):
         with open(os.path.join(day_dir, "missed.md"), "w") as f:
             f.write(md + "\n")
         missed.update_log(root, st)
+        from . import weekly
+        weekly.write(root, a.date)
+        print(md)
+        return
+
+    if a.cmd == "weekly":
+        import datetime as dt
+        from tjl.webull import ET
+        from . import weekly
+        path, md = weekly.write(os.path.join(a.state, "runs", "tjl-bot"), a.date or dt.datetime.now(ET).date())
         print(md)
         return
 

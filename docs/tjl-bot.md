@@ -24,7 +24,7 @@ the entry), and a paper balance that can be set to **$25,000**, the doc's sizing
 | 15:50 | Everything not carried is closed (flat by 15:51) |
 | 15:52 | **Close-all backstop** from the Cloudflare Worker, independent of the GitHub job: anything still open that the 15:45 check did not carry is closed (see "Close-all backstop") |
 | 16:12 | Report: P&L from the fills, both versions simulated on the day's 5m bars, rows for Notion, `report.md` |
-| 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, runs the **missed-trades log** (`docs/missed-trades-routine.md`: data only, no rule change until you decide after 20-30 trading days), sends you a summary |
+| 16:37 | **Claude's daily report** (scheduled task): writes the rows to Notion "TJL Trades", runs the **Webull cross-check**, re-reads the catalysts, refreshes market caps and the earnings calendar, runs the **missed-trades log** (`docs/missed-trades-routine.md`: data only, no rule change until you decide after 20-30 trading days; it also refreshes the **weekly summary**), sends you a summary |
 
 Half days: no new trades (doc). Holidays: the job sees the closed market and stops.
 
@@ -224,6 +224,13 @@ broken day doesn't read like a quiet one. The state is pushed to `tjl-state` rig
 (entry, partial, stop move, carry, close) as well as every 10 minutes. If a job still starts on an older state, it
 adopts the stop it finds at Alpaca and counts the partials the position shows as already sold. Before 9:30 the bot
 manages nothing (no exits or partials on premarket prices); only the broker stops act.
+
+**Weekly summary** (user, 2026-12-14): `runs/tjl-bot/weekly/<Monday>.md`, one short page per week with the trades taken
+(result, exit, rule deviations), the missed trades (top 5 profitable names the bot didn't trade, from
+`missed-log.jsonl`) and every day's problems (the same list as `report.md`, plus days with no files or no end-of-day
+report). It reads only files already on `tjl-state` and is rewritten week-to-date by the 16:12 report and again by the
+16:37 task's `tjlbot missed` run, so Friday's final version includes Friday's missed trades. By hand:
+`python3 -m tjlbot weekly --state DIR [--date D]`. Data only, like the missed-trades log: no rule change comes from it.
 
 ## Telegram alerts (push to your phone)
 The bot pushes to Telegram (`tjlbot/alerts.py`): the 9:15 plan (also "no names yet"), names the 9:30-12:00 re-check adds, breakouts it saw but didn't

@@ -38,6 +38,7 @@ After the bot's end-of-day report exists: `runs/tjl-bot/<TODAY>/report.md` on `t
    - It writes `runs/tjl-bot/TODAY/missed.json` and `missed.md` (the day's table).
    - It updates `runs/tjl-bot/missed-log.jsonl` (one line per name that broke out, per day; a re-run replaces that day).
    - It updates `runs/tjl-bot/missed-summary.md` (totals across days, by the rule that excluded each name).
+   - It rewrites the week's summary `runs/tjl-bot/weekly/<Monday>.md` (trades, missed trades, problems).
 3. **Read the bot's own watch-only rows.** `day.json` `watch` holds the names it ranked out or filtered out that
    gapped 3% or more. They come with the bot's volume checks (premarket and intraday RVOL), which the log can't
    always compute. Where the two disagree, say so; the bot's volume numbers come first.
@@ -68,6 +69,8 @@ After the bot's end-of-day report exists: `runs/tjl-bot/<TODAY>/report.md` on `t
 6. **Summary message:** two lines in the daily report's final message.
    - The best missed trade (ticker, R, why).
    - "Missed-trades log: day N of 20-30; no rule change until the user decides."
+   - On the week's last trading day, add the link to `runs/tjl-bot/weekly/<Monday>.md` (step 2 rewrote it with
+     today's missed trades; commit it in step 5).
 
 ## Files (on `tjl-state`, public: no balances)
 | File | What |

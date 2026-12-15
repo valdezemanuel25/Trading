@@ -20,7 +20,7 @@ from tjl import after_close, manage, morning, sessions, shadow, trigger
 from tjl import config as C
 from tjl.webull import ET, minutes_et
 
-from . import alerts, catalyst, risk, report
+from . import alerts, catalyst, risk, report, weekly
 from . import settings as S
 from .broker import AlpacaError
 from .market import et
@@ -831,6 +831,10 @@ class Bot:
             except Exception as e:   # noqa: BLE001
                 self.log(f"alert failed: {e!r}"[:200])
         self.save()
+        try:
+            weekly.write(self.root, self.day)     # week-to-date summary; must never cost the day's report
+        except Exception as e:   # noqa: BLE001
+            self.event("error", where="eod weekly", error=repr(e))
         self._sync(force=True)
 
     # ---------- watch-only study (no orders) ----------
