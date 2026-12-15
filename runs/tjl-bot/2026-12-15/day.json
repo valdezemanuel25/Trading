@@ -22,10 +22,138 @@
    "headline": "Cloudflare Signs $8.6 Billion Compute Infrastructure Deal and Updates 2026 Outlook"
   }
  },
- "skipped": {},
+ "skipped": {
+  "BB": {
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)",
+   "time": "10:43",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-15",
+    "time_et": "10:43",
+    "ticker": "BB",
+    "liquid": "xyz:BB",
+    "group": "Space/quantum/other",
+    "chart": {
+     "pmh": 11.19,
+     "hod_before": 11.17,
+     "hod": 11.23,
+     "lod": 10.81,
+     "last": 11.23,
+     "cur_high": 11.23,
+     "last_done_close": 11.02,
+     "last_done_time": "10:35",
+     "vwap": 10.987126598061684,
+     "ema8": 11.005423708838256,
+     "ema21": 11.001754167744979,
+     "rth_vol": 3275961.0
+    },
+    "pmh": 11.19,
+    "trigger_level": 11.19,
+    "confirm_5m": true,
+    "rvol_b": 1.1490284175377843,
+    "rvol_days": 14,
+    "pm_rvol": 1.112546190056367,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [],
+    "real": null,
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": false,
+     "5": true,
+     "6": false,
+     "7": false,
+     "8": false,
+     "9": true
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 3.74,
+      "notional": 3342.26,
+      "leverage": 2,
+      "margin": 1671.13,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 10.81,
+      "liquid_entry_ref": 11.23,
+      "liquid_stop": 10.81,
+      "one_r_liquid": 0.42,
+      "quantity": 297.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 11.65,
+        "quantity": 99.0
+       },
+       {
+        "r": 2.0,
+        "price": 12.07,
+        "quantity": 99.0
+       }
+      ],
+      "breakeven_at": 11.65
+     },
+     "B": {
+      "stop_pct": 4.7,
+      "notional": 2648.58,
+      "leverage": 2,
+      "margin": 1324.29,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 10.7019,
+      "liquid_entry_ref": 11.23,
+      "liquid_stop": 10.7,
+      "one_r_liquid": 0.53,
+      "quantity": 235.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 11.63,
+        "quantity": 78.0
+       }
+      ],
+      "breakeven_at": 11.76
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "",
+    "catalyst_type": "None",
+    "gap": 0.03752345215759845,
+    "row": {
+     "adr20": 0.06148395287736734,
+     "ext20": 0.11296721653789943,
+     "pos52": 0.7201501447005225,
+     "prior_close": 10.66,
+     "pdh": 11.04,
+     "pm_vol": 249680.0
+    },
+    "notion": [],
+    "outside_spy_rule": true
+   }
+  }
+ },
  "notes": [],
  "spy": "Trend down",
- "last_tick": "2026-12-15T10:41:42-05:00",
+ "last_tick": "2026-12-15T10:52:11-05:00",
  "recheck_at": 630,
  "rechecks": 13
 }
