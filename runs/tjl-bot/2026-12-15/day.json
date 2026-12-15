@@ -5,7 +5,8 @@
  "plan_done": true,
  "eod_done": false,
  "final": [
-  "BB"
+  "BB",
+  "NET"
  ],
  "catalyst": {
   "BB": {
@@ -13,12 +14,18 @@
    "type": "None",
    "trap": false,
    "headline": ""
+  },
+  "NET": {
+   "catalyst": true,
+   "type": "Earnings/guidance",
+   "trap": false,
+   "headline": "Cloudflare Signs $8.6 Billion Compute Infrastructure Deal and Updates 2026 Outlook"
   }
  },
  "skipped": {},
  "notes": [],
  "spy": "Trend down",
- "last_tick": "2026-12-15T10:21:34-05:00",
- "recheck_at": 620,
- "rechecks": 11
+ "last_tick": "2026-12-15T10:29:32-05:00",
+ "recheck_at": 630,
+ "rechecks": 13
 }

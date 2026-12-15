@@ -5,3 +5,4 @@
 {"ts": "2026-12-15T09:46:12-05:00", "kind": "heartbeat", "ticks": 61, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-15T10:01:17-05:00", "kind": "heartbeat", "ticks": 90, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-15T10:16:17-05:00", "kind": "heartbeat", "ticks": 118, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
+{"ts": "2026-12-15T10:30:07-05:00", "kind": "recheck", "added": ["NET"], "checked": 8, "rows": {"NET": {"time": "10:30", "price": 335.8, "gap_9am": 0.0524, "level": 335.95}}}
