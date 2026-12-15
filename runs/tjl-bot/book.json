@@ -788,7 +788,13 @@
    "carry_checked": "2026-12-15",
    "exit_reason": "Time 3:51",
    "exit_why": "15:45 overnight check failed (below the 21 EMA): flat by 15:51",
-   "closed_at": "2026-12-15T15:46:05.971847-05:00"
+   "closed_at": "2026-12-15T15:46:05.971847-05:00",
+   "bought": 5.0,
+   "sold": 5.0,
+   "pnl": 43.15,
+   "exit_px": 345.28,
+   "final_exit_px": 345.28,
+   "exit_time": "2026-12-15T20:45:33.069728Z"
   }
  },
  "ab_last": "A",
