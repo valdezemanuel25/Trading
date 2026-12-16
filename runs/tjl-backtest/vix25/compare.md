@@ -9,6 +9,12 @@ One comparison, asked for on 2026-12-16. Rule: no trades on a day when the VIX c
 
 Base trades on days the rule skips: 8, net $+54 (-0.2R). Trades on other days can differ a little too, because the A/B alternation carries across days.
 
+Verdict: no help. The rule removes only 8 trades in almost 3 years (VIX closed above 25 on few days), they made
+money on net, and the result is $58 worse with a slightly smaller drawdown. The bot stays as it is.
+
+The 20-25 band below looks weak (23 trades, -$992), but picking a threshold after seeing this table would be a
+parameter search on hindsight, and 23 trades is too few to tell a real effect from chance.
+
 ## Bot's rules, by the prior day's VIX close
 
 | Slice | Trades | Win % | Avg win / avg loss | Expectancy | Profit factor | Net $ | Max drawdown |
