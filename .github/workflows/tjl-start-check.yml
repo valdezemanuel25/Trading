@@ -1,0 +1,27 @@
+# Morning start check for tjl-bot (replaces the Claude scheduled task of the same name). Read-only.
+# Fires at 8:57 ET (two UTC hours for summer and winter time; the script ignores the one that is not near 8:57 ET).
+# If the bot is not running: a Telegram alert (secrets TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID) and a failed run,
+# so GitHub sends its "run failed" notification too. A healthy morning stays silent.
+name: tjl-start-check
+on:
+  schedule:
+    - cron: "57 12,13 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tools/tjl_start_check.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
