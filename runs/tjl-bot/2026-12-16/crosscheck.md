@@ -1,0 +1,30 @@
+### Webull cross-check (2026-12-16)
+Names with Webull premarket data: 75 of 75. Data disagreements: 8. Flagged by both: none. Flagged by the bot only: NET, PANW. Webull gappers the bot didn't flag: 20.
+- data AMZN: premarket volume 490,942 (bot) vs 293,040 (Webull)
+- data BB: premarket volume 170,733 (bot) vs 104,112 (Webull)
+- data ICE: prior close 175.47 (bot) vs 174.95 (Webull)
+- data META: premarket volume 175,576 (bot) vs 114,434 (Webull)
+- data MRNA: premarket volume 36,129 (bot) vs 24,939 (Webull)
+- data NET: premarket volume 57,284 (bot) vs 38,193 (Webull)
+- data PANW: premarket volume 62,439 (bot) vs 41,511 (Webull)
+- data PLTR: premarket volume 95,760 (bot) vs 336,181 (Webull)
+- missed AMAT (Webull gap +5.4%): failed step 1: below 200d
+- missed AMD (Webull gap +6.9%): failed step 1: below 200d
+- missed ARM (Webull gap +6.2%): failed step 1: below 200d
+- missed ASML (Webull gap +4.2%): failed step 1: below 200d
+- missed AVGO (Webull gap +3.8%): failed step 1: below 200d
+- missed BE (Webull gap +5.3%): failed step 1: below 200d
+- missed CBRS (Webull gap +9.6%): failed step 1: no 200d SMA (149 bars)
+- missed CRDO (Webull gap +6.2%): failed step 1: below 200d
+- missed CRWV (Webull gap +5.6%): failed step 1: below 200d
+- missed GEV (Webull gap +4.1%): failed step 1: below 200d
+- missed GLW (Webull gap +4.4%): failed step 1: below 200d
+- missed INTC (Webull gap +4.8%): failed step 1: below 200d
+- missed IREN (Webull gap +5.2%): failed step 1: below 200d
+- missed LITE (Webull gap +4.8%): failed step 1: below 200d
+- missed LRCX (Webull gap +5.8%): failed step 1: below 200d
+- missed MRVL (Webull gap +5.4%): failed step 1: below 200d
+- missed MU (Webull gap +5.0%): failed step 1: below 200d
+- missed ORCL (Webull gap +3.4%): failed step 1: below 200d
+- missed TSM (Webull gap +3.2%): failed step 1: below 200d
+- missed UMC (Webull gap +5.6%): failed step 1: below 200d
