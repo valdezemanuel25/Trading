@@ -199,7 +199,9 @@ def markdown(bot, touched, sims):
         for t, r in plan["final_rows"].items():
             c = d["catalyst"].get(t, {})
             rv = "-" if r.get("pm_rvol") is None else f"{r['pm_rvol']:.1f}"
-            out.append(f"| {t} | {r['gap'] * 100:+.1f}% | {r['pmh']:.2f} | {rv} | {r['box_count']}/8 | "
+            rc = r.get("recheck")
+            gap = f"{r['gap'] * 100:+.1f}%" + (f" at {rc['time']} (9:00 {rc['gap_9am'] * 100:+.1f}%)" if rc else "")
+            out.append(f"| {t} | {gap} | {r['pmh']:.2f} | {rv} | {r['box_count']}/8 | "
                        f"{c.get('type', '-')}: {c.get('headline', '')[:80]} |")
     out += ["", "**Trades**"]
     if not touched:

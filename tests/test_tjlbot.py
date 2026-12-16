@@ -344,6 +344,27 @@ def test_recheck_adds_a_name_that_qualifies_after_the_open(tmp_path):
     assert _kind(bot, "recheck")[-1]["added"] == ["MU"]
 
 
+def test_recheck_gap_in_report_and_crosscheck(tmp_path):
+    """The re-check stores the live gap; the report shows both, and the Webull cross-check (premarket data)
+    compares the 9:00 gap, not the live one (12-15 NET: +7.8% live vs +5.3% Webull premarket was a false flag)."""
+    from tjlbot import crosscheck
+    bot, clk = _recheck_bot(tmp_path)
+    bot.api.px.update(MU=104.0, NVDA=100.4)
+    bot.recheck(at(clk, "09:35"))
+    at(clk, "16:12")
+    bot.eod()
+    md = open(os.path.join(bot.dd, "report.md")).read()
+    assert "| MU | +4.0% at 09:35 (9:00 +0.2%) |" in md
+    prior = bot.plan["all_rows"]["MU"]["prior_close"]
+    pmh = bot.plan["all_rows"]["MU"]["pmh"]
+    bar = {"date": dt.date.fromisoformat(DAY) if isinstance(DAY, str) else DAY, "session": "PRE",
+           "t": et(DAY, "08:55"), "open": pmh, "high": pmh, "low": pmh, "close": prior * 1.002,
+           "volume": bot.plan["all_rows"]["MU"]["pm_vol"]}
+    out = crosscheck.run(bot.dd, {"MU": {"pre_close": prior}}, {"MU": [bar]}, str(bar["date"]))
+    assert out["names"]["MU"]["bot_gap"] == pytest.approx(0.002)
+    assert not any(x.startswith("gap") for i in out["data_issues"] for x in i["issues"])
+
+
 def test_recheck_alert_text():
     from tjlbot import alerts
     assert "MU" in alerts.message("recheck", {"added": ["MU"]})
