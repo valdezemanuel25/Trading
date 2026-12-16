@@ -10,6 +10,9 @@ on:
       mode:
         description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py)"
         default: replay
+      trigger:
+        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger (comparison)"
+        default: pmh
       date:
         description: "day mode: one or more dates (YYYY-MM-DD, space-separated)"
         default: ""
@@ -91,17 +94,18 @@ jobs:
       - name: Bot's paper book (for the comparison)
         run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
       - name: Replay
-        run: python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json
+        run: python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json --trigger "${{ inputs.trigger || 'pmh' }}"
       - uses: actions/upload-artifact@v4
         with:
           name: tjl-backtest
           path: out
       - name: Commit the results
         run: |
-          mkdir -p runs/tjl-backtest
-          cp out/report.md out/trades.csv out/summary.json runs/tjl-backtest/
+          dest=runs/tjl-backtest; [ "${{ inputs.trigger }}" = "or15" ] && dest=runs/tjl-backtest/or15
+          mkdir -p "$dest"
+          cp out/report.md out/trades.csv out/summary.json "$dest"/
           git config user.name "tjl-backtest"
           git config user.email "tjl-backtest@users.noreply.github.com"
           git add runs/tjl-backtest
-          git diff --cached --quiet || git commit -qm "tjl-backtest results ($REPLAY_FROM to $REPLAY_TO)"
+          git diff --cached --quiet || git commit -qm "tjl-backtest ${{ inputs.trigger }} results ($REPLAY_FROM to $REPLAY_TO)"
           git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"

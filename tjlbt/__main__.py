@@ -45,7 +45,7 @@ def replay(a):
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
     caps = caps.get("caps", caps)
-    rp = Replay(daily, intra, caps)
+    rp = Replay(daily, intra, caps, trigger_mode=a.trigger)
     d = dt.date.fromisoformat(a.start)
     end = dt.date.fromisoformat(a.end)
     from tjl import sessions
@@ -96,6 +96,8 @@ def main(argv=None):
     r.add_argument("--start", required=True)
     r.add_argument("--end", required=True)
     r.add_argument("--out", required=True)
+    r.add_argument("--trigger", default="pmh", choices=["pmh", "or15"],
+                   help="pmh = the bot's rules; or15 = 15-min opening range high as the trigger, A from 9:45")
     r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
     d = sub.add_parser("day", help="one past day through the bot's own code (tjlbt/dayrun.py)")
     d.add_argument("--date", required=True)
