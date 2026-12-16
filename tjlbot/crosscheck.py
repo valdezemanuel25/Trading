@@ -45,19 +45,21 @@ def run(day_dir, snapshot, pre_bars, date):
         pm = _pre_stats(pre_bars.get(t, []), day, 9 * 60) if pre_bars.get(t) else None
         m = (ac.get("all") or {}).get(t, {})
         r = rows.get(t)
+        # A name the re-check added after the open carries its live gap; Webull's is premarket, so compare 9:00 gaps.
+        gap9 = r and (r.get("recheck") or {}).get("gap_9am", r["gap"])
         rec = {"webull_prior_close": prior, "bot_prior_close": (m.get("levels") or {}).get("prior_close")}
         if pm and prior:
             rec.update(webull_gap=pm["pm_last"] / prior - 1, webull_pmh=pm["pmh"], webull_pm_vol=pm["pm_vol"],
                        webull_pm_rvol=pm["pm_rvol"])
         if r:
-            rec.update(bot_gap=r["gap"], bot_pmh=r["pmh"], bot_pm_vol=r["pm_vol"], bot_pm_rvol=r.get("pm_rvol"))
+            rec.update(bot_gap=gap9, bot_pmh=r["pmh"], bot_pm_vol=r["pm_vol"], bot_pm_rvol=r.get("pm_rvol"))
         out["names"][t] = rec
         issues = []
         if prior and rec["bot_prior_close"] and abs(rec["bot_prior_close"] / prior - 1) > 0.002:
             issues.append(f"prior close {rec['bot_prior_close']:.2f} (bot) vs {prior:.2f} (Webull)")
         if r and "webull_gap" in rec:
-            if abs(rec["webull_gap"] - r["gap"]) > GAP_TOL or (rec["webull_gap"] >= C.GAP_MIN) != (r["gap"] >= C.GAP_MIN):
-                issues.append(f"gap {r['gap'] * 100:+.1f}% (bot) vs {rec['webull_gap'] * 100:+.1f}% (Webull)")
+            if abs(rec["webull_gap"] - gap9) > GAP_TOL or (rec["webull_gap"] >= C.GAP_MIN) != (gap9 >= C.GAP_MIN):
+                issues.append(f"gap {gap9 * 100:+.1f}% (bot) vs {rec['webull_gap'] * 100:+.1f}% (Webull)")
             if r["pmh"] and abs(rec["webull_pmh"] / r["pmh"] - 1) > PX_TOL:
                 issues.append(f"premarket high {r['pmh']:.2f} (bot) vs {rec['webull_pmh']:.2f} (Webull)")
             if max(r["pm_vol"], rec["webull_pm_vol"]) >= C.PM_VOL_MIN and \
