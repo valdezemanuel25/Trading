@@ -87,6 +87,39 @@ def test_replay_gap_day_trades():
     assert "1 trades" in md
 
 
+def _gap_setup():
+    test_day = dt.date(2025, 6, 10)
+    days = _days(sessions.prev_trading_day(test_day), 300)
+    tick = "NVDA"
+    daily = {tick: _daily(days, 50, 0.003)}
+    for s in ("SPY", "QQQ", "SMH", "IGV", "XLE", "XBI"):
+        daily[s] = _daily(days, 400, 0.002, rng=0.01)
+    closes = {}
+    all_days = days + [test_day]
+    for i, d in enumerate(all_days[1:], 1):
+        closes[d] = daily[tick][i - 1]["close"]
+    intra = {tick: _intraday(all_days[-20:], closes, test_day)}
+    return test_day, tick, daily, intra
+
+
+def test_or15_variant_uses_opening_range_high_from_945():
+    test_day, tick, daily, intra = _gap_setup()
+    today = [b for b in intra[tick] if b["date"] == test_day and b["session"] == "RTH"]
+    orh = max(b["high"] for b in today[:3])
+    b945 = today[3]
+    b945["high"] = orh * 1.004            # the 9:45 bar breaks the opening range high
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="or15")
+    rp.run_day(test_day)
+    assert len(rp.trades) == 1
+    t = rp.trades[0]
+    assert t["entry_time"] == "09:45" and t["version"] == "A" and abs(t["level"] - orh) < 1e-9
+    assert t["stop"] <= round(orh * 0.99, 4) + 1e-4
+    # the bot's own rules on the same bars: nothing before 10:00
+    rp2 = Replay(daily, intra, {tick: 2e12})
+    rp2.run_day(test_day)
+    assert all(x["entry_time"] >= "10:00" for x in rp2.trades)
+
+
 def test_summary_drawdown():
     tr = [{"pnl": p, "r": p / 100, "date": f"2025-01-0{i + 1}"} for i, p in enumerate([100, -50, -80, 40, 200])]
     s = stats.summary(tr)

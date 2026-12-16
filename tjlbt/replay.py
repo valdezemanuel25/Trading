@@ -40,6 +40,9 @@ def patch_calendar():
     sessions.YEARS |= {2023, 2024, 2025}
 
 
+OR_END = 9 * 60 + 45     # or15 variant: the opening range is the 9:30, 9:35 and 9:40 5m bars
+
+
 def _m(hhmm):
     return int(hhmm[:2]) * 60 + int(hhmm[3:])
 
@@ -77,8 +80,15 @@ def trade_pnl_at(tr, tm):
 
 
 class Replay:
-    def __init__(self, daily, intraday, caps, log=print):
-        """daily: {sym: daily bars} for the universe + ETFs. intraday: {sym: 5m bars}. caps: {ticker: market cap}."""
+    def __init__(self, daily, intraday, caps, log=print, trigger_mode="pmh"):
+        """daily: {sym: daily bars} for the universe + ETFs. intraday: {sym: 5m bars}. caps: {ticker: market cap}.
+        trigger_mode: "pmh" = the bot's rules; "or15" = one comparison variant (2026-12-15, user asked to see it):
+        the 15-minute opening range high (9:30-9:45 ET bars) replaces the premarket high as the trigger and in A's
+        stop, and A may enter from 9:45 instead of 10:00. Everything else unchanged (B still from 10:05)."""
+        if trigger_mode not in ("pmh", "or15"):
+            raise ValueError(f"unknown trigger_mode {trigger_mode}")
+        self.trigger_mode = trigger_mode
+        self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
         patch_calendar()
         self.daily = daily
         self.stock = {s: b for s, b in daily.items() if s in C.TICKER_GROUP}
@@ -126,7 +136,7 @@ class Replay:
         rows = ms["all_rows"]
         bars = {t: self.intra[t].on(day) for t in set(ms.get("ranked", [])) | set(final) if t in self.intra}
         today = []                      # this day's replay trades
-        for m in range(C.WINDOW["A"][0], C.WINDOW["A"][1] + 1, 5):
+        for m in range(self.a_start, C.WINDOW["A"][1] + 1, 5):
             if len(today) >= C.MAX_TRADES_PER_DAY:
                 break
             for t in final:
@@ -165,6 +175,11 @@ class Replay:
         if not pre:
             return None
         pmh = max(b["high"] for b in pre)
+        if self.trigger_mode == "or15":
+            orb = [b for b in rth_before if minutes_et(b["t"]) < OR_END]
+            if len(orb) < 3:
+                return None
+            pmh = max(b["high"] for b in orb)      # the opening range high stands in for PMH (trigger and A's stop)
         level = max([pmh] + [b["high"] for b in rth_before])
         if cur["high"] <= level:
             return None
@@ -173,7 +188,7 @@ class Replay:
         stops = {"A": min(pmh * 0.99, lod), "B": lod * 0.99}
         cutoff = m - S.SIP_DELAY_MIN - 1
         rvol_b, _n = trigger.intraday_rvol(hist, day, cutoff, b5) if hist else (None, 0)
-        conds = {"A": C.WINDOW["A"][0] <= m <= C.WINDOW["A"][1] and bool(row.get("a_rvol_ok")),
+        conds = {"A": self.a_start <= m <= C.WINDOW["A"][1] and bool(row.get("a_rvol_ok")),
                  "B": C.WINDOW["B"][0] <= m <= C.WINDOW["B"][1] and rvol_b is not None and rvol_b >= C.RVOL_B}
         if not row.get("tradable", row.get("core")):
             return None
