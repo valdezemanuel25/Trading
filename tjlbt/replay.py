@@ -80,11 +80,13 @@ def trade_pnl_at(tr, tm):
 
 
 class Replay:
-    def __init__(self, daily, intraday, caps, log=print, trigger_mode="pmh"):
+    def __init__(self, daily, intraday, caps, log=print, trigger_mode="pmh", vix=None, vix_max=None):
         """daily: {sym: daily bars} for the universe + ETFs. intraday: {sym: 5m bars}. caps: {ticker: market cap}.
         trigger_mode: "pmh" = the bot's rules; "or15" = one comparison variant (2026-12-15, user asked to see it):
         the 15-minute opening range high (9:30-9:45 ET bars) replaces the premarket high as the trigger and in A's
-        stop, and A may enter from 9:45 instead of 10:00. Everything else unchanged (B still from 10:05)."""
+        stop, and A may enter from 9:45 instead of 10:00. Everything else unchanged (B still from 10:05).
+        vix / vix_max: one comparison variant (2026-12-16, tjlbt/vix.py): {date: VIX close}; with vix_max set, a day
+        whose prior VIX close is above it has no trades."""
         if trigger_mode not in ("pmh", "or15"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
@@ -98,6 +100,7 @@ class Replay:
         self.log = log
         self.trades = []          # closed replay trades, in entry order
         self.ab_last = None
+        self.vix, self.vix_max = vix, vix_max
         self.days = []            # per-day records
 
     # ---------- one day ----------
@@ -107,6 +110,12 @@ class Replay:
         if sessions.is_half_day(day):
             rec["notes"].append("half day: no trades")
             return rec
+        if self.vix is not None:
+            from .vix import prior_close
+            rec["vix_prev"] = prior_close(self.vix, day)
+            if self.vix_max is not None and rec["vix_prev"] is not None and rec["vix_prev"] > self.vix_max:
+                rec["notes"].append(f"VIX prior close {rec['vix_prev']:.2f} > {self.vix_max:g}: day skipped")
+                return rec
         prior = sessions.prev_trading_day(day)
         ac = after_close.run(self.stock, self.etf, self.snap, {}, asof=prior)
         if ac["session"] != prior.isoformat():
