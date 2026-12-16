@@ -33,7 +33,7 @@
    "group": "Software",
    "prior_close": 439.64,
    "pdh": 448.115,
-   "gap": 0.025839323082522014,
+   "gap": 0.03191247384223472,
    "pmh": 452.0,
    "pml": 447.49,
    "pm_last": 451.0,
@@ -42,15 +42,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
+    "gap >= 3%": true,
     "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": true,
@@ -60,7 +60,7 @@
     "8": true,
     "9": true
    },
-   "box_count": 5,
+   "box_count": 6,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -70,7 +70,39 @@
    "pos52": 0.8782448764800125,
    "mcap": 360944440000.0,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 453.67,
+    "gap_9am": 0.0258,
+    "level": 454.01
+   },
+   "plan": {
+    "trigger": 452.0,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 447.48,
+     "one_r": 4.519999999999982,
+     "stop_pct": 0.00999999999999996,
+     "notional": 12500.0,
+     "leverage": 6,
+     "margin": 2083.33,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 443.0151,
+     "one_r": 8.984899999999982,
+     "stop_pct": 0.019878097345132704,
+     "notional": 6288.33,
+     "leverage": 3,
+     "margin": 2096.11,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   {
    "ticker": "NET",
@@ -511,7 +543,8 @@
   }
  ],
  "final": [
-  "NET"
+  "NET",
+  "PANW"
  ],
  "ranked": [],
  "final_rows": {
@@ -591,16 +624,14 @@
      "capped": false
     }
    }
-  }
- },
- "all_rows": {
+  },
   "PANW": {
    "ticker": "PANW",
    "liquid": "xyz:PANW",
    "group": "Software",
    "prior_close": 439.64,
    "pdh": 448.115,
-   "gap": 0.025839323082522014,
+   "gap": 0.03191247384223472,
    "pmh": 452.0,
    "pml": 447.49,
    "pm_last": 451.0,
@@ -609,15 +640,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
+    "gap >= 3%": true,
     "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": true,
@@ -627,7 +658,7 @@
     "8": true,
     "9": true
    },
-   "box_count": 5,
+   "box_count": 6,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -637,7 +668,118 @@
    "pos52": 0.8782448764800125,
    "mcap": 360944440000.0,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 453.67,
+    "gap_9am": 0.0258,
+    "level": 454.01
+   },
+   "plan": {
+    "trigger": 452.0,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 447.48,
+     "one_r": 4.519999999999982,
+     "stop_pct": 0.00999999999999996,
+     "notional": 12500.0,
+     "leverage": 6,
+     "margin": 2083.33,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 443.0151,
+     "one_r": 8.984899999999982,
+     "stop_pct": 0.019878097345132704,
+     "notional": 6288.33,
+     "leverage": 3,
+     "margin": 2096.11,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
+  }
+ },
+ "all_rows": {
+  "PANW": {
+   "ticker": "PANW",
+   "liquid": "xyz:PANW",
+   "group": "Software",
+   "prior_close": 439.64,
+   "pdh": 448.115,
+   "gap": 0.03191247384223472,
+   "pmh": 452.0,
+   "pml": 447.49,
+   "pm_last": 451.0,
+   "pm_vol": 62439.0,
+   "pm_rvol": 0.3770495409519989,
+   "rvol_days": 14,
+   "source": "5m PRE bars",
+   "checks": {
+    "gap >= 3%": true,
+    "above prior-day high": true,
+    "premarket vol >= 20k": true,
+    "full session": true
+   },
+   "core": true,
+   "a_rvol_ok": false,
+   "boxes": {
+    "1": true,
+    "2": true,
+    "3": false,
+    "4": true,
+    "5": false,
+    "6": null,
+    "7": true,
+    "8": true,
+    "9": true
+   },
+   "box_count": 6,
+   "aplus_if_catalyst": false,
+   "blocked": null,
+   "outside_spy_rule": true,
+   "near_resistance": null,
+   "adr20": 0.06017676624445504,
+   "ext20": 0.09240356613956435,
+   "pos52": 0.8782448764800125,
+   "mcap": 360944440000.0,
+   "earnings": null,
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 453.67,
+    "gap_9am": 0.0258,
+    "level": 454.01
+   },
+   "plan": {
+    "trigger": 452.0,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 447.48,
+     "one_r": 4.519999999999982,
+     "stop_pct": 0.00999999999999996,
+     "notional": 12500.0,
+     "leverage": 6,
+     "margin": 2083.33,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 443.0151,
+     "one_r": 8.984899999999982,
+     "stop_pct": 0.019878097345132704,
+     "notional": 6288.33,
+     "leverage": 3,
+     "margin": 2096.11,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   "NET": {
    "ticker": "NET",
