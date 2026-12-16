@@ -5,3 +5,5 @@
 {"ts": "2026-12-16T09:35:19-05:00", "kind": "recheck", "added": ["PANW"], "checked": 9, "rows": {"PANW": {"time": "09:35", "price": 453.67, "gap_9am": 0.0258, "level": 454.01}}}
 {"ts": "2026-12-16T09:45:26-05:00", "kind": "heartbeat", "ticks": 61, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-16T10:00:43-05:00", "kind": "heartbeat", "ticks": 91, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
+{"ts": "2026-12-16T10:06:21-05:00", "kind": "setup not taken", "ticker": "PANW", "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)"}
+{"ts": "2026-12-16T10:15:58-05:00", "kind": "heartbeat", "ticks": 121, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}

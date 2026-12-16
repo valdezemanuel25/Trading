@@ -22,10 +22,138 @@
    "headline": "Stifel Raises Palo Alto Networks Price Target to $510"
   }
  },
- "skipped": {},
+ "skipped": {
+  "PANW": {
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)",
+   "time": "10:06",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-16",
+    "time_et": "10:06",
+    "ticker": "PANW",
+    "liquid": "xyz:PANW",
+    "group": "Software",
+    "chart": {
+     "pmh": 452.0,
+     "hod_before": 454.42,
+     "hod": 454.9,
+     "lod": 445.4528,
+     "last": 454.9,
+     "cur_high": 454.9,
+     "last_done_close": 453.47,
+     "last_done_time": "10:00",
+     "vwap": 450.3741002120057,
+     "ema8": 450.45001542120497,
+     "ema21": 450.3258951178462,
+     "rth_vol": 698331.0
+    },
+    "pmh": 452.0,
+    "trigger_level": 454.42,
+    "confirm_5m": true,
+    "rvol_b": 0.6743386925502338,
+    "rvol_days": 14,
+    "pm_rvol": 0.3770495409519989,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [],
+    "real": null,
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": true,
+     "7": true,
+     "8": true,
+     "9": true
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 2.08,
+      "notional": 6017.2,
+      "leverage": 3,
+      "margin": 2005.73,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 445.4528,
+      "liquid_entry_ref": 454.9,
+      "liquid_stop": 445.45,
+      "one_r_liquid": 9.45,
+      "quantity": 13.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 464.35,
+        "quantity": 4.0
+       },
+       {
+        "r": 2.0,
+        "price": 473.79,
+        "quantity": 4.0
+       }
+      ],
+      "breakeven_at": 464.35
+     },
+     "B": {
+      "stop_pct": 3.06,
+      "notional": 4090.83,
+      "leverage": 2,
+      "margin": 2045.41,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 440.9983,
+      "liquid_entry_ref": 454.9,
+      "liquid_stop": 441.0,
+      "one_r_liquid": 13.9,
+      "quantity": 8.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 465.33,
+        "quantity": 2.0
+       }
+      ],
+      "breakeven_at": 468.8
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "Stifel Raises Palo Alto Networks Price Target to $510",
+    "catalyst_type": "Analyst upgrade",
+    "gap": 0.03191247384223472,
+    "row": {
+     "adr20": 0.06017676624445504,
+     "ext20": 0.09240356613956435,
+     "pos52": 0.8782448764800125,
+     "prior_close": 439.64,
+     "pdh": 448.115,
+     "pm_vol": 62439.0
+    },
+    "notion": [],
+    "outside_spy_rule": true
+   }
+  }
+ },
  "notes": [],
  "spy": "Trend down",
- "last_tick": "2026-12-16T10:05:48-05:00",
+ "last_tick": "2026-12-16T10:15:58-05:00",
  "recheck_at": 575,
  "rechecks": 2
 }
