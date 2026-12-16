@@ -45,7 +45,7 @@ def compare(base_csv, test_csv, start, end):
                                                                and t.get("side") == side])))
     exits = {}
     for t in test:
-        exits.setdefault((t["side"], t["exit_reason"]), []).append(t)
+        exits.setdefault((t.get("side", ""), t["exit_reason"]), []).append(t)
     out += ["", "## Exits", "", "| Side | Exit | Trades | Net $ |", "|---|---|---|---|"]
     for (side, why), g in sorted(exits.items()):
         out.append(f"| {side} | {why} | {len(g)} | ${sum(t['pnl'] for t in g):+,.0f} |")
