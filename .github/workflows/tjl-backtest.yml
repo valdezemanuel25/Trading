@@ -13,6 +13,9 @@ on:
       trigger:
         description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger (comparison)"
         default: pmh
+      vix_max:
+        description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
+        default: ""
       date:
         description: "day mode: one or more dates (YYYY-MM-DD, space-separated)"
         default: ""
@@ -93,8 +96,16 @@ jobs:
         run: python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end "$REPLAY_TO"
       - name: Bot's paper book (for the comparison)
         run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
+      - name: VIX history (Cboe, free; not committed)
+        if: inputs.vix_max != ''
+        run: curl -fsSL -o vix.csv https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv && head -2 vix.csv && tail -1 vix.csv
       - name: Replay
-        run: python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json --trigger "${{ inputs.trigger || 'pmh' }}"
+        run: |
+          extra=""; [ -n "${{ inputs.vix_max }}" ] && extra="--vix vix.csv --vix-max ${{ inputs.vix_max }}"
+          python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json --trigger "${{ inputs.trigger || 'pmh' }}" $extra
+      - name: VIX comparison with the committed bot's-rules run
+        if: inputs.vix_max != ''
+        run: python -m tjlbt vixcompare --vix vix.csv --vix-max "${{ inputs.vix_max }}" --base runs/tjl-backtest/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
       - uses: actions/upload-artifact@v4
         with:
           name: tjl-backtest
@@ -102,10 +113,12 @@ jobs:
       - name: Commit the results
         run: |
           dest=runs/tjl-backtest; [ "${{ inputs.trigger }}" = "or15" ] && dest=runs/tjl-backtest/or15
+          [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
           mkdir -p "$dest"
           cp out/report.md out/trades.csv out/summary.json "$dest"/
+          [ -f out/compare.md ] && cp out/compare.md "$dest"/
           git config user.name "tjl-backtest"
           git config user.email "tjl-backtest@users.noreply.github.com"
           git add runs/tjl-backtest
-          git diff --cached --quiet || git commit -qm "tjl-backtest ${{ inputs.trigger }} results ($REPLAY_FROM to $REPLAY_TO)"
+          git diff --cached --quiet || git commit -qm "tjl-backtest ${{ inputs.trigger }} ${{ inputs.vix_max && format('vix{0} ', inputs.vix_max) || '' }}results ($REPLAY_FROM to $REPLAY_TO)"
           git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"

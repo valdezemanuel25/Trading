@@ -146,3 +146,25 @@ def _m1_from_5m(b5):
             out.append({"t": (b["t"] + dt.timedelta(minutes=k)).isoformat(), "o": o, "h": max(o, c), "l": min(o, c),
                         "c": c, "v": b["volume"] / 5})
     return out
+
+
+def test_vix_skip_day(tmp_path):
+    from tjlbt import vix as V
+    test_day, tick, daily, intra = _gap_setup()
+    prior = sessions.prev_trading_day(test_day)
+    p = tmp_path / "vix.csv"
+    p.write_text(f"DATE,OPEN,HIGH,LOW,CLOSE\n{prior:%m/%d/%Y},24,27,23,26.5\n")
+    vix = V.load(str(p))
+    assert V.prior_close(vix, test_day) == 26.5 and V.bucket(26.5) == "25-30" and V.bucket(None) == "unknown"
+    rp = Replay(daily, intra, {tick: 2e12}, vix=vix, vix_max=25)
+    rec = rp.run_day(test_day)
+    assert rp.trades == [] and rec["vix_prev"] == 26.5 and "skipped" in rec["notes"][0]
+    rp2 = Replay(daily, intra, {tick: 2e12}, vix=vix, vix_max=30)    # below the threshold: trades as usual
+    rp2.run_day(test_day)
+    assert len(rp2.trades) == 1
+    base = tmp_path / "base.csv"
+    stats.write_csv(str(base), rp2.trades)
+    test = tmp_path / "test.csv"
+    stats.write_csv(str(test), [])
+    md = V.compare(str(base), str(test), vix, 25, "a", "b")
+    assert "VIX 25-30" in md and "skips: 1" in md

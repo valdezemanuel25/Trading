@@ -45,7 +45,11 @@ def replay(a):
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
     caps = caps.get("caps", caps)
-    rp = Replay(daily, intra, caps, trigger_mode=a.trigger)
+    vix = None
+    if a.vix:
+        from . import vix as V
+        vix = V.load(a.vix)
+    rp = Replay(daily, intra, caps, trigger_mode=a.trigger, vix=vix, vix_max=a.vix_max)
     d = dt.date.fromisoformat(a.start)
     end = dt.date.fromisoformat(a.end)
     from tjl import sessions
@@ -99,12 +103,30 @@ def main(argv=None):
     r.add_argument("--trigger", default="pmh", choices=["pmh", "or15"],
                    help="pmh = the bot's rules; or15 = 15-min opening range high as the trigger, A from 9:45")
     r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
+    r.add_argument("--vix", help="Cboe VIX_History.csv (tjlbt/vix.py)")
+    r.add_argument("--vix-max", type=float, help="with --vix: skip days whose prior VIX close is above this")
+    v = sub.add_parser("vixcompare", help="bot's rules vs the VIX skip-day run, by VIX level (tjlbt/vix.py)")
+    v.add_argument("--vix", required=True)
+    v.add_argument("--vix-max", type=float, required=True)
+    v.add_argument("--base", required=True, help="trades.csv of the bot's rules")
+    v.add_argument("--test", required=True, help="trades.csv of the skip-day run")
+    v.add_argument("--start", required=True)
+    v.add_argument("--end", required=True)
+    v.add_argument("--out", required=True)
     d = sub.add_parser("day", help="one past day through the bot's own code (tjlbt/dayrun.py)")
     d.add_argument("--date", required=True)
     d.add_argument("--state", required=True, help="dir with caps.json, earnings.json, runs/tjl-bot/book.json")
     d.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day}[a.cmd](a)
+    {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare}[a.cmd](a)
+
+
+def cmd_vixcompare(a):
+    from . import vix as V
+    md = V.compare(a.base, a.test, V.load(a.vix), a.vix_max, a.start, a.end)
+    with open(a.out, "w") as f:
+        f.write(md + "\n")
+    print(md)
 
 
 def cmd_day(a):
