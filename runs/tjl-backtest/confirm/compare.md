@@ -9,6 +9,18 @@ One comparison, asked for on 2026-12-16. Every break of the bot's level (the hig
 |   longs | 136 | 42% | $+67 / $-77 | -0.079R | 0.63 | $-2,234 | $2,666 |
 |   shorts | 133 | 31% | $+177 / $-140 | -0.493R | 0.57 | $-5,589 | $5,589 |
 
+Verdict: worse on both sides. Combined it loses $7,823 against the bot's +$101, with a $7,902 drawdown. Longs lose
+$2,234: waiting one candle buys higher than the bot's entry at the level, with the same wide stop, and most longs end
+at the 15:50 time exit without reaching +1R. Shorts lose $5,589: 89 of 133 were stopped at the breakout candle's
+high, so a failed confirmation candle did not mean the breakout had failed. Volume made no difference: trades that
+would have passed the bot's volume test lost about as much per trade as the ones that would have failed. Every year
+loses on both sides. The bot stays as it is.
+
+Sizing for shorts: the bot's formula (risk / per-share risk, $25k notional cap) works the same way for a short and
+is what this replay used. The live bot cannot short today: it is long only by rule, places only sell stops, and its
+reconcile, carry and 15:52 backstop code assume long positions. Shorting on Alpaca paper also needs an easy-to-borrow
+stock.
+
 ## By the bot's volume conditions at the breakout candle
 
 Pass = version A's premarket RVOL or version B's intraday RVOL would have passed.
