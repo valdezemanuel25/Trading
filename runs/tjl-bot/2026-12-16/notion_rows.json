@@ -1,0 +1,20 @@
+[
+ {
+  "key": "2026-12-16 PANW (skipped)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-16 PANW (skipped)",
+   "date:Date:start": "2026-12-16",
+   "date:Date:is_datetime": 0,
+   "Ticker": "PANW",
+   "Status": "Skipped",
+   "Grade": "Normal",
+   "Sector": "Software",
+   "SPY regime": "Trend down",
+   "Gap %": 3.19,
+   "Premarket RVOL": 0.38,
+   "Trigger price": 454.42,
+   "Notes": "Executor: Alpaca paper bot; not taken at 10:06: A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time); would-be A sim -1.00R; would-be B sim -1.00R"
+  }
+ }
+]
