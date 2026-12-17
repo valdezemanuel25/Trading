@@ -6,13 +6,17 @@ workers_dev = true
 # Secrets (GITHUB_TOKEN, ALPACA_KEY_ID, ALPACA_SECRET_KEY) are kept anyway.
 keep_vars = true
 
-# UTC. Each ET slot appears twice (EDT and EST); the Worker starts the workflow only from the line that matches
-# the New York clock. Slots: 8:38 ET main start, 10:25 ET backup, 14:15 ET afternoon hand-over. Weekdays only.
-# The fourth line is the close-all backstop (src/backstop.js): 12:52 and 15:52 ET, both DST lines; it acts only when
-# Alpaca says the market closes within 10 minutes (15:52 normally, 12:52 on a half day). Free plan: 5 crons at most.
+# UTC. Two cron lines (Cloudflare Free allows 5 per account; this Worker used 4 until 2026-12, now 2).
+# Line 1 (START_CRON in src/index.js) holds all three start slots in both DST offsets: 8:38 ET main start =
+# 12:38/13:38 UTC, 10:25 backup = 14:25/15:25, 14:15 afternoon hand-over = 18:15/19:15. Minutes x hours make it fire
+# 18 times a weekday; the Worker starts the workflow only when the fire's scheduled time is exactly 8:38, 10:25 or
+# 14:15 on the New York clock (3 starts a weekday), and this line never runs the backstop.
+# Line 2 (BACKSTOP_CRON) is the close-all backstop (src/backstop.js): 12:52 and 15:52 ET, both DST lines; it acts only
+# when Alpaca says the market closes within 10 minutes (15:52 normally, 12:52 on a half day). It never starts the bot.
 # Day names, not numbers: Cloudflare counts 1 = Sunday, so "1-5" meant Sunday-Thursday and skipped every Friday.
+# A test (tjl-starter/test/schedule.test.mjs) checks these strings against src/index.js and simulates a year of fires.
 [triggers]
-crons = ["38 12,13 * * MON-FRI", "25 14,15 * * MON-FRI", "15 18,19 * * MON-FRI", "52 16,17,19,20 * * MON-FRI"]
+crons = ["15,25,38 12-15,18-19 * * MON-FRI", "52 16,17,19,20 * * MON-FRI"]
 
 # Keep the Worker's logs (Workers & Pages > tjl-starter > Logs), so a failed start can be read afterwards.
 [observability]
