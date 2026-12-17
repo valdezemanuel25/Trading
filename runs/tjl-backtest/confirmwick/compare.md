@@ -1,4 +1,4 @@
-# Confirm-or-reverse rule vs the bot's rules (replay, 2024-02-01 to 2026-12-08)
+# Confirm-or-reverse, short stop at the next candle's high, vs the bot's rules (replay, 2024-02-01 to 2026-12-08)
 
 One comparison, asked for on 2026-12-16. Every break of the bot's level (the higher of the premarket high and the earlier high of day) on the morning scan's final names, 10:00 to 15:30 ET, with no volume condition. When the next 5-minute candle closes above the breakout candle's close: long; below it: short. Entry at that close. Long stop: the bot's A stop; short stop: the breakout candle's high. Exits: 1/3 at +1R, 1/3 at +2R, last third on a 5-minute close through the 21 EMA, flat at 15:50. Same sizing, daily budget and 2-trade cap as the bot. No other settings were tried.
 
@@ -8,6 +8,14 @@ One comparison, asked for on 2026-12-16. Every break of the bot's level (the hig
 | Confirm-or-reverse, all | 269 | 35% | $+109 / $-113 | -0.344R | 0.51 | $-9,764 | $9,843 |
 |   longs | 136 | 42% | $+67 / $-77 | -0.079R | 0.63 | $-2,234 | $2,666 |
 |   shorts | 133 | 27% | $+175 / $-142 | -0.616R | 0.45 | $-7,530 | $7,530 |
+
+Variant run 2026-12-17 at the user's request: the same rule, but the short's stop is the high (wick) of the candle
+after the breakout candle, not the breakout candle's high. Longs are unchanged (identical to runs/tjl-backtest/confirm/).
+
+Verdict: the shorts get worse, -$7,530 against -$5,589 with the breakout-high stop. Of the 133 shorts, 83 got a
+tighter stop (the next candle's high was below the breakout high): those went from -$4,251 to -$5,190. The 47 that got
+a wider stop went from -$1,133 to -$2,135: a wider stop meant fewer shares, but when it was hit the loss was still a
+full 1R. On PANW 2026-12-16 this stop would have held and won, but across the sample it did not help.
 
 ## By the bot's volume conditions at the breakout candle
 
