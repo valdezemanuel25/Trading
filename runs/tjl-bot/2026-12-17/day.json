@@ -22,8 +22,136 @@
    "headline": "Merck and Moderna Announce Phase 2 INTerpath-005 Trial Expansion"
   }
  },
- "skipped": {},
+ "skipped": {
+  "AMD": {
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)",
+   "time": "10:12",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-17",
+    "time_et": "10:12",
+    "ticker": "AMD",
+    "liquid": "xyz:AMD",
+    "group": "Semis",
+    "chart": {
+     "pmh": 475.05,
+     "hod_before": 487.8,
+     "hod": 489.01,
+     "lod": 471.92,
+     "last": 489.01,
+     "cur_high": 489.01,
+     "last_done_close": 485.82,
+     "last_done_time": "10:05",
+     "vwap": 482.1680033202384,
+     "ema8": 483.1026043215581,
+     "ema21": 477.97314880958686,
+     "rth_vol": 4872059.0
+    },
+    "pmh": 475.05,
+    "trigger_level": 487.8,
+    "confirm_5m": true,
+    "rvol_b": 1.352590026830272,
+    "rvol_days": 14,
+    "pm_rvol": 0.9547355352135286,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [],
+    "real": null,
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": false,
+     "6": false,
+     "7": true,
+     "8": false,
+     "9": true
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 3.83,
+      "notional": 3267.04,
+      "leverage": 2,
+      "margin": 1633.52,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 470.2995,
+      "liquid_entry_ref": 489.01,
+      "liquid_stop": 470.3,
+      "one_r_liquid": 18.71,
+      "quantity": 6.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 507.72,
+        "quantity": 2.0
+       },
+       {
+        "r": 2.0,
+        "price": 526.43,
+        "quantity": 2.0
+       }
+      ],
+      "breakeven_at": 507.72
+     },
+     "B": {
+      "stop_pct": 4.46,
+      "notional": 2802.67,
+      "leverage": 2,
+      "margin": 1401.34,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 467.2008,
+      "liquid_entry_ref": 489.01,
+      "liquid_stop": 467.2,
+      "one_r_liquid": 21.81,
+      "quantity": 5.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 505.37,
+        "quantity": 1.0
+       }
+      ],
+      "breakeven_at": 510.82
+     }
+    },
+    "spy_state": "Trend down",
+    "catalyst": "",
+    "catalyst_type": "None",
+    "gap": 0.03325998459676538,
+    "row": {
+     "adr20": 0.07521786240055059,
+     "ext20": 0.030056245672211324,
+     "pos52": 0.5660854773548799,
+     "prior_close": 454.45,
+     "pdh": 460.44,
+     "pm_vol": 733670.0
+    },
+    "notion": [],
+    "outside_spy_rule": true
+   }
+  }
+ },
  "notes": [],
  "spy": "Trend down",
- "last_tick": "2026-12-17T10:06:39-05:00"
+ "last_tick": "2026-12-17T10:16:50-05:00"
 }
