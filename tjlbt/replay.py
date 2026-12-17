@@ -71,12 +71,13 @@ def trade_pnl_at(tr, tm):
     if tm < tr["entry_t"]:
         return 0.0, 0.0, 0.0
     qty, entry = tr["qty"], tr["entry"]
-    real = sum(leg * (px - entry) * qty for leg, px, t in tr["legs_out"] if t <= tm)
+    sg = -1 if tr.get("side") == "short" else 1
+    real = sum(leg * sg * (px - entry) * qty for leg, px, t in tr["legs_out"] if t <= tm)
     left = sum(leg for leg, px, t in tr["legs_out"] if t > tm)
     if left <= 0:
         return real, 0.0, 0.0
     px = tr["price_at"](tm)
-    return real, left * (px - entry) * qty, left * qty * max(0.0, px - tr["stop"])
+    return real, left * sg * (px - entry) * qty, left * qty * max(0.0, sg * (px - tr["stop"]))
 
 
 class Replay:
@@ -86,8 +87,17 @@ class Replay:
         the 15-minute opening range high (9:30-9:45 ET bars) replaces the premarket high as the trigger and in A's
         stop, and A may enter from 9:45 instead of 10:00. Everything else unchanged (B still from 10:05).
         vix / vix_max: one comparison variant (2026-12-16, tjlbt/vix.py): {date: VIX close}; with vix_max set, a day
-        whose prior VIX close is above it has no trades."""
-        if trigger_mode not in ("pmh", "or15"):
+        whose prior VIX close is above it has no trades.
+        trigger_mode "confirm": one comparison variant (2026-12-16, the user's confirm-or-reverse rule). Every break of
+        the bot's level (max(premarket high, earlier high of day)) on a final name from 10:00 to 15:30, with no volume
+        condition, is a breakout candle. When the next 5m candle closes: above the breakout candle's close -> long, below
+        it -> short, equal -> nothing (later breakouts of the name still count). Entry at that close. Long: the bot's A
+        stop (min(PMH x 0.99, LOD to the entry)) and A's exits (1/3 at +1R, 1/3 at +2R, last third on a 5m close below
+        the 21 EMA, flat at 15:50). Short: stop at the breakout candle's high, the same exits mirrored. Sizing as the
+        bot's (risk / per-share risk, $25k notional cap, daily budget); trade caps as the bot's.
+        trigger_mode "confirmwick": the same, but the short's stop is the high (wick) of the candle after the breakout
+        candle, the entry candle (2026-12-17, the user's stop idea from PANW 12-16). Longs unchanged."""
+        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
@@ -145,7 +155,9 @@ class Replay:
         rows = ms["all_rows"]
         bars = {t: self.intra[t].on(day) for t in set(ms.get("ranked", [])) | set(final) if t in self.intra}
         today = []                      # this day's replay trades
-        for m in range(self.a_start, C.WINDOW["A"][1] + 1, 5):
+        confirm = self.trigger_mode in ("confirm", "confirmwick")
+        lo, hi = (self.a_start + 5, C.WINDOW["A"][1] + 5) if confirm else (self.a_start, C.WINDOW["A"][1])
+        for m in range(lo, hi + 1, 5):
             if len(today) >= C.MAX_TRADES_PER_DAY:
                 break
             for t in final:
@@ -155,11 +167,14 @@ class Replay:
                 cur = next((b for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) == m), None)
                 if cur is None:
                     continue
-                at = cur["t"]
+                at = cur["t"] + dt.timedelta(minutes=5) if confirm else cur["t"]
                 open_now = [x for x in today if any(tt > at for _, _, tt in x["legs_out"])]
                 if len(open_now) >= S.MAX_OPEN_POSITIONS:
                     continue
-                st = self._trigger(day, t, rows[t], b5, hist.get(t, []), m, cur, ms["spy"])
+                if confirm:
+                    st = self._confirm(day, t, rows[t], b5, hist.get(t, []), m, cur, rec)
+                else:
+                    st = self._trigger(day, t, rows[t], b5, hist.get(t, []), m, cur, ms["spy"])
                 if not st:
                     continue
                 # daily budget (tjlbot.risk.budget) at this bar's open, from the day's earlier replay trades
@@ -171,7 +186,8 @@ class Replay:
                 if budget < S.MIN_RISK:
                     rec["notes"].append(f"{t} {m // 60}:{m % 60:02d}: budget ${budget:.0f} < ${S.MIN_RISK}")
                     continue
-                tr = self._enter(day, t, rows[t], st, b5, min(budget, C.RISK_APLUS), ms["spy"])
+                enter = self._enter_confirm if confirm else self._enter
+                tr = enter(day, t, rows[t], st, b5, min(budget, C.RISK_APLUS), ms["spy"])
                 if tr:
                     today.append(tr)
                     self.trades.append(tr)
@@ -206,6 +222,74 @@ class Replay:
             return None
         return {"m": m, "level": level, "entry": entry, "stops": stops, "eligible": eligible, "pmh": pmh, "rvol_b": rvol_b,
                 "lod": lod}
+
+    def _confirm(self, day, t, row, b5, hist, m, cur, rec):
+        """confirm variant: bar `cur` (start minute m) is the candle after a breakout candle (start m - 5)?
+        Returns the long or short entry, or None."""
+        mb = m - 5
+        brk = next((b for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) == mb), None)
+        pre = [b for b in b5 if b["session"] == "PRE"]
+        if brk is None or not pre or not row.get("tradable", row.get("core")):
+            return None
+        pmh = max(b["high"] for b in pre)
+        rth_before = [b for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) < mb]
+        level = max([pmh] + [b["high"] for b in rth_before])
+        if brk["high"] <= level:
+            return None
+        c1, c2 = brk["close"], cur["close"]
+        if c2 == c1:
+            rec["notes"].append(f"{t} {mb // 60}:{mb % 60:02d}: next candle closed level with the breakout candle")
+            return None
+        side = "long" if c2 > c1 else "short"
+        lod = min([b["low"] for b in rth_before] + [brk["low"], cur["low"]])
+        stop = min(pmh * 0.99, lod) if side == "long" else (cur["high"] if self.trigger_mode == "confirmwick" else brk["high"])
+        if (side == "long" and stop >= c2) or (side == "short" and stop <= c2):
+            return None
+        # would the bot's volume conditions have passed at the breakout candle? (reported only, not a filter)
+        rvol_b, _n = trigger.intraday_rvol(hist, day, mb - S.SIP_DELAY_MIN - 1, b5) if hist else (None, 0)
+        a_ok = bool(row.get("a_rvol_ok"))
+        b_ok = mb >= C.WINDOW["B"][0] and rvol_b is not None and rvol_b >= C.RVOL_B
+        return {"m": m + 5, "brk_m": mb, "level": level, "entry": c2, "stop": stop, "side": side, "pmh": pmh,
+                "rvol_b": rvol_b, "lod": lod, "vol_ok": a_ok or b_ok, "c1": c1}
+
+    def _enter_confirm(self, day, t, row, st, b5, risk_cap, spy):
+        risk, outside = C.risk_for("Normal", spy)
+        risk = min(risk, risk_cap)
+        entry, stop, side = st["entry"], st["stop"], st["side"]
+        per = abs(entry - stop)
+        qty = math.floor(min(risk / (per / entry), S.NOTIONAL_CAP) / entry)
+        if qty <= 0:
+            return None
+        em = st["m"]          # entry at the close of the candle after the breakout = start of the bar at em
+        if side == "long":
+            sim = shadow.simulate(b5, day, em, entry, stop, "A")
+            exits = sim["exits"]
+        else:                 # mirror prices: a short is a long on -price (EMA and R math are linear)
+            neg = [{**b, "open": -b["open"], "high": -b["low"], "low": -b["high"], "close": -b["close"]} for b in b5]
+            sim = shadow.simulate(neg, day, em, -entry, -stop, "A")
+            exits = [(k, -px, why, tt) for k, px, why, tt in sim["exits"]]
+            sim = {**sim, "final_price": -sim["final_price"]}
+        fee = C.FEE_ROUND_TRIP_EST / (per / entry)
+        risk_actual = qty * per
+        r_net = sim["r_gross"] - fee
+        closes = {b["t"]: b["close"] for b in b5}
+
+        def price_at(tm, closes=closes):
+            ks = [k for k in closes if k < tm]
+            return closes[max(ks)] if ks else entry
+
+        t0 = next(b["t"] for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) == st["brk_m"])
+        return {"id": f"{day}-{t}-{side[0].upper()}", "date": day.isoformat(), "ticker": t, "version": "A",
+                "shadow": None, "side": side, "vol_ok": st["vol_ok"], "grade": "Normal", "outside_spy_rule": outside,
+                "entry_time": f"{em // 60:02d}:{em % 60:02d}", "entry_t": t0 + dt.timedelta(minutes=10),
+                "entry": round(entry, 4), "stop": round(stop, 4), "qty": qty, "risk_planned": round(risk, 2),
+                "risk_actual": round(risk_actual, 2), "r_gross": round(sim["r_gross"], 3), "fee_r": round(fee, 3),
+                "r": round(r_net, 3), "pnl": round(r_net * risk_actual, 2), "mfe_r": round(sim["mfe_r"], 2),
+                "mae_r": round(sim["mae_r"], 2), "exit_reason": sim["final_reason"],
+                "exit_time": sim["final_time"].strftime("%H:%M"), "status": "closed", "gap": row.get("gap"),
+                "pm_rvol": row.get("pm_rvol"), "rvol_b": st["rvol_b"], "other_version_r": {},
+                "legs_out": [(1 / 3, px, tt) for _k, px, _why, tt in exits], "price_at": price_at,
+                "level": st["level"], "entry_min": em, "stops_all": {}}
 
     def _enter(self, day, t, row, st, b5, risk_cap, spy):
         real, shadow_v = trigger.choose(st["eligible"], self.ab_last)

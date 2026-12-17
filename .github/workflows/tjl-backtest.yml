@@ -11,7 +11,7 @@ on:
         description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py)"
         default: replay
       trigger:
-        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger (comparison)"
+        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high (comparisons)"
         default: pmh
       vix_max:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
@@ -106,6 +106,9 @@ jobs:
       - name: VIX comparison with the committed bot's-rules run
         if: inputs.vix_max != ''
         run: python -m tjlbt vixcompare --vix vix.csv --vix-max "${{ inputs.vix_max }}" --base runs/tjl-backtest/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
+      - name: Confirm-or-reverse comparison with the committed bot's-rules run
+        if: inputs.trigger == 'confirm' || inputs.trigger == 'confirmwick'
+        run: python -m tjlbt confirmcompare --base runs/tjl-backtest/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
       - uses: actions/upload-artifact@v4
         with:
           name: tjl-backtest
@@ -113,6 +116,8 @@ jobs:
       - name: Commit the results
         run: |
           dest=runs/tjl-backtest; [ "${{ inputs.trigger }}" = "or15" ] && dest=runs/tjl-backtest/or15
+          [ "${{ inputs.trigger }}" = "confirm" ] && dest=runs/tjl-backtest/confirm
+          [ "${{ inputs.trigger }}" = "confirmwick" ] && dest=runs/tjl-backtest/confirmwick
           [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
           mkdir -p "$dest"
           cp out/report.md out/trades.csv out/summary.json "$dest"/
