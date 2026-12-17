@@ -1,0 +1,41 @@
+### Webull cross-check (2026-12-17)
+Names with Webull premarket data: 75 of 75. Data disagreements: 10. Flagged by both: AMD, MRNA. Flagged by the bot only: none. Webull gappers the bot didn't flag: 29.
+- data AMD: premarket volume 733,670 (bot) vs 412,178 (Webull)
+- data AMZN: premarket volume 626,507 (bot) vs 374,020 (Webull)
+- data BB: premarket volume 280,289 (bot) vs 165,836 (Webull)
+- data META: premarket volume 242,161 (bot) vs 164,772 (Webull)
+- data MRNA: premarket high 315.07 (bot) vs 318.44 (Webull); premarket volume 5,560,861 (bot) vs 2,735,633 (Webull)
+- data MU: premarket volume 2,599,512 (bot) vs 1,411,133 (Webull)
+- data NET: premarket volume 41,906 (bot) vs 28,482 (Webull)
+- data PANW: premarket volume 49,795 (bot) vs 25,714 (Webull)
+- data PLTR: premarket volume 173,524 (bot) vs 328,961 (Webull)
+- data TWST: gap +7.0% (bot) vs +7.6% (Webull)
+- missed AAOI (Webull gap +4.4%): failed step 1: below 200d
+- missed AMAT (Webull gap +3.9%): failed step 1: below 200d
+- missed ARM (Webull gap +7.9%): failed step 1: below 200d
+- missed ASML (Webull gap +3.4%): failed step 1: below 200d
+- missed BE (Webull gap +5.0%): failed step 1: below 200d
+- missed BMNR (Webull gap +7.9%): failed step 1: below 200d
+- missed CIFR (Webull gap +4.9%): failed step 1: below 200d
+- missed COHR (Webull gap +4.2%): failed step 1: below 200d
+- missed COIN (Webull gap +4.6%): failed step 1: below 200d
+- missed CRCL (Webull gap +4.8%): failed step 1: below 200d
+- missed CRDO (Webull gap +4.4%): failed step 1: below 200d
+- missed CRWV (Webull gap +4.5%): failed step 1: below 200d
+- missed DELL (Webull gap +3.3%): failed step 1: below 200d
+- missed GLW (Webull gap +3.4%): failed step 1: below 200d
+- missed HIMS (Webull gap +3.4%): failed step 1: below 200d
+- missed HOOD (Webull gap +4.9%): failed step 1: below 200d
+- missed IREN (Webull gap +7.1%): failed step 1: below 200d
+- missed LITE (Webull gap +3.7%): failed step 1: below 200d
+- missed LRCX (Webull gap +4.4%): failed step 1: below 200d
+- missed MRVL (Webull gap +3.1%): failed step 1: below 200d
+- missed MSTR (Webull gap +6.0%): failed step 1: below 200d
+- missed NBIS (Webull gap +4.3%): failed step 1: below 200d
+- missed NVDA (Webull gap +5.1%): failed step 1: below 200d
+- missed ORCL (Webull gap +3.1%): failed step 1: below 200d
+- missed SNDK (Webull gap +3.4%): failed step 1: below 200d
+- missed STX (Webull gap +4.4%): failed step 1: below 200d
+- missed TSM (Webull gap +3.2%): failed step 1: below 200d
+- missed UMC (Webull gap +4.8%): failed step 1: below 200d
+- missed WDC (Webull gap +3.8%): failed step 1: below 200d
