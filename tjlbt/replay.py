@@ -94,8 +94,10 @@ class Replay:
         it -> short, equal -> nothing (later breakouts of the name still count). Entry at that close. Long: the bot's A
         stop (min(PMH x 0.99, LOD to the entry)) and A's exits (1/3 at +1R, 1/3 at +2R, last third on a 5m close below
         the 21 EMA, flat at 15:50). Short: stop at the breakout candle's high, the same exits mirrored. Sizing as the
-        bot's (risk / per-share risk, $25k notional cap, daily budget); trade caps as the bot's."""
-        if trigger_mode not in ("pmh", "or15", "confirm"):
+        bot's (risk / per-share risk, $25k notional cap, daily budget); trade caps as the bot's.
+        trigger_mode "confirmwick": the same, but the short's stop is the high (wick) of the candle after the breakout
+        candle, the entry candle (2026-12-17, the user's stop idea from PANW 12-16). Longs unchanged."""
+        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
@@ -153,7 +155,7 @@ class Replay:
         rows = ms["all_rows"]
         bars = {t: self.intra[t].on(day) for t in set(ms.get("ranked", [])) | set(final) if t in self.intra}
         today = []                      # this day's replay trades
-        confirm = self.trigger_mode == "confirm"
+        confirm = self.trigger_mode in ("confirm", "confirmwick")
         lo, hi = (self.a_start + 5, C.WINDOW["A"][1] + 5) if confirm else (self.a_start, C.WINDOW["A"][1])
         for m in range(lo, hi + 1, 5):
             if len(today) >= C.MAX_TRADES_PER_DAY:
@@ -240,7 +242,7 @@ class Replay:
             return None
         side = "long" if c2 > c1 else "short"
         lod = min([b["low"] for b in rth_before] + [brk["low"], cur["low"]])
-        stop = min(pmh * 0.99, lod) if side == "long" else brk["high"]
+        stop = min(pmh * 0.99, lod) if side == "long" else (cur["high"] if self.trigger_mode == "confirmwick" else brk["high"])
         if (side == "long" and stop >= c2) or (side == "short" and stop <= c2):
             return None
         # would the bot's volume conditions have passed at the breakout candle? (reported only, not a filter)

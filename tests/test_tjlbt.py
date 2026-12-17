@@ -199,3 +199,20 @@ def test_confirm_variant_short_when_next_candle_closes_lower():
     assert t["stop"] == round(brk["high"], 4) and t["stop"] > t["entry"]
     assert t["r"] > 0 and t["pnl"] > 0, t
     assert t["qty"] * (t["stop"] - t["entry"]) <= C.RISK_NORMAL + 1
+
+
+def test_confirmwick_short_stop_is_next_candle_high():
+    test_day, tick, daily, intra = _gap_setup()
+    today = [b for b in intra[tick] if b["date"] == test_day and b["session"] == "RTH"]
+    i = next(k for k, b in enumerate(today) if b["t"].hour == 10 and b["t"].minute == 0)
+    brk = today[i]
+    p = brk["close"]
+    for k, b in enumerate(today[i + 1:], 1):
+        hi, lo = p * (1 - 0.003 * (k - 1)), p * (1 - 0.003 * k)
+        b.update(open=hi, high=hi * 1.0005, low=lo * 0.9995, close=lo)
+    nxt = today[i + 1]
+    nxt["high"] = brk["high"] * 1.004            # the next candle's wick pokes above the breakout high
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="confirmwick")
+    rp.run_day(test_day)
+    t = rp.trades[0]
+    assert t["side"] == "short" and t["stop"] == round(nxt["high"], 4)
