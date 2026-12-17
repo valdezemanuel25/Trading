@@ -31,7 +31,8 @@ bot's own rules. Older research (ES futures, Journal Triggers indicators, the ma
 - Read the bot's live state: `git fetch origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/<YYYY-MM-DD>/events.jsonl`
 
 ## Bot architecture
-Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (crons 8:38, 10:25, 14:15 ET; a 15:52 ET close-all backstop
+Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (starts 8:38, 10:25, 14:15 ET from one cron line that fires 18
+times and starts only on the exact ET slot minute, `START_CRON`; a second line for the 15:52 ET close-all backstop
 on Alpaca paper, `src/backstop.js`, closes anything the bot left open and did not carry) → GitHub `workflow_dispatch` of
 `.github/workflows/tjl-bot.yml` (concurrency group `tjl-bot`: one job at a time, a newer start replaces a queued one;
 the test suite must pass before the bot runs) → `python -m tjlbot auto --state state` (`state` = clone of `tjl-state`)

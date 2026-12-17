@@ -70,12 +70,21 @@ start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it a
 
 - **Code:** `tjl-starter/` (`src/index.js`, `wrangler.toml`, tests: `node --test tjl-starter/test/*.test.mjs`).
 - **Start times (ET, weekdays):** 8:38 main start, 10:25 backup, 14:15 afternoon hand-over. Cloudflare crons are UTC
-  only, so each slot has two lines (`38 12,13`, `25 14,15`, `15 18,19`, days `MON-FRI`); the Worker starts the workflow
-  only from the line that matches the New York clock (EST in winter, EDT in summer). The dashboard shows these in UTC:
-  in winter 13:38, 15:25 and 19:15 are the real starts, and the other line of each pair does nothing.
+  only. Since 2026-12-17 one line holds all three slots in both DST offsets: `15,25,38 12-15,18-19 * * MON-FRI`
+  (`START_CRON` in `src/index.js`; until then three lines `38 12,13`, `25 14,15`, `15 18,19`). It fires 18 times a
+  weekday; the Worker starts the workflow only when the fire's scheduled time (`event.scheduledTime`, the planned
+  minute, not when it ran) is exactly 8:38, 10:25 or 14:15 on the New York clock, so 3 starts a weekday and the other
+  15 fires log "not a start slot" and do nothing. The Worker routes by `event.cron`: the start line never runs the
+  backstop and the backstop line never starts the workflow. Why exact minutes: the old 20-minute tolerance would turn
+  this line's 8:25, 10:15, 10:38 and 14:25 fires into extra starts (7 a day) and run the backstop at 15:38 EDT.
+  The dashboard shows UTC: in winter 13:38, 15:25 and 19:15 are the real starts. Why one line: Cloudflare Free allows
+  5 crons per account, and this Worker now uses 2 (start + backstop), down from 4, leaving room for other Workers.
 - **Days are written as names on purpose.** Cloudflare counts weekdays 1 = Sunday ... 7 = Saturday (unlike GitHub, where
   1 = Monday). Until 2026-12-01 the lines said `1-5`, which on Cloudflare is Sunday-Thursday: no Worker start on Fridays.
   A test (`tjl-starter/test/index.test.mjs`) now reads `wrangler.toml` and fails unless every line fires Monday-Friday.
+- **Rollback of the one-line start cron:** revert its PR on `main` (the push redeploys the Worker with the old three
+  lines and the 20-minute tolerance; that needs 4 cron slots free on the account, so free one first if another Worker
+  took it). Fast fallback without a deploy: GitHub's own cron lines in `tjl-bot.yml` still start the job.
   Logs are kept (`[observability]` in `wrangler.toml`): Workers & Pages > `tjl-starter` > Logs.
 - **Deploy:** Cloudflare Workers Builds, connected to this repo: Workers & Pages > `tjl-starter` (account subdomain
   `valdezemanuel25-534`). Build settings: branch `main`, root directory `/tjl-starter`, build command none, deploy
@@ -294,4 +303,5 @@ holds the bot's one concurrency slot and can replace a queued bot start.
 (`tests/test_tjlbot.py`: entries, partials, breakeven, carry cap, flat by 15:51, daily cap sizing and breaker,
 kill files, unknown positions, restart recovery, end-of-day rows, premarket scan), and the check modes
 (`tests/test_smoke.py`: preflight is read-only, the smoke round trip ends flat, every refusal, cleanup after a failed
-step, exit codes). Worker: `node --test tjl-starter/test/*.test.mjs` (start slots, token check, Monday-Friday crons, console).
+step, exit codes). Worker: `node --test tjl-starter/test/*.test.mjs` (start slots, token check, Monday-Friday crons, console;
+`schedule.test.mjs` runs every fire of both cron lines for 2026-2028 and checks exactly 3 starts per weekday).

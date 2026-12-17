@@ -45,9 +45,12 @@ test("summer (EDT, UTC-4): the other line starts", () => {
   assert.equal(slotFor(at("2027-06-01T18:15:00Z")).name, "afternoon");
 });
 
-test("a fire a few minutes late still counts; weekends never", () => {
-  assert.equal(slotFor(at("2026-12-01T13:50:00Z")).name, "morning");
-  assert.equal(slotFor(at("2026-12-05T13:38:00Z")), null); // Saturday
+test("only the exact slot minute counts (scheduledTime is the planned time); weekends never", () => {
+  assert.equal(slotFor(at("2026-12-01T13:38:00Z")).name, "morning");
+  assert.equal(slotFor(at("2026-12-01T13:38:59Z")).name, "morning"); // seconds don't matter
+  assert.equal(slotFor(at("2026-12-01T13:39:00Z")), null);
+  assert.equal(slotFor(at("2026-12-01T13:25:00Z")), null);           // 8:25 ET, a fire of the shared cron line
+  assert.equal(slotFor(at("2026-12-05T13:38:00Z")), null);           // Saturday
 });
 
 test("nyClock", () => {
@@ -87,7 +90,7 @@ test("wrangler.toml: every start cron fires Monday to Friday (Cloudflare day num
   const { readFile } = await import("node:fs/promises");
   const toml = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
   const crons = JSON.parse(toml.match(/^crons\s*=\s*(\[.*\])\s*$/m)[1]);
-  assert.equal(crons.length, 4);
+  assert.equal(crons.length, 2);
   for (const c of crons) {
     const days = [...cloudflareDays(c.split(/\s+/)[4])].sort();
     assert.deepEqual(days, ["FRI", "MON", "THU", "TUE", "WED"], `cron "${c}" fires on ${days.join(",")}`);

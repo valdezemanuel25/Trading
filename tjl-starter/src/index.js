@@ -1,7 +1,8 @@
 // tjl-starter: a Cloudflare Worker whose cron triggers start the GitHub Actions workflow tjl-bot.yml on time.
 // GitHub's own schedule for this repo ran hours late (Nov 27-30, 2026), so the bot missed its 9:15 scan.
-// Cloudflare crons are UTC only, so each slot has two cron lines (summer and winter time, like the workflow);
-// the Worker checks the New York clock and starts the workflow only from the line that matches.
+// Cloudflare crons are UTC only. One cron line (START_CRON) covers all three start slots in both summer and winter time;
+// it fires 18 times a weekday and the Worker starts the workflow only when the fire's scheduled time is exactly a slot
+// on the New York clock (3 starts a weekday). The backstop keeps its own cron line (BACKSTOP_CRON).
 // A start at the wrong time is harmless anyway: the bot decides by the ET clock, and the workflow's
 // concurrency group runs one job at a time.
 //
@@ -25,7 +26,12 @@ export const SLOTS = [
   { name: "backup", et: 10 * 60 + 25 },
   { name: "afternoon", et: 14 * 60 + 15 },
 ];
-export const TOLERANCE_MIN = 20; // a Cloudflare cron fires within seconds; 20 min still tells EDT from EST (60 min apart)
+
+// The two cron lines in wrangler.toml (a test checks they match). Cloudflare's free plan allows 5 crons per account;
+// tjl-starter uses 2. START_CRON's UTC minutes x hours hold every slot in EDT (UTC-4) and EST (UTC-5):
+// 8:38 = 12:38/13:38, 10:25 = 14:25/15:25, 14:15 = 18:15/19:15 UTC. Its other 12 fires a day match no slot.
+export const START_CRON = "15,25,38 12-15,18-19 * * MON-FRI";
+export const BACKSTOP_CRON = "52 16,17,19,20 * * MON-FRI";
 
 export function nyClock(date) {
   const parts = Object.fromEntries(
@@ -42,11 +48,13 @@ export function nyClock(date) {
   };
 }
 
-// The slot this moment belongs to, or null (the other DST line, a weekend, or a stray fire).
+// The slot this moment is, or null (a non-slot fire of START_CRON, a weekend). Exact minute on the New York clock:
+// Cloudflare's scheduledTime is the time the fire was scheduled for, not when it ran, so a late run still matches,
+// and the extra fires of the shared cron line (8:25, 8:15, 10:38 ...) can never start a second run.
 export function slotFor(date) {
   const ny = nyClock(date);
   if (ny.weekday === "Sat" || ny.weekday === "Sun") return null;
-  return SLOTS.find((s) => Math.abs(ny.minutes - s.et) <= TOLERANCE_MIN) || null;
+  return SLOTS.find((s) => ny.minutes === s.et) || null;
 }
 
 export async function dispatch(token, fetchImpl = fetch) {
@@ -66,16 +74,24 @@ export async function dispatch(token, fetchImpl = fetch) {
   }
 }
 
-async function run(when, env, fetchImpl = fetch, sleep) {
+// cron = the cron line that fired (event.cron). The start line never runs the backstop (its 15:38 EDT fire is within
+// the backstop's 20-minute window) and the backstop line never starts the workflow. Without a cron (tests, manual
+// calls) the time alone decides, as before.
+async function run(when, env, fetchImpl = fetch, sleep, cron) {
   const ny = nyClock(when);
-  if (backstopDue(when)) {   // 12:52 / 15:52 ET line: the close-all backstop (src/backstop.js), never a workflow start
+  if (cron !== START_CRON && (cron === BACKSTOP_CRON || backstopDue(when))) {
+    // 12:52 / 15:52 ET line: the close-all backstop (src/backstop.js), never a workflow start
+    if (!backstopDue(when)) {
+      console.log(`${ny.text}: backstop line, not a backstop time (other DST line or weekend), nothing to do`);
+      return "skipped";
+    }
     const r = await backstop(env, when, fetchImpl, sleep);
     console.log(r.text);
     return `backstop ${r.status}`;
   }
   const slot = slotFor(when);
   if (!slot) {
-    console.log(`${ny.text}: not a start slot (other DST line or weekend), nothing to do`);
+    console.log(`${ny.text}: not a start slot (extra fire of the shared cron line, or a weekend), nothing to do`);
     return "skipped";
   }
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN secret is not set");
@@ -162,7 +178,7 @@ export async function handle(request, env, fetchImpl = fetch) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(run(new Date(event.scheduledTime), env));
+    ctx.waitUntil(run(new Date(event.scheduledTime), env, fetch, undefined, event.cron));
   },
   fetch: (request, env) => handle(request, env),
   _run: run,
