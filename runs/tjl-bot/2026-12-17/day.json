@@ -3,7 +3,7 @@
  "orders": 0,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [
   "AMD",
   "MRNA"
@@ -153,5 +153,231 @@
  },
  "notes": [],
  "spy": "Trend down",
- "last_tick": "2026-12-17T16:06:54-05:00"
+ "last_tick": "2026-12-17T16:11:33-05:00",
+ "watch": {
+  "ARM": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 170.79 vs 200d 237.78, ADR20 6.9%)",
+   "gap": 0.079,
+   "pm_rvol": 4.21,
+   "group": "Semis",
+   "risk": 125.0,
+   "A": {
+    "time": "12:00",
+    "entry": 191.1,
+    "stop": 181.22,
+    "r": -0.159,
+    "usd": -19.82,
+    "mfe_r": 0.11,
+    "mae_r": -0.29,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 4.21,
+    "volume_ok": true
+   },
+   "B": {
+    "time": "12:00",
+    "entry": 191.1,
+    "stop": 179.41,
+    "r": -0.134,
+    "usd": -16.75,
+    "mfe_r": 0.09,
+    "mae_r": -0.24,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 2.04,
+    "volume_ok": true
+   }
+  },
+  "BMNR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 10.66 vs 200d 19.64, ADR20 7.5%)",
+   "gap": 0.0788,
+   "pm_rvol": 1.0,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": {
+    "time": "10:00",
+    "entry": 12.0,
+    "stop": 11.33,
+    "r": 0.701,
+    "usd": 87.62,
+    "mfe_r": 0.8,
+    "mae_r": -0.43,
+    "exit": "Carry (marked 15:50)",
+    "exit_time": "15:50",
+    "rvol": 1.0,
+    "volume_ok": false
+   },
+   "B": {
+    "time": "11:05",
+    "entry": 12.02,
+    "stop": 11.22,
+    "r": 0.55,
+    "usd": 68.77,
+    "mfe_r": 0.63,
+    "mae_r": -0.06,
+    "exit": "Carry (marked 15:50)",
+    "exit_time": "15:50",
+    "rvol": 1.12,
+    "volume_ok": false
+   }
+  },
+  "IREN": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 12.29 vs 200d 39.30, ADR20 11.6%)",
+   "gap": 0.0716,
+   "pm_rvol": 2.24,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": {
+    "time": "10:00",
+    "entry": 13.74,
+    "stop": 13.14,
+    "r": -0.901,
+    "usd": -112.63,
+    "mfe_r": 0.17,
+    "mae_r": -0.9,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 2.24,
+    "volume_ok": true
+   },
+   "B": {
+    "time": "10:45",
+    "entry": 13.78,
+    "stop": 13.01,
+    "r": -0.751,
+    "usd": -93.89,
+    "mfe_r": 0.08,
+    "mae_r": -0.75,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 1.36,
+    "volume_ok": false
+   }
+  },
+  "TWST": {
+   "kind": "filtered",
+   "why": "morning rules: fails premarket vol >= 20k",
+   "gap": 0.0698,
+   "pm_rvol": 3.38,
+   "group": "Health",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "USAR": {
+   "kind": "filtered",
+   "why": "daily screen: price < $5, below 200d (close 4.46 vs 200d 16.67, ADR20 10.9%)",
+   "gap": 0.0628,
+   "pm_rvol": 3.93,
+   "group": "Space/quantum/other",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "MSTR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 53.63 vs 200d 126.66, ADR20 7.7%)",
+   "gap": 0.0619,
+   "pm_rvol": 0.59,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": {
+    "time": "10:00",
+    "entry": 58.52,
+    "stop": 56.42,
+    "r": 0.092,
+    "usd": 11.52,
+    "mfe_r": 0.43,
+    "mae_r": -0.82,
+    "exit": "Carry (marked 15:50)",
+    "exit_time": "15:50",
+    "rvol": 0.59,
+    "volume_ok": false
+   },
+   "B": {
+    "time": "12:30",
+    "entry": 58.75,
+    "stop": 55.86,
+    "r": -0.013,
+    "usd": -1.65,
+    "mfe_r": 0.23,
+    "mae_r": -0.15,
+    "exit": "Carry (marked 15:50)",
+    "exit_time": "15:50",
+    "rvol": 0.93,
+    "volume_ok": false
+   }
+  },
+  "NVDA": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 123.28 vs 200d 199.37, ADR20 5.6%)",
+   "gap": 0.051,
+   "pm_rvol": 1.62,
+   "group": "Semis",
+   "risk": 125.0,
+   "A": {
+    "time": "11:15",
+    "entry": 135.08,
+    "stop": 129.59,
+    "r": 0.448,
+    "usd": 55.96,
+    "mfe_r": 0.62,
+    "mae_r": -0.03,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 1.62,
+    "volume_ok": true
+   },
+   "B": {
+    "time": "11:15",
+    "entry": 135.08,
+    "stop": 129.05,
+    "r": 0.407,
+    "usd": 50.91,
+    "mfe_r": 0.56,
+    "mae_r": -0.02,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 1.35,
+    "volume_ok": false
+   }
+  },
+  "BE": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 192.02 vs 200d 226.76, ADR20 8.5%)",
+   "gap": 0.0504,
+   "pm_rvol": 0.77,
+   "group": "Energy/power",
+   "risk": 125.0,
+   "A": {
+    "time": "10:00",
+    "entry": 212.67,
+    "stop": 202.25,
+    "r": -0.299,
+    "usd": -37.42,
+    "mfe_r": 0.32,
+    "mae_r": -0.29,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 0.77,
+    "volume_ok": false
+   },
+   "B": {
+    "time": "10:05",
+    "entry": 213.47,
+    "stop": 200.23,
+    "r": -0.296,
+    "usd": -37.04,
+    "mfe_r": 0.19,
+    "mae_r": -0.29,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 0.88,
+    "volume_ok": false
+   }
+  }
+ }
 }

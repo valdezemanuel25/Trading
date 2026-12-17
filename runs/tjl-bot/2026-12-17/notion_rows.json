@@ -1,0 +1,20 @@
+[
+ {
+  "key": "2026-12-17 AMD (skipped)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-17 AMD (skipped)",
+   "date:Date:start": "2026-12-17",
+   "date:Date:is_datetime": 0,
+   "Ticker": "AMD",
+   "Status": "Skipped",
+   "Grade": "Normal",
+   "Sector": "Semis",
+   "SPY regime": "Trend down",
+   "Gap %": 3.33,
+   "Premarket RVOL": 0.95,
+   "Trigger price": 487.8,
+   "Notes": "Executor: Alpaca paper bot; not taken at 10:12: A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time); would-be A sim +0.62R; would-be B sim +0.53R"
+  }
+ }
+]
