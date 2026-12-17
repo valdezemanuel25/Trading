@@ -121,6 +121,13 @@ If the afternoon job never starts, nothing in the bot flattens at 15:50. The Wor
   texts you, once `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are added to the Worker as secrets (same values as the
   GitHub secrets; without them it only logs).
 - **Off switch:** Worker variable `BACKSTOP_OFF` = `1` (no deploy needed; delete it to turn the backstop back on).
+
+### Missed-scan text (Worker, added 2026-12-17)
+At the 10:25 ET backup start the Worker also reads today's `events.jsonl` on `tjl-state`
+(`tjl-starter/src/scancheck.js`). On a trading day (Alpaca clock open) with no 9:15 `plan` event it texts you once:
+the bot can't report a run that never started. It needs the same Worker secrets as the backstop's texts
+(`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, Alpaca paper keys); without them it does nothing. It only reads, and a
+failed check never stops the 10:25 start.
 - **To pause the starts:** set `TJL_BOT_ENABLED` to anything but `true` (the job then skips, see Kill switches).
   Deleting the Worker's cron triggers in the dashboard also works, but the next deploy from `main` puts them back
   from `wrangler.toml`.
@@ -228,8 +235,11 @@ Notion rows, a `report.md` table or a `watch` event: the missed-trades log (`mis
 place for these results, to be judged after 20-30 trading days, not on one.
 
 `report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
-unplanned carries, kills, and a line saying when no 9:15 plan was made (the morning job didn't run or crashed), so a
-broken day doesn't read like a quiet one. The state is pushed to `tjl-state` right after every change at the broker
+unplanned carries, kills, stops resized, a line saying when no 9:15 plan was made (the morning job didn't run or
+crashed) and any heartbeat gap over 20 minutes between the 9:15 scan and noon (a job always runs then), so a broken day
+doesn't read like a quiet one. Near the end a **Run check** line gives the scan time, the number of re-checks (up to 30)
+and the heartbeats. Every tick `reconcile` also checks that the stop covers exactly the shares held; a resting stop for
+a different count is resized ("stop resized"; never while a replace is pending, so it can't race a partial). The state is pushed to `tjl-state` right after every change at the broker
 (entry, partial, stop move, carry, close) as well as every 10 minutes. If a job still starts on an older state, it
 adopts the stop it finds at Alpaca and counts the partials the position shows as already sold. Before 9:30 the bot
 manages nothing (no exits or partials on premarket prices); only the broker stops act.

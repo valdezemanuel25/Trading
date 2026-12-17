@@ -130,7 +130,7 @@ def notion_rows(bot, touched, sims):
 
 
 PROBLEMS = ("error", "order error", "stop missing", "stop adopted", "stop restored", "entry failed", "kill",
-            "unplanned carry", "partial skipped", "partial recovered", "closed outside")
+            "unplanned carry", "partial skipped", "partial recovered", "closed outside", "stop resized")
 
 
 def day_events(bot):
@@ -148,11 +148,45 @@ def problems(events):
                for e in events):
         out.append("No 9:15 plan was made today: the morning job didn't run or stopped before the scan "
                    "(check the Actions tab).")
+    out += [f"Heartbeat gap {a}-{b} ET ({m} min) before noon: the 30 s loop stalled or the job stopped "
+            "(check the Actions tab)." for a, b, m in beat_gaps(events)]
     for e in events:
         if e["kind"] in PROBLEMS:
             detail = ", ".join(f"{k}={v}" for k, v in e.items() if k not in ("ts", "kind", "trace"))
             out.append(f"{e['ts'][11:16]} {e['kind']}: {detail}"[:400])
     return out
+
+
+BEAT_GAP_MIN = 20       # heartbeats come every 15 min (settings.HEARTBEAT_SECONDS); more than this = a gap
+
+
+def _hm(ts):
+    return int(ts[11:13]) * 60 + int(ts[14:16])
+
+
+def beat_gaps(events):
+    """Gaps between heartbeats from the 9:15 scan to noon ET, the hours a job always runs (re-checks until 12:00).
+    Noon counts as the last beat, so a job that died at 10:30 shows a gap to 12:00. After noon an idle day
+    legitimately has no job. [(from, to, minutes)]"""
+    plan = next((e for e in events if e["kind"] == "plan"), None)
+    if not plan:
+        return []   # no scan: problems() already says so
+    beats = [_hm(e["ts"]) for e in events if e["kind"] == "heartbeat" and _hm(plan["ts"]) <= _hm(e["ts"]) < 12 * 60]
+    pts = sorted(set([_hm(plan["ts"])] + beats + [12 * 60]))
+    fmt = lambda m: f"{m // 60}:{m % 60:02d}"   # noqa: E731
+    return [(fmt(a), fmt(b), b - a) for a, b in zip(pts, pts[1:]) if b - a > BEAT_GAP_MIN]
+
+
+def run_check(bot, events):
+    """One line: did every expected step happen today (9:15 scan, re-checks, the 15-min heartbeats)."""
+    plan = next((e for e in events if e["kind"] == "plan"), None)
+    beats = [e for e in events if e["kind"] == "heartbeat"]
+    gaps = beat_gaps(events)
+    n = bot.daily.get("rechecks", 0)
+    return (f"**Run check:** 9:15 scan {'at ' + plan['ts'][11:16] if plan else 'MISSING'}; "
+            f"re-checks {n} (up to 30 from 9:30 to 12:00, fewer once 2 names are flagged); "
+            f"heartbeats {len(beats)}" + (f", last {beats[-1]['ts'][11:16]}" if beats else "") + "; "
+            + (f"gaps before noon: {', '.join(f'{a}-{b}' for a, b, _ in gaps)}." if gaps else "no gaps before noon."))
 
 
 def _open_label(t, today):
@@ -224,5 +258,6 @@ def markdown(bot, touched, sims):
         rs = [t["pnl"] / t["risk_actual"] for t in closed]
         out += ["", f"**Test so far:** {len(rs)}/{30} closed trades, expectancy {sum(rs) / len(rs):+.2f}R, "
                 f"win {sum(r > 0 for r in rs) / len(rs) * 100:.0f}%, net ${sum(t['pnl'] for t in closed):+,.2f}."]
+    out.append(f"\n{run_check(bot, day_events(bot))}")
     out.append(f"\nOrders sent today: {d['orders']}. Full log: events.jsonl.")
     return "\n".join(out)
