@@ -608,6 +608,47 @@ def test_reconcile_adopts_the_live_stop_after_a_lost_sync(tmp_path):
     assert "stop adopted" in kinds and "stop missing" not in kinds
 
 
+def test_reconcile_resizes_a_stop_that_does_not_cover_the_position(tmp_path):
+    """Review 2026-12-17: reconcile checked that a stop existed, not that it covered every share held."""
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    api.o[t["stop_id"]]["qty"] = str(t["qty_open"] - 3)        # a stop for fewer shares than the position
+    old = t["stop_id"]
+    bot.reconcile(api.positions(), at(clk, "10:40"))
+    assert t["stop_id"] != old and int(api.order(t["stop_id"])["qty"]) == t["qty_open"]
+    ev = [e for e in _events(bot) if e["kind"] == "stop resized"]
+    assert ev and ev[0]["was"] == t["qty_open"] - 3 and ev[0]["qty"] == t["qty_open"]
+    bot.reconcile(api.positions(), at(clk, "10:41"))           # now it matches: nothing more is sent
+    assert len([e for e in _events(bot) if e["kind"] == "stop resized"]) == 1
+
+
+def test_reconcile_leaves_a_stop_alone_while_a_replace_is_pending(tmp_path):
+    """Alpaca replaces asynchronously: a stop being shrunk for a partial must not be resized back mid-way."""
+    bot, api, mk, clk = make(tmp_path)
+    bot.tick(clk["t"])
+    t = bot.book["trades"][f"{DAY}-MU-A"]
+    api.o[t["stop_id"]].update(qty=str(t["qty_open"] - 3), status="pending_replace")
+    bot.reconcile(api.positions(), at(clk, "10:40"))
+    assert not [e for e in _events(bot) if e["kind"] == "stop resized"]
+
+
+def test_report_run_check_line_and_heartbeat_gaps(tmp_path):
+    from tjlbot import report
+    ts = lambda hm: f"{DAY.isoformat()}T{hm}:00-05:00"   # noqa: E731
+    ev = [{"ts": ts("09:15"), "kind": "plan"}] + [{"ts": ts(h), "kind": "heartbeat"}
+                                                   for h in ("09:15", "09:30", "09:45", "10:00", "11:00", "11:15")]
+    assert report.beat_gaps(ev) == [("10:00", "11:00", 60), ("11:15", "12:00", 45)]
+    assert any("Heartbeat gap 10:00-11:00" in p for p in report.problems(ev))
+    full = ev[:5] + [{"ts": ts(h), "kind": "heartbeat"} for h in ("10:15", "10:30", "10:45", "11:00", "11:15",
+                                                                    "11:30", "11:45")]
+    assert report.beat_gaps(full) == []
+    bot, api, mk, clk = make(tmp_path)
+    line = report.run_check(bot, ev)
+    assert "9:15 scan at 09:15" in line and "heartbeats 6" in line and "10:00-11:00" in line
+    assert "MISSING" in report.run_check(bot, [])
+
+
 def test_close_cancels_every_order_for_the_ticker(tmp_path):
     """close() used to cancel only the remembered stop; a live stop with another id kept the shares, so the sale was
     refused and the position stayed open."""

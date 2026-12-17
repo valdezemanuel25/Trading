@@ -94,7 +94,7 @@ async function putStopsBack(api, sym, stops) {
   return { stops: back };
 }
 
-async function telegram(env, text, f) {
+export async function telegram(env, text, f) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
   try {
     await f(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {

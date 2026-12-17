@@ -15,6 +15,7 @@
 import { verifyAccess, buildStatus, act } from "./console.js";
 import { PAGE } from "./page.js";
 import { backstop, backstopDue, BACKSTOP_ET, CLOSE_WINDOW_MIN } from "./backstop.js";
+import { scanCheck } from "./scancheck.js";
 
 export const REPO = "valdezemanuel25/Trading";
 export const WORKFLOW = "tjl-bot.yml";
@@ -97,6 +98,13 @@ async function run(when, env, fetchImpl = fetch, sleep, cron) {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN secret is not set");
   await dispatch(env.GITHUB_TOKEN, fetchImpl);
   console.log(`${ny.text}: started ${WORKFLOW} on ${REF} (${slot.name} slot)`);
+  if (slot.name === "backup") {   // 10:25 ET: text the user if the 9:15 scan never happened (src/scancheck.js)
+    try {
+      console.log((await scanCheck(env, when, fetchImpl)).text);
+    } catch (e) {
+      console.log(`${ny.text} scan check failed: ${e.message}`);
+    }
+  }
   return `started ${slot.name}`;
 }
 

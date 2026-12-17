@@ -27,6 +27,7 @@ from .market import et
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TERMINAL = {"filled", "canceled", "expired", "rejected", "replaced", "done_for_day"}
+RESTING = {"new", "accepted", "held"}   # a stop that just sits at the broker: no fill yet, no replace pending
 # Events that mean a trade's execution went off-plan: its Notion row gets "Rule followed" = NO with the reasons
 # (go/no-go criterion 4), so an execution problem is never mistaken for the strategy's result.
 DEVIATIONS = ("order error", "stop missing", "stop adopted", "stop restored", "entry failed", "unplanned carry",
@@ -588,6 +589,21 @@ class Bot:
         self.event("stop restored", trade=t["id"], qty=t["qty_open"], why="the partial sale was refused")
         self.checkpoint()
 
+    def resize_stop(self, t, stop_qty):
+        """Make the stop cover exactly the shares held (2026-12-17 review): a stop for fewer shares leaves some
+        unprotected, one for more can be refused or sell shares the bot no longer holds. Only a resting stop (not
+        partly filled, no replace pending) is resized, so it never races a partial sale in progress."""
+        try:
+            r = self.api.replace(t["stop_id"], qty=t["qty_open"])
+        except AlpacaError as e:
+            self.event("order error", trade=t["id"], action="resize stop to the position", error=str(e))
+            return
+        t["stop_id"] = r["id"]
+        self.daily["orders"] += 1
+        self.event("stop resized", trade=t["id"], was=stop_qty, qty=t["qty_open"],
+                   why=f"the stop covered {stop_qty} shares, the position {t['qty_open']}")
+        self.checkpoint()
+
     def _for_manage(self, t):
         st = json.loads(json.dumps(t["st"]))
         leg = st["legs"][t["version"]]
@@ -738,7 +754,11 @@ class Bot:
                 continue
             t["qty_open"] = int(float(pos[t["ticker"]]["qty"]))
             self._sync_partials(t)
-            st = self.api.order(t["stop_id"]).get("status") if t.get("stop_id") else None
+            so = self.api.order(t["stop_id"]) if t.get("stop_id") else {}
+            st = so.get("status")
+            if st in RESTING and so.get("qty") and int(float(so["qty"])) != t["qty_open"]:
+                self.resize_stop(t, int(float(so["qty"])))
+                continue
             if st is None or (st in TERMINAL and st != "filled"):   # every position keeps a stop at the broker
                 live_stop = self._live_stop(t["ticker"])
                 if live_stop:   # the saved id is stale (lost sync): the stop at the broker is still there
