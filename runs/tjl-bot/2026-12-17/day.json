@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-17",
+ "orders": 0,
+ "halted": null,
+ "plan_done": true,
+ "eod_done": false,
+ "final": [
+  "AMD",
+  "MRNA"
+ ],
+ "catalyst": {
+  "AMD": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  },
+  "MRNA": {
+   "catalyst": true,
+   "type": "FDA",
+   "trap": false,
+   "headline": "Merck and Moderna Announce Phase 2 INTerpath-005 Trial Expansion"
+  }
+ },
+ "skipped": {},
+ "notes": [],
+ "spy": "Trend down"
+}
