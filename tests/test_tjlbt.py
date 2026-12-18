@@ -216,3 +216,26 @@ def test_confirmwick_short_stop_is_next_candle_high():
     rp.run_day(test_day)
     t = rp.trades[0]
     assert t["side"] == "short" and t["stop"] == round(nxt["high"], 4)
+
+
+def test_universe_filters_and_ranks():
+    import datetime as dt
+    from tjlbt import universe as U
+    assets = [
+        {"symbol": "AAA", "name": "Aaa Inc. Common Stock", "exchange": "NASDAQ", "tradable": True},
+        {"symbol": "SPYX", "name": "Some S&P 500 ETF", "exchange": "NYSE", "tradable": True},
+        {"symbol": "BRK.B", "name": "Berkshire", "exchange": "NYSE", "tradable": True},
+        {"symbol": "OTCX", "name": "Otc Co", "exchange": "OTC", "tradable": True},
+        {"symbol": "BBB", "name": "Bbb Corp", "exchange": "NYSE", "tradable": True},
+        {"symbol": "CHEAP", "name": "Cheap Corp", "exchange": "NYSE", "tradable": True},
+    ]
+    rows, dropped = U.stock_assets(assets)
+    assert [r["symbol"] for r in rows] == ["AAA", "BBB", "CHEAP"] and dropped == ["SPYX"]
+
+    def bars(px, vol):
+        d0 = dt.date(2026, 1, 1)
+        return [{"date": d0 + dt.timedelta(days=i), "open": px, "high": px * 1.04, "low": px, "close": px,
+                 "volume": vol} for i in range(30)]
+    ranked = U.rank(rows, {"AAA": bars(10, 2e6), "BBB": bars(100, 3e6), "CHEAP": bars(3, 9e6)})
+    assert [r["symbol"] for r in ranked] == ["BBB", "AAA"]          # CHEAP fails $5
+    assert ranked[0]["rank"] == 1 and abs(ranked[0]["adr20"] - 0.04) < 1e-9

@@ -96,6 +96,10 @@ class Alpaca:
                 return out
             token = page[-1]["id"]
 
+    def assets(self):
+        """Every active US equity Alpaca lists (used only by the stock-list builder, tjlbt/universe.py)."""
+        return self._req("GET", f"{self.t}/v2/assets", {"status": "active", "asset_class": "us_equity"})
+
     # ---- market data ----
     def bars(self, symbols, timeframe, start, end, feed, adjustment="raw"):
         out, token = {}, None

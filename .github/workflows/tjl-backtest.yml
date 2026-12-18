@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py)"
+        description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py); universe = rank US stocks by dollar volume for the stock list (tjlbt/universe.py)"
         default: replay
       trigger:
         description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high (comparisons)"
@@ -71,8 +71,34 @@ jobs:
           git diff --cached --quiet || git commit -qm "tjl-backtest day(s) ${{ inputs.date }}"
           git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
 
+  universe:
+    if: inputs.mode == 'universe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: |
+          python -m pip install -q pytest
+          python -m pytest tests/ -q
+      - name: Rank US stocks by 20-day dollar volume (read-only)
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python -m tjlbt universe --out runs/tjl-universe/candidates.csv
+      - name: Commit the ranking
+        run: |
+          git config user.name "tjl-backtest"
+          git config user.email "tjl-backtest@users.noreply.github.com"
+          git add runs/tjl-universe
+          git diff --cached --quiet || git commit -qm "tjl-universe: dollar-volume ranking"
+          git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
+
   backtest:
-    if: inputs.mode != 'day'
+    if: inputs.mode == 'replay' || inputs.mode == ''
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:

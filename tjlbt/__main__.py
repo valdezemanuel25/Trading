@@ -125,9 +125,12 @@ def main(argv=None):
     d.add_argument("--date", required=True)
     d.add_argument("--state", required=True, help="dir with caps.json, earnings.json, runs/tjl-bot/book.json")
     d.add_argument("--out", required=True)
+    u = sub.add_parser("universe", help="rank US stocks by dollar volume, for the stock list (tjlbt/universe.py)")
+    u.add_argument("--out", required=True)
+    u.add_argument("--top", type=int, default=800)
     a = p.parse_args(argv)
     {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare,
-     "confirmcompare": cmd_confirmcompare}[a.cmd](a)
+     "confirmcompare": cmd_confirmcompare, "universe": cmd_universe}[a.cmd](a)
 
 
 def cmd_vixcompare(a):
@@ -144,6 +147,13 @@ def cmd_confirmcompare(a):
     with open(a.out, "w") as f:
         f.write(md + "\n")
     print(md)
+
+
+def cmd_universe(a):
+    from tjlbot.broker import Alpaca
+    from . import universe
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+    universe.build(Alpaca(), a.out, a.top)
 
 
 def cmd_day(a):
