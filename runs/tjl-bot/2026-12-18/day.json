@@ -22,10 +22,265 @@
    "headline": "Palo Alto Networks to Acquire Clutch Security"
   }
  },
- "skipped": {},
+ "skipped": {
+  "PANW": {
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)",
+   "time": "10:13",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-18",
+    "time_et": "10:13",
+    "ticker": "PANW",
+    "liquid": "xyz:PANW",
+    "group": "Software",
+    "chart": {
+     "pmh": 480.9,
+     "hod_before": 495.4362,
+     "hod": 495.5,
+     "lod": 479.26,
+     "last": 495.5,
+     "cur_high": 495.5,
+     "last_done_close": 493.135,
+     "last_done_time": "10:05",
+     "vwap": 490.6121458659637,
+     "ema8": 490.5312220960511,
+     "ema21": 485.714709668175,
+     "rth_vol": 1837807.0
+    },
+    "pmh": 480.9,
+    "trigger_level": 495.4362,
+    "confirm_5m": true,
+    "rvol_b": 1.554567356836565,
+    "rvol_days": 14,
+    "pm_rvol": 0.5615682486956836,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [],
+    "real": null,
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": true,
+     "7": false,
+     "8": true,
+     "9": false
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 3.92,
+      "notional": 3191.01,
+      "leverage": 2,
+      "margin": 1595.5,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 476.091,
+      "liquid_entry_ref": 495.5,
+      "liquid_stop": 476.09,
+      "one_r_liquid": 19.41,
+      "quantity": 6.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 514.91,
+        "quantity": 2.0
+       },
+       {
+        "r": 2.0,
+        "price": 534.32,
+        "quantity": 2.0
+       }
+      ],
+      "breakeven_at": 514.91
+     },
+     "B": {
+      "stop_pct": 4.24,
+      "notional": 2945.2,
+      "leverage": 2,
+      "margin": 1472.6,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 474.4674,
+      "liquid_entry_ref": 495.5,
+      "liquid_stop": 474.47,
+      "one_r_liquid": 21.03,
+      "quantity": 5.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 511.27,
+        "quantity": 1.0
+       }
+      ],
+      "breakeven_at": 516.53
+     }
+    },
+    "spy_state": "Sideways",
+    "catalyst": "Palo Alto Networks to Acquire Clutch Security",
+    "catalyst_type": "M&A",
+    "gap": 0.030869761153672792,
+    "row": {
+     "adr20": 0.056697268774281086,
+     "ext20": 0.1200215356401626,
+     "pos52": 0.9553662107288508,
+     "prior_close": 465.99,
+     "pdh": 466.89,
+     "pm_vol": 88877.0
+    },
+    "notion": [],
+    "outside_spy_rule": true
+   }
+  },
+  "CRWD": {
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)",
+   "time": "10:16",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-18",
+    "time_et": "10:16",
+    "ticker": "CRWD",
+    "liquid": "xyz:CRWD",
+    "group": "Software",
+    "chart": {
+     "pmh": 247.97,
+     "hod_before": 257.63,
+     "hod": 258.055,
+     "lod": 246.86,
+     "last": 258.055,
+     "cur_high": 258.055,
+     "last_done_close": 257.52,
+     "last_done_time": "10:10",
+     "vwap": 253.2396524363335,
+     "ema8": 254.37978713847042,
+     "ema21": 251.25783672688996,
+     "rth_vol": 2765363.0
+    },
+    "pmh": 247.97,
+    "trigger_level": 257.63,
+    "confirm_5m": true,
+    "rvol_b": 1.7089878742319273,
+    "rvol_days": 14,
+    "pm_rvol": 0.2980382561791077,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [],
+    "real": null,
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": false,
+     "7": true,
+     "8": false,
+     "9": false
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 4.87,
+      "notional": 2567.2,
+      "leverage": 2,
+      "margin": 1283.6,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 245.4903,
+      "liquid_entry_ref": 258.055,
+      "liquid_stop": 245.49,
+      "one_r_liquid": 12.565,
+      "quantity": 9.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 270.62,
+        "quantity": 3.0
+       },
+       {
+        "r": 2.0,
+        "price": 283.18,
+        "quantity": 3.0
+       }
+      ],
+      "breakeven_at": 270.62
+     },
+     "B": {
+      "stop_pct": 5.29,
+      "notional": 2360.55,
+      "leverage": 2,
+      "margin": 1180.27,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 244.3914,
+      "liquid_entry_ref": 258.055,
+      "liquid_stop": 244.39,
+      "one_r_liquid": 13.665,
+      "quantity": 9.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 268.3,
+        "quantity": 3.0
+       }
+      ],
+      "breakeven_at": 271.72
+     }
+    },
+    "spy_state": "Sideways",
+    "catalyst": "CrowdStrike Holdings CEO George Kurtz Sells Shares Worth $4.66 Million",
+    "catalyst_type": "Other news",
+    "gap": 0.031854002488594046,
+    "row": {
+     "adr20": 0.06336583769865865,
+     "ext20": 0.022481011369853032,
+     "pos52": 0.7720435010896136,
+     "prior_close": 241.1,
+     "pdh": 242.625,
+     "pm_vol": 83701.0
+    },
+    "notion": [],
+    "outside_spy_rule": true
+   }
+  }
+ },
  "notes": [],
  "spy": "Sideways",
- "last_tick": "2026-12-18T10:11:28-05:00",
+ "last_tick": "2026-12-18T10:21:39-05:00",
  "recheck_at": 570,
  "rechecks": 1
 }
