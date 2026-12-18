@@ -239,3 +239,24 @@ def test_universe_filters_and_ranks():
     ranked = U.rank(rows, {"AAA": bars(10, 2e6), "BBB": bars(100, 3e6), "CHEAP": bars(3, 9e6)})
     assert [r["symbol"] for r in ranked] == ["BBB", "AAA"]          # CHEAP fails $5
     assert ranked[0]["rank"] == 1 and abs(ranked[0]["adr20"] - 0.04) < 1e-9
+
+
+def test_fetch_gets_only_new_symbols(tmp_path):
+    from tjlbt import data
+
+    class Api:
+        def __init__(self):
+            self.asked = []
+
+        def bars(self, syms, tf, start, end, feed, adj):
+            self.asked.append(list(syms))
+            return {s: [{"t": start, "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}] for s in syms if s != "NEW2"}
+    root = str(tmp_path)
+    data.save(root, "1Day", "OLD", "2024-01", [{"t": "2024-01-02T05:00:00Z", "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}])
+    (tmp_path / "1d" / ".done").write_text("2024-01-01_2024-01-31")       # old format: whole list of the time
+    api = Api()
+    data.fetch(api, root, ["OLD", "NEW", "NEW2"], "1Day", "2024-01-01", "2024-01-31", log=lambda *_: None)
+    assert api.asked == [["NEW", "NEW2"]]
+    api.asked.clear()
+    data.fetch(api, root, ["OLD", "NEW", "NEW2"], "1Day", "2024-01-01", "2024-01-31", log=lambda *_: None)
+    assert api.asked == []                     # NEW2 had no bars that month; it is still marked done

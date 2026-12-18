@@ -73,6 +73,17 @@ def split_legs(qty, version, partial_prices):
     return [p for p in parts if p[1] > 0]
 
 
+
+def load_caps(state_dir):
+    """Market caps by ticker: tjl-state's caps.json (refreshed by the 16:37 task) wins; any name it lacks falls back
+    to the repo's snapshot (tjlbot/caps.json), so a name added to the stock list is never screened out as "cap < $1B"
+    only because the daily refresh hasn't covered it yet."""
+    out = {}
+    for path in (os.path.join(HERE, "caps.json"), os.path.join(state_dir, "caps.json")):
+        c = _load(path, None) or {}
+        out.update({t: v for t, v in c.get("caps", c).items() if isinstance(v, (int, float)) and v > 0})
+    return out
+
 class Bot:
     def __init__(self, api, market, state_dir, clock=None, sleep=time.sleep, sync=None, log=print, notify=None):
         self.api, self.mk = api, market
@@ -164,8 +175,7 @@ class Bot:
         daily = self.mk.daily(C.UNIVERSE + S.ETFS, day)
         stock = {s: b for s, b in daily.items() if s in C.TICKER_GROUP}
         etf = {s: b for s, b in daily.items() if s in S.ETFS}
-        caps = _load(os.path.join(self.state_dir, "caps.json"), None) or _load(os.path.join(HERE, "caps.json"), {})
-        caps = caps.get("caps", caps)
+        caps = load_caps(self.state_dir)
         earn = self.earnings()
         snap = {t: {"market_value": caps.get(t, 0)} for t in C.UNIVERSE}
         ac = after_close.run(stock, etf, snap, {t: v for t, v in earn.items() if t in stock})

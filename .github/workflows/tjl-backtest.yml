@@ -16,6 +16,9 @@ on:
       vix_max:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
         default: ""
+      dest:
+        description: "replay mode: subfolder of runs/tjl-backtest/ for the results (empty = the usual place)"
+        default: ""
       date:
         description: "day mode: one or more dates (YYYY-MM-DD, space-separated)"
         default: ""
@@ -113,8 +116,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: bars
-          key: tjlbt-bars-v1-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
-          restore-keys: tjlbt-bars-v1-${{ env.FETCH_FROM }}-
+          key: tjlbt-bars-v2-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
+          restore-keys: |
+            tjlbt-bars-v2-${{ env.FETCH_FROM }}-
+            tjlbt-bars-v1-${{ env.FETCH_FROM }}-
       - name: Fetch bars (skips months already in the cache)
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
@@ -145,6 +150,7 @@ jobs:
           [ "${{ inputs.trigger }}" = "confirm" ] && dest=runs/tjl-backtest/confirm
           [ "${{ inputs.trigger }}" = "confirmwick" ] && dest=runs/tjl-backtest/confirmwick
           [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
+          [ -n "${{ inputs.dest }}" ] && dest=runs/tjl-backtest/${{ inputs.dest }}
           mkdir -p "$dest"
           cp out/report.md out/trades.csv out/summary.json "$dest"/
           [ -f out/compare.md ] && cp out/compare.md "$dest"/

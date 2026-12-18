@@ -39,7 +39,7 @@ def run(day_dir, snapshot, pre_bars, date):
     skipped = daily.get("skipped", {})
     out = {"date": date, "bot_ran": bool(ms), "names": {}, "data_issues": [], "missed": [], "flagged_both": [],
            "flagged_bot_only": []}
-    for t in C.UNIVERSE:
+    for t in C.CORE:   # the original 75: Webull bars for every name of the full list would swamp the 16:37 task
         snap = snapshot.get(t) or {}
         prior = fnum(snap.get("pre_close"))
         pm = _pre_stats(pre_bars.get(t, []), day, 9 * 60) if pre_bars.get(t) else None

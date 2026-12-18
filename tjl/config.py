@@ -80,7 +80,8 @@ BOX_NAMES = {
     9: "9 SPY trending",
 }
 
-# --- Universe: Liquid's US-listed single stocks with market cap >= $1B (checked on Webull 2026-11-26) ---
+# --- Universe: the original 75 were Liquid's US-listed single stocks with cap >= $1B (Webull, 2026-11-26); the
+# names added on 2026-12-18 are in tjl/universe.py and are merged in below ---
 # ticker -> Liquid symbol. Excluded: ETFs/leveraged ETFs, non-US listings, pre-IPO markets,
 # STRC (preferred stock), QNT (Liquid/Webull mapping unverified), names under $1B (GPRO, SHAZ, BOT, ...).
 _PARA = {"COHR", "SMCI", "CRDO", "TER", "STX", "SOFI", "MELI", "VST", "CIEN", "CIFR"}
@@ -103,6 +104,14 @@ GROUPS = {
 }
 GROUP_ETF = {"Semis": "SMH", "Software": "IGV", "Energy/power": "XLE", "Health": "XBI"}
 MIN_GROUP_SIZE = 3   # groups smaller than this can't be "hot"
+
+CORE = sorted(t for ts in GROUPS.values() for t in ts)   # the original 75 (Webull cross-check and missed-trades log)
+
+# --- The added names (user 2026-12-18): top 300 US stocks by dollar volume, same rules (tjl/universe.py) ---
+from .universe import ADDED as _ADDED, AMBIGUOUS as _AMBIGUOUS   # noqa: E402
+
+for _g, _names in _ADDED.items():
+    GROUPS.setdefault(_g, []).extend(t for t in _names if t not in CORE)
 
 TICKER_GROUP = {t: g for g, ts in GROUPS.items() for t in ts}
 
@@ -133,6 +142,9 @@ COMPANY_NAMES = {
 }
 # Tickers that are also everyday words in a capitalised headline: they count only as "$NET" or "(NYSE: NET)".
 AMBIGUOUS_TICKERS = {"NOW", "NET", "BE", "ICE", "COST", "ARM", "META", "DELL", "COIN", "HOOD", "LITE", "BB", "ZM"}
+for _names in _ADDED.values():
+    COMPANY_NAMES.update(_names)
+AMBIGUOUS_TICKERS |= _AMBIGUOUS
 UNIVERSE = sorted(TICKER_GROUP)
 
 
