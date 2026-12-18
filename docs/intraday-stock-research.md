@@ -67,7 +67,12 @@ Read this first in a new session that continues this work.
   groups instead of 12 (new: Medtech/care, Retail/restaurants, Staples, Banks, Insurance, Industrials,
   Aerospace/defense, Travel/leisure, Media/telecom, Materials/mining, Utilities, Real estate), so the hot-sector box
   can land on sectors the old list didn't have. The Webull cross-check and the missed-trades log stay on the 75, so
-  that log keeps one population. Replay estimate: REPLAY_LINE
+  that log keeps one population. Replay 2024-02 to 2026-12 (`runs/tjl-backtest/list311/`): 217 trades vs 167 with
+  the 75 (about 6.5 a month instead of 5; +30%, not several times), 47% win, -0.02R a trade, net -$262, max drawdown
+  $2,923 (75 names: +0.00R, +$101, $2,333). Days with a final name rose from 384 to 480 but days with a trade only
+  from 145 to 188: the breakout and volume checks and the 2-name cap, not the list, limit the count. 146 of the 217
+  trades are on the original 75 (21 fewer than before: added names sometimes take the 2 slots). The replay leaves out
+  the 9:30-12:00 re-check, which adds names live.
 
 ## Sources reviewed (all Humbled Trader, YouTube)
 Videos were watched with the `/watch` skill. Gemini returned HTTP 503 ("high demand") on every model for hours on 2026-11-26, even for plain text calls, so the summaries came from Claude Code on the user's PC (local engine: captions + frames). Timestamps refer to the videos.
