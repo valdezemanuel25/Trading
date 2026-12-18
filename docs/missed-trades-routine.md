@@ -27,7 +27,7 @@ After the bot's end-of-day report exists: `runs/tjl-bot/<TODAY>/report.md` on `t
 
 ## Steps
 1. **Bars (Webull, read-only).** Use `get_stock_bars` with category `US_STOCK` and timespan `M5`, for every ticker in
-   `UNIVERSE` in `tjl/config.py`, in batches of at most 20 symbols. Save each raw result as a JSON file outside the
+   `CORE` in `tjl/config.py` (the original 75; the log stays on them since the list grew to 311 on 2026-12-18), in batches of at most 20 symbols. Save each raw result as a JSON file outside the
    repo (scratch space; don't commit them).
    - (a) **Today's bars:** `trading_sessions` `PRE,RTH`, `count` 200, `end_time` = TODAY 16:00 New York time in epoch
      ms.

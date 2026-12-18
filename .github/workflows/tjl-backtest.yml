@@ -8,13 +8,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py)"
+        description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py); universe = rank US stocks by dollar volume for the stock list (tjlbt/universe.py)"
         default: replay
       trigger:
         description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high (comparisons)"
         default: pmh
       vix_max:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
+        default: ""
+      dest:
+        description: "replay mode: subfolder of runs/tjl-backtest/ for the results (empty = the usual place)"
         default: ""
       date:
         description: "day mode: one or more dates (YYYY-MM-DD, space-separated)"
@@ -71,8 +74,34 @@ jobs:
           git diff --cached --quiet || git commit -qm "tjl-backtest day(s) ${{ inputs.date }}"
           git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
 
+  universe:
+    if: inputs.mode == 'universe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: |
+          python -m pip install -q pytest
+          python -m pytest tests/ -q
+      - name: Rank US stocks by 20-day dollar volume (read-only)
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python -m tjlbt universe --out runs/tjl-universe/candidates.csv
+      - name: Commit the ranking
+        run: |
+          git config user.name "tjl-backtest"
+          git config user.email "tjl-backtest@users.noreply.github.com"
+          git add runs/tjl-universe
+          git diff --cached --quiet || git commit -qm "tjl-universe: dollar-volume ranking"
+          git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
+
   backtest:
-    if: inputs.mode != 'day'
+    if: inputs.mode == 'replay' || inputs.mode == ''
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -87,8 +116,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: bars
-          key: tjlbt-bars-v1-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
-          restore-keys: tjlbt-bars-v1-${{ env.FETCH_FROM }}-
+          key: tjlbt-bars-v2-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
+          restore-keys: |
+            tjlbt-bars-v2-${{ env.FETCH_FROM }}-
+            tjlbt-bars-v1-${{ env.FETCH_FROM }}-
       - name: Fetch bars (skips months already in the cache)
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
@@ -119,6 +150,7 @@ jobs:
           [ "${{ inputs.trigger }}" = "confirm" ] && dest=runs/tjl-backtest/confirm
           [ "${{ inputs.trigger }}" = "confirmwick" ] && dest=runs/tjl-backtest/confirmwick
           [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
+          [ -n "${{ inputs.dest }}" ] && dest=runs/tjl-backtest/${{ inputs.dest }}
           mkdir -p "$dest"
           cp out/report.md out/trades.csv out/summary.json "$dest"/
           [ -f out/compare.md ] && cp out/compare.md "$dest"/

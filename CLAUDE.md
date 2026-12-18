@@ -4,8 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 The active project is an unattended **paper-trading bot** for one intraday stock strategy, "Trend Join Long" (rules
-taken from a YouTube trader's videos and blogs; source of truth: `docs/intraday-stock-research.md`). It scans 75 large
-caps premarket, flags at most 2 names, buys breakouts on Alpaca **paper**, manages them and reports.
+taken from a YouTube trader's videos and blogs; source of truth: `docs/intraday-stock-research.md`). It scans 311 liquid
+US stocks premarket, flags at most 2 names, buys breakouts on Alpaca **paper**, manages them and reports.
 
 Before changing the bot, read `docs/tjl-bot.md` (how it runs, limits, kill switches, setup, known limits) and
 `docs/audit-2026-12-03.md` (latest audit, first live trades: what was fixed, what is still open, the user's decisions).
@@ -43,7 +43,7 @@ Worker also serves a live console (`tjl-starter/src/console.js`, `page.js`; behi
 - `tjl/` is the strategy: pure functions on plain bar dicts. `after_close` (daily
   screen, SPY regime, sector heat, A+ boxes) → `morning` (gappers, premarket high/RVOL, final ≤ 2 names) → `trigger`
   (breakout check, version A/B choice, sizing) → `manage` (partials, trails, 15:45 carry) and `shadow` (bar
-  simulation). `config.py` holds every threshold, the 75-name universe and `risk_for()`. A rule change goes into
+  simulation). `config.py` holds every threshold, the original 75 names (`CORE`; the 236 added names are in `tjl/universe.py`) and `risk_for()`. A rule change goes into
   `docs/intraday-stock-research.md` first, then `tjl/config.py`.
 - `tjlbot/` touches the world. `engine.Bot`: 9:15 premarket scan, then a 30 s `tick()` = reconcile with the broker →
   kill switches (FLATTEN file, −$500 day loss) → manage open trades (only after 9:30) → entries; end-of-day report.

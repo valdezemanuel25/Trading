@@ -94,8 +94,11 @@ class Market:
         return bars, f"{cutoff.hour:02d}:{cutoff.minute:02d}", last
 
     def last(self, symbols):
-        raw = self.api.latest_trades(symbols, self.feed)
-        return {s: (float(v["p"]), _ts(v["t"])) for s, v in raw.items()}
+        out = {}
+        for i in range(0, len(symbols), 100):   # the stock list has a few hundred names; keep each URL short
+            raw = self.api.latest_trades(symbols[i:i + 100], self.feed)
+            out.update({s: (float(v["p"]), _ts(v["t"])) for s, v in raw.items()})
+        return out
 
     def news(self, symbols, start, end):
         return self.api.news(symbols, _iso(start), _iso(end))

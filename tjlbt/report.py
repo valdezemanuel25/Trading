@@ -1,6 +1,7 @@
 """Markdown report of a replay."""
 from collections import Counter
 
+from tjl import config as C
 from tjlbot import settings as S
 
 from .stats import HEAD, _row, by, summary
@@ -85,14 +86,15 @@ def report(rp, start, end, intra, book=None):
     have = sorted(intra)
     out += ["", "## How this was run", "",
             "Bars: Alpaca consolidated (SIP) 5-minute and daily bars, split-adjusted, pulled with the paper keys "
-            f"(free plan). Intraday data for {len(have)} of 75 universe names (the rest listed later or had no bars).",
+            f"(free plan). Intraday data for {len(have)} of {len(C.UNIVERSE)} universe names (the rest listed later or had no bars).",
             "Rules: the bot's own code (tjl.after_close, tjl.morning, tjl.trigger.intraday_rvol, "
             "tjl.shadow.simulate) at today's settings, the $500 daily budget, max 2 "
             "trades a day and the alternation of A and B. Entry at the break level (or the bar's open above it), "
             "0.15% round-trip cost for slippage.",
             "Not replayed: catalysts (so no catalyst trap and no A+ trades: everything is Normal risk), overnight "
             "carries (marked at the 15:50 open), the -$3,000 pause. Market caps are today's.",
-            "Biases to keep in mind: the 75 names were picked in November 2026, many because they had run hard "
+            "Biases to keep in mind: the original 75 names were picked in November 2026, many because they had run hard, "
+            "and the names added on 2026-12-18 are today's top 300 by dollar volume "
             "(survivorship and hindsight), so earlier years look at stocks already known to have become leaders. "
             "Exits on 5-minute bars check the stop before targets inside a bar (conservative)."]
     return "\n".join(out), {"summary": s, "days": len(days), "errors": len(errs)}

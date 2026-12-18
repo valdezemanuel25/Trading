@@ -64,28 +64,30 @@ def _dicts(rows, tf):
 
 
 def fetch(api, root, symbols, tf, start, end, log=print):
-    """Pull bars month by month (keeps each request's pages small and lets a rerun skip finished months)."""
+    """Pull bars month by month (keeps each request's pages small and lets a rerun skip finished months).
+    `.done` records "<month range> <symbol>" per finished symbol, so a longer stock list fetches only the new names.
+    An older line with no symbol (one month for the whole list of the time) counts for every symbol that has a file."""
     d0 = dt.date.fromisoformat(start)
     d1 = dt.date.fromisoformat(end)
     done_path = os.path.join(root, TF_DIR[tf], ".done")
-    done = set(open(done_path).read().split()) if os.path.exists(done_path) else set()
+    done = set(open(done_path).read().splitlines()) if os.path.exists(done_path) else set()
     m = d0.replace(day=1)
     while m <= d1:
         nxt = (m + dt.timedelta(days=32)).replace(day=1)
         a, b = max(m, d0), min(nxt - dt.timedelta(days=1), d1)
         key = f"{a}_{b}"
-        if key in done and b < dt.date.today() - dt.timedelta(days=3):
-            m = nxt
-            continue
-        for i in range(0, len(symbols), 25):
-            chunk = symbols[i:i + 25]
+        final = b < dt.date.today() - dt.timedelta(days=3)
+        todo = [s for s in symbols if not final or not (f"{key} {s}" in done or
+                (key in done and os.path.exists(_path(root, tf, s, f"{m:%Y-%m}"))))]
+        for i in range(0, len(todo), 25):
+            chunk = todo[i:i + 25]
             raw = api.bars(chunk, tf, f"{a}T00:00:00Z", f"{b}T23:59:59Z", "sip", "split")
             for s in chunk:
                 if raw.get(s):
                     save(root, tf, s, f"{m:%Y-%m}", raw[s])
-        done.add(key)
+            done.update(f"{key} {s}" for s in chunk)
         os.makedirs(os.path.dirname(done_path), exist_ok=True)
         with open(done_path, "w") as f:
             f.write("\n".join(sorted(done)))
-        log(f"{tf} {key}: {len(symbols)} symbols")
+        log(f"{tf} {key}: {len(todo)} of {len(symbols)} symbols fetched")
         m = nxt

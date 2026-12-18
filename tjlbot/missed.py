@@ -81,7 +81,7 @@ def run(day_dir, bars, date):
     risk = C.risk_for("Normal", spy)[0]
     watch = daily.get("watch") or {}
     out = {"date": date, "bot_ran": bool(ms), "risk": risk, "spy": spy.get("state"), "names": {}}
-    for t in C.UNIVERSE:
+    for t in C.CORE:   # the original 75: Webull bars for every name of the full list would swamp the 16:37 task
         b = [x for x in bars.get(t, []) if x["date"] == day]
         stage, bucket, why = _stage(t, ac, ms, daily, traded)
         rec = {"stage": stage, "bucket": bucket, "why": why}
