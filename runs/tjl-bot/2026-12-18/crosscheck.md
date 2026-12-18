@@ -1,0 +1,11 @@
+### Webull cross-check (2026-12-18)
+Names with Webull premarket data: 75 of 75. Data disagreements: 9. Flagged by both: none. Flagged by the bot only: CRWD, PANW. Webull gappers the bot didn't flag: 0.
+- data AMD: premarket volume 665,465 (bot) vs 409,945 (Webull)
+- data AMZN: premarket volume 871,685 (bot) vs 301,050 (Webull)
+- data AVGO: premarket volume 328,765 (bot) vs 185,652 (Webull)
+- data BB: premarket volume 694,351 (bot) vs 361,449 (Webull)
+- data IBM: premarket volume 13,078 (bot) vs 132,384 (Webull)
+- data MRNA: premarket volume 206,807 (bot) vs 120,849 (Webull)
+- data MU: premarket volume 2,325,168 (bot) vs 1,341,917 (Webull)
+- data NET: premarket volume 27,813 (bot) vs 76,276 (Webull)
+- data TWST: premarket high 123.00 (bot) vs 124.15 (Webull)
