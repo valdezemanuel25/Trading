@@ -1040,3 +1040,26 @@ def test_eod_writes_the_week_to_date_summary(tmp_path):
     mon = DAY - dt.timedelta(days=DAY.weekday())
     md = open(os.path.join(bot.root, "weekly", f"{mon.isoformat()}.md")).read()
     assert f"{DAY.isoformat()} | MU | A" in md and f"{DAY.isoformat()}: no end-of-day report" not in md
+
+
+def test_stock_list_has_groups_names_and_caps():
+    import collections
+    import json
+    import os
+    from tjl import config as C
+    counts = collections.Counter(t for ts in C.GROUPS.values() for t in ts)
+    assert not [t for t, n in counts.items() if n > 1]            # one group per name
+    assert len(C.CORE) == 75 and set(C.CORE) <= set(C.UNIVERSE) and len(C.UNIVERSE) == 311
+    assert all(C.COMPANY_NAMES[t] for t in C.UNIVERSE)
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    caps = json.load(open(os.path.join(here, "tjlbot", "caps.json")))["caps"]
+    assert all(caps.get(t, 0) >= C.MIN_MCAP for t in C.UNIVERSE)
+
+
+def test_load_caps_state_wins_per_ticker(tmp_path):
+    import json
+    from tjlbot.engine import load_caps
+    (tmp_path / "caps.json").write_text(json.dumps({"as_of": "x", "caps": {"NVDA": 1.0e12, "ZZZZ": 5e9}}))
+    caps = load_caps(str(tmp_path))
+    assert caps["NVDA"] == 1.0e12 and caps["ZZZZ"] == 5e9
+    assert caps["JPM"] > 1e11                                      # not in the state file: repo snapshot

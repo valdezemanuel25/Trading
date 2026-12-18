@@ -58,6 +58,16 @@ Read this first in a new session that continues this work.
   catalyst-trap check; entries keep the 10:00 / 10:05 start, and such a name is bought only on a fresh break
   above its high as it stood when it was added (approved by the user 2026-12-11). Its gap is recorded as the live gap. Example: NET on 12-11 was up 4.5% premarket but below
   its prior-day high at 9:00. Not in the historical replay (`tjlbt`).
+- **Bigger stock list, same rules** (user, 2026-12-18: "Yes" to scanning a few hundred liquid stocks so forward paper
+  trades come faster; they still count toward the 30-trade test). The list grows from the 75 original names
+  (`tjl.config.CORE`) to 311: those 75 plus the top 300 US common stocks by 20-day average dollar volume on 2026-12-17
+  (NYSE/Nasdaq, no ETFs/funds/preferreds; GOOG left out as a second class of GOOGL), built with
+  `python3 -m tjlbt universe` and listed with sector groups and headline names in `tjl/universe.py`. Every rule is
+  unchanged (daily screen, 3% gap, morning rules, RVOL, A+ boxes, 2 names / 2 trades, risk). Sector heat now ranks 24
+  groups instead of 12 (new: Medtech/care, Retail/restaurants, Staples, Banks, Insurance, Industrials,
+  Aerospace/defense, Travel/leisure, Media/telecom, Materials/mining, Utilities, Real estate), so the hot-sector box
+  can land on sectors the old list didn't have. The Webull cross-check and the missed-trades log stay on the 75, so
+  that log keeps one population. Replay estimate: REPLAY_LINE
 
 ## Sources reviewed (all Humbled Trader, YouTube)
 Videos were watched with the `/watch` skill. Gemini returned HTTP 503 ("high demand") on every model for hours on 2026-11-26, even for plain text calls, so the summaries came from Claude Code on the user's PC (local engine: captions + frames). Timestamps refer to the videos.
@@ -350,7 +360,7 @@ Run once a day after the close, in the same message as the RSI(2) check (one "da
 Routines: `docs/tjl-routines.md` (after-close check, morning check, TJ trigger). Code: `tjl/` (`python3 -m tjl after-close|morning|trigger|shadow`), tests `tests/test_tjl.py` (15 pass). Outputs per day in `runs/tjl/<date>/` (committed so a new container can continue).
 
 **Choices made while building (Claude; change freely):**
-- **Universe: 75 names** = Liquid's US-listed single stocks with Webull market cap >= $1B (`tjl/config.py`). Out: ETFs and leveraged ETFs, non-US listings (SK Hynix, Samsung, Xiaomi, ...), pre-IPO markets (SpaceX, Anthropic), STRC (preferred), QNT (Liquid/Webull mapping unverified), sub-$1B names. Liquid prefixes: `para:` for COHR, SMCI, CRDO, TER, STX, SOFI, MELI, VST, CIEN, CIFR; `io:` for IONQ; `xyz:` for the rest.
+- **Universe: 75 names** (311 since 2026-12-18, see Decisions) = Liquid's US-listed single stocks with Webull market cap >= $1B (`tjl/config.py`). Out: ETFs and leveraged ETFs, non-US listings (SK Hynix, Samsung, Xiaomi, ...), pre-IPO markets (SpaceX, Anthropic), STRC (preferred), QNT (Liquid/Webull mapping unverified), sub-$1B names. Liquid prefixes: `para:` for COHR, SMCI, CRDO, TER, STX, SOFI, MELI, VST, CIEN, CIFR; `io:` for IONQ; `xyz:` for the rest.
 - **SPY regime and sector heat use Webull's real SPY/ETF daily bars** (not Liquid's `xyz:SP500`, whose 00:00 UTC candles don't match the session). Same rule as the draft: trend if the close is >= 1% from the 20d SMA and the 20d SMA's 5-day change has the same sign.
 - **Sector groups** (12; median member return, 5d and 20d ranks averaged, groups with < 3 members can't be hot): Semis, Memory/storage, AI hardware/optical, AI cloud, Software, Internet, Crypto-linked, Energy/power, Health, Consumer/auto, Financials, Space/quantum/other. Webull's own sector table (D5/MO1) is reported as context only.
 - **Ranking of the screen:** hot group first, then ADR20 in 1% steps, then breakout-ready, then 52-week position. **Breakout-ready** = close within 3% of the prior 20-day high and 5-day average volume above the 20-day average.
