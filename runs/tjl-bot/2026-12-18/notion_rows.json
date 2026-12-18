@@ -1,0 +1,38 @@
+[
+ {
+  "key": "2026-12-18 PANW (skipped)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-18 PANW (skipped)",
+   "date:Date:start": "2026-12-18",
+   "date:Date:is_datetime": 0,
+   "Ticker": "PANW",
+   "Status": "Skipped",
+   "Grade": "Normal",
+   "Sector": "Software",
+   "SPY regime": "Sideways",
+   "Gap %": 3.09,
+   "Premarket RVOL": 0.56,
+   "Trigger price": 495.4362,
+   "Notes": "Executor: Alpaca paper bot; not taken at 10:13: A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time); would-be A sim -0.29R; would-be B sim -0.27R"
+  }
+ },
+ {
+  "key": "2026-12-18 CRWD (skipped)",
+  "action": "upsert",
+  "properties": {
+   "Trade": "2026-12-18 CRWD (skipped)",
+   "date:Date:start": "2026-12-18",
+   "date:Date:is_datetime": 0,
+   "Ticker": "CRWD",
+   "Status": "Skipped",
+   "Grade": "Normal",
+   "Sector": "Software",
+   "SPY regime": "Sideways",
+   "Gap %": 3.19,
+   "Premarket RVOL": 0.3,
+   "Trigger price": 257.63,
+   "Notes": "Executor: Alpaca paper bot; not taken at 10:16: A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time); would-be A sim -0.14R; would-be B sim -0.13R"
+  }
+ }
+]

@@ -3,7 +3,7 @@
  "orders": 0,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [
   "CRWD",
   "PANW"
@@ -280,7 +280,8 @@
  },
  "notes": [],
  "spy": "Sideways",
- "last_tick": "2026-12-18T16:03:42-05:00",
+ "last_tick": "2026-12-18T16:11:47-05:00",
  "recheck_at": 570,
- "rechecks": 1
+ "rechecks": 1,
+ "watch": {}
 }
