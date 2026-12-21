@@ -795,6 +795,212 @@
    "exit_px": 345.28,
    "final_exit_px": 345.28,
    "exit_time": "2026-12-15T20:45:33.069728Z"
+  },
+  "2026-12-21-U-B": {
+   "id": "2026-12-21-U-B",
+   "date": "2026-12-21",
+   "ticker": "U",
+   "version": "B",
+   "shadow": null,
+   "grade": "Normal",
+   "status": "open",
+   "entry_time": "2026-12-21T11:32:51.627517-05:00",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-21",
+    "time_et": "11:32",
+    "ticker": "U",
+    "liquid": "xyz:U",
+    "group": "Software",
+    "chart": {
+     "pmh": 52.4,
+     "hod_before": 54.5,
+     "hod": 54.56,
+     "lod": 50.44,
+     "last": 54.56,
+     "cur_high": 54.56,
+     "last_done_close": 54.225,
+     "last_done_time": "11:25",
+     "vwap": 52.787425419075554,
+     "ema8": 53.99768237166306,
+     "ema21": 53.16883887747789,
+     "rth_vol": 7228221.0
+    },
+    "pmh": 52.4,
+    "trigger_level": 54.5,
+    "confirm_5m": true,
+    "rvol_b": 2.5887816568773716,
+    "rvol_days": 14,
+    "pm_rvol": 1.0876531663885471,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": true
+     }
+    },
+    "blocks": [],
+    "eligible": [
+     "B"
+    ],
+    "real": "B",
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": false,
+     "5": false,
+     "6": false,
+     "7": true,
+     "8": true,
+     "9": false
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 7.55,
+      "notional": 1655.34,
+      "leverage": 2,
+      "margin": 827.67,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 50.44,
+      "liquid_entry_ref": 54.56,
+      "liquid_stop": 50.44,
+      "one_r_liquid": 4.12,
+      "quantity": 30.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 58.68,
+        "quantity": 10.0
+       },
+       {
+        "r": 2.0,
+        "price": 62.8,
+        "quantity": 10.0
+       }
+      ],
+      "breakeven_at": 58.68
+     },
+     "B": {
+      "stop_pct": 8.48,
+      "notional": 1476.19,
+      "leverage": 2,
+      "margin": 738.1,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 49.9356,
+      "liquid_entry_ref": 54.56,
+      "liquid_stop": 49.94,
+      "one_r_liquid": 4.62,
+      "quantity": 27.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 58.03,
+        "quantity": 9.0
+       }
+      ],
+      "breakeven_at": 59.18
+     }
+    },
+    "spy_state": "Sideways",
+    "catalyst": "",
+    "catalyst_type": "None",
+    "gap": 0.030636764116940274,
+    "row": {
+     "adr20": 0.058626031261512425,
+     "ext20": -0.0020582299222668965,
+     "pos52": 0.8409840223180318,
+     "prior_close": 49.94,
+     "pdh": 50.15,
+     "pm_vol": 162901.0
+    },
+    "notion": [
+     {
+      "Trade": "2026-12-21 U B",
+      "date:Date:start": "2026-12-21",
+      "date:Date:is_datetime": 0,
+      "Ticker": "U",
+      "Status": "Planned",
+      "Version": "B: TJL-bot",
+      "Grade": "Normal",
+      "A+ boxes": [
+       "1 Core + morning rules",
+       "2 ADR20 4%+",
+       "7 Not extended (20d SMA 10% or less)",
+       "8 Upper 52-week range"
+      ],
+      "Sector": "Software",
+      "Catalyst": "",
+      "Catalyst type": "None",
+      "SPY regime": "Sideways",
+      "Gap %": 3.06,
+      "Premarket RVOL": 1.09,
+      "ADR20 %": 5.86,
+      "Extension vs 20d SMA %": -0.21,
+      "52w range position %": 84.0,
+      "Premarket high": 52.4,
+      "Trigger price": 54.5,
+      "5m confirm (VWAP + 8 EMA)": "__YES__",
+      "date:Entry time:start": "2026-12-21T11:32:00-05:00",
+      "date:Entry time:is_datetime": 1,
+      "Entry window": "11:00-14:00",
+      "Entry price": 54.56,
+      "Stop price": 49.94,
+      "Stop %": 8.48,
+      "Risk $": 125.0,
+      "Position $": 1476.19,
+      "Leverage": 2,
+      "Margin $": 738.1,
+      "Trail method": "Swing low 5m",
+      "Partial 1 price": 58.03,
+      "Notes": "Outside SPY rule (SPY below its 200-day or sideways: half risk); Webull entry ref 54.56, Webull stop 49.94; RVOL B 2.59; entry price = Liquid mark at trigger; replace with the fill"
+     }
+    ],
+    "outside_spy_rule": true
+   },
+   "risk_planned": 125.0,
+   "stop0": 49.94,
+   "stop_now": 49.94,
+   "partials_filled": 0,
+   "targets": [
+    {
+     "n": 1,
+     "qty": 9,
+     "price": 58.03,
+     "done": false
+    }
+   ],
+   "entry_id": "e6a93000-74a2-47ef-996e-d0645d004b52",
+   "stop_id": "f7866f8e-f277-45d7-a661-4b469e1ec7f2",
+   "order_ids": [
+    "e6a93000-74a2-47ef-996e-d0645d004b52",
+    "f7866f8e-f277-45d7-a661-4b469e1ec7f2"
+   ],
+   "n": 2,
+   "catalyst": {
+    "catalyst": false,
+    "type": "None",
+    "trap": false,
+    "headline": ""
+   },
+   "entry_ref": 54.56,
+   "fill": 54.57,
+   "qty": 27,
+   "qty_open": 27,
+   "risk_actual": 125.01
   }
  },
  "ab_last": "A",
