@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-21",
+ "orders": 0,
+ "halted": null,
+ "plan_done": true,
+ "eod_done": false,
+ "final": [
+  "U",
+  "TWST"
+ ],
+ "catalyst": {
+  "U": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  },
+  "TWST": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  }
+ },
+ "skipped": {},
+ "notes": [],
+ "spy": "Sideways"
+}
