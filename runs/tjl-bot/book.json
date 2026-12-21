@@ -803,7 +803,7 @@
    "version": "B",
    "shadow": null,
    "grade": "Normal",
-   "status": "open",
+   "status": "closed",
    "entry_time": "2026-12-21T11:32:51.627517-05:00",
    "st": {
     "kind": "trigger",
@@ -1000,12 +1000,13 @@
    "entry_ref": 54.56,
    "fill": 54.57,
    "qty": 27,
-   "qty_open": 27,
+   "qty_open": 0,
    "risk_actual": 125.01,
    "hi_seen": 55.338,
    "carry_checked": "2026-12-21",
    "exit_reason": "Time 3:51",
-   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51"
+   "exit_why": "15:45 overnight check failed (not in profit): flat by 15:51",
+   "closed_at": "2026-12-21T15:46:11.204332-05:00"
   }
  },
  "ab_last": "A",
