@@ -1000,7 +1000,8 @@
    "fill": 54.57,
    "qty": 27,
    "qty_open": 27,
-   "risk_actual": 125.01
+   "risk_actual": 125.01,
+   "hi_seen": 54.79
   }
  },
  "ab_last": "A",
