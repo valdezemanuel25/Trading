@@ -3,7 +3,7 @@
  "orders": 3,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [
   "U",
   "TWST"
@@ -153,5 +153,47 @@
  },
  "notes": [],
  "spy": "Sideways",
- "last_tick": "2026-12-21T16:06:17-05:00"
+ "last_tick": "2026-12-21T16:11:57-05:00",
+ "watch": {
+  "VST": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 139.86 vs 200d 147.73, ADR20 4.1%)",
+   "gap": 0.0542,
+   "pm_rvol": 13.66,
+   "group": "Energy/power",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "GOOGL": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 282.49 vs 200d 334.19, ADR20 3.3%)",
+   "gap": 0.0382,
+   "pm_rvol": 1.03,
+   "group": "Internet",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "ORCL": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 120.46 vs 200d 148.74, ADR20 5.2%)",
+   "gap": 0.0326,
+   "pm_rvol": 0.92,
+   "group": "Software",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "BABA": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d, ADR20 < 3% (close 83.64 vs 200d 114.60, ADR20 2.5%)",
+   "gap": 0.0306,
+   "pm_rvol": 3.84,
+   "group": "Internet",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  }
+ }
 }
