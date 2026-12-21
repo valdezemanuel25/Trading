@@ -5,3 +5,5 @@
 {"ts": "2026-12-21T10:01:18-05:00", "kind": "heartbeat", "ticks": 91, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-21T10:16:19-05:00", "kind": "heartbeat", "ticks": 120, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-21T10:31:50-05:00", "kind": "heartbeat", "ticks": 150, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
+{"ts": "2026-12-21T10:39:34-05:00", "kind": "setup not taken", "ticker": "U", "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)"}
+{"ts": "2026-12-21T10:47:20-05:00", "kind": "heartbeat", "ticks": 180, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
