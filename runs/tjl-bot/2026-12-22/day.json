@@ -4,10 +4,28 @@
  "halted": null,
  "plan_done": true,
  "eod_done": false,
- "final": [],
- "catalyst": {},
+ "final": [
+  "HPQ",
+  "MRNA"
+ ],
+ "catalyst": {
+  "HPQ": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  },
+  "MRNA": {
+   "catalyst": true,
+   "type": "FDA",
+   "trap": false,
+   "headline": "FDA Grants Priority Review to Moderna and Merck for Personalized Cancer Vaccine"
+  }
+ },
  "skipped": {},
  "notes": [],
  "spy": "Sideways",
- "last_tick": "2026-12-22T09:25:26-05:00"
+ "last_tick": "2026-12-22T09:34:38-05:00",
+ "recheck_at": 575,
+ "rechecks": 2
 }

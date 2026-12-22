@@ -213,7 +213,7 @@
    "group": "AI hardware/optical",
    "prior_close": 31.09,
    "pdh": 31.12,
-   "gap": 0.006439369572209586,
+   "gap": 0.03891926664522338,
    "pmh": 31.56,
    "pml": 30.84,
    "pm_last": 31.2902,
@@ -222,15 +222,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
+    "gap >= 3%": true,
     "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": true,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -240,7 +240,7 @@
     "8": true,
     "9": false
    },
-   "box_count": 3,
+   "box_count": 4,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -250,7 +250,39 @@
    "pos52": 0.7248861505491562,
    "mcap": 26441535870.45,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 32.3,
+    "gap_9am": 0.0064,
+    "level": 32.36
+   },
+   "plan": {
+    "trigger": 31.56,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 30.84,
+     "one_r": 0.7199999999999989,
+     "stop_pct": 0.022813688212927723,
+     "notional": 5479.17,
+     "leverage": 3,
+     "margin": 1826.39,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 30.5316,
+     "one_r": 1.0283999999999978,
+     "stop_pct": 0.03258555133079841,
+     "notional": 3836.06,
+     "leverage": 2,
+     "margin": 1918.03,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   {
    "ticker": "VRTX",
@@ -438,7 +470,7 @@
    "group": "Health",
    "prior_close": 245.66,
    "pdh": 250.25,
-   "gap": 0.0029874623463324035,
+   "gap": 0.03390865423756417,
    "pmh": 248.6,
    "pml": 240.5884,
    "pm_last": 246.3939,
@@ -447,15 +479,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -465,7 +497,7 @@
     "8": true,
     "9": false
    },
-   "box_count": 3,
+   "box_count": 4,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -475,7 +507,39 @@
    "pos52": 0.8546401515151515,
    "mcap": 97416545941.0,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 253.99,
+    "gap_9am": 0.003,
+    "level": 254.4
+   },
+   "plan": {
+    "trigger": 248.6,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 240.5884,
+     "one_r": 8.011599999999987,
+     "stop_pct": 0.03222687047465803,
+     "notional": 3878.75,
+     "leverage": 2,
+     "margin": 1939.38,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 238.182516,
+     "one_r": 10.417484000000002,
+     "stop_pct": 0.04190460176991151,
+     "notional": 2982.97,
+     "leverage": 2,
+     "margin": 1491.48,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   {
    "ticker": "META",
@@ -3133,9 +3197,167 @@
    "tradable": false
   }
  ],
- "final": [],
+ "final": [
+  "HPQ",
+  "MRNA"
+ ],
  "ranked": [],
- "final_rows": {},
+ "final_rows": {
+  "HPQ": {
+   "ticker": "HPQ",
+   "liquid": "xyz:HPQ",
+   "group": "AI hardware/optical",
+   "prior_close": 31.09,
+   "pdh": 31.12,
+   "gap": 0.03891926664522338,
+   "pmh": 31.56,
+   "pml": 30.84,
+   "pm_last": 31.2902,
+   "pm_vol": 40966.0,
+   "pm_rvol": 2.918593230775494,
+   "rvol_days": 14,
+   "source": "5m PRE bars",
+   "checks": {
+    "gap >= 3%": true,
+    "above prior-day high": true,
+    "premarket vol >= 20k": true,
+    "full session": true
+   },
+   "core": true,
+   "a_rvol_ok": true,
+   "boxes": {
+    "1": true,
+    "2": true,
+    "3": false,
+    "4": false,
+    "5": false,
+    "6": null,
+    "7": true,
+    "8": true,
+    "9": false
+   },
+   "box_count": 4,
+   "aplus_if_catalyst": false,
+   "blocked": null,
+   "outside_spy_rule": true,
+   "near_resistance": 31.36,
+   "adr20": 0.046636556609108114,
+   "ext20": 0.03534975106981686,
+   "pos52": 0.7248861505491562,
+   "mcap": 26441535870.45,
+   "earnings": null,
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 32.3,
+    "gap_9am": 0.0064,
+    "level": 32.36
+   },
+   "plan": {
+    "trigger": 31.56,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 30.84,
+     "one_r": 0.7199999999999989,
+     "stop_pct": 0.022813688212927723,
+     "notional": 5479.17,
+     "leverage": 3,
+     "margin": 1826.39,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 30.5316,
+     "one_r": 1.0283999999999978,
+     "stop_pct": 0.03258555133079841,
+     "notional": 3836.06,
+     "leverage": 2,
+     "margin": 1918.03,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
+  },
+  "MRNA": {
+   "ticker": "MRNA",
+   "liquid": "xyz:MRNA",
+   "group": "Health",
+   "prior_close": 245.66,
+   "pdh": 250.25,
+   "gap": 0.03390865423756417,
+   "pmh": 248.6,
+   "pml": 240.5884,
+   "pm_last": 246.3939,
+   "pm_vol": 160197.0,
+   "pm_rvol": 0.34758109835080314,
+   "rvol_days": 14,
+   "source": "5m PRE bars",
+   "checks": {
+    "gap >= 3%": true,
+    "above prior-day high": true,
+    "premarket vol >= 20k": true,
+    "full session": true
+   },
+   "core": true,
+   "a_rvol_ok": false,
+   "boxes": {
+    "1": true,
+    "2": true,
+    "3": false,
+    "4": false,
+    "5": false,
+    "6": null,
+    "7": true,
+    "8": true,
+    "9": false
+   },
+   "box_count": 4,
+   "aplus_if_catalyst": false,
+   "blocked": null,
+   "outside_spy_rule": true,
+   "near_resistance": 254.48,
+   "adr20": 0.07534878862417058,
+   "ext20": 0.03270882180770274,
+   "pos52": 0.8546401515151515,
+   "mcap": 97416545941.0,
+   "earnings": null,
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 253.99,
+    "gap_9am": 0.003,
+    "level": 254.4
+   },
+   "plan": {
+    "trigger": 248.6,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 240.5884,
+     "one_r": 8.011599999999987,
+     "stop_pct": 0.03222687047465803,
+     "notional": 3878.75,
+     "leverage": 2,
+     "margin": 1939.38,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 238.182516,
+     "one_r": 10.417484000000002,
+     "stop_pct": 0.04190460176991151,
+     "notional": 2982.97,
+     "leverage": 2,
+     "margin": 1491.48,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
+  }
+ },
  "all_rows": {
   "CRWD": {
    "ticker": "CRWD",
@@ -3323,7 +3545,7 @@
    "group": "AI hardware/optical",
    "prior_close": 31.09,
    "pdh": 31.12,
-   "gap": 0.006439369572209586,
+   "gap": 0.03891926664522338,
    "pmh": 31.56,
    "pml": 30.84,
    "pm_last": 31.2902,
@@ -3332,15 +3554,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
+    "gap >= 3%": true,
     "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": true,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -3350,7 +3572,7 @@
     "8": true,
     "9": false
    },
-   "box_count": 3,
+   "box_count": 4,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -3360,7 +3582,39 @@
    "pos52": 0.7248861505491562,
    "mcap": 26441535870.45,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 32.3,
+    "gap_9am": 0.0064,
+    "level": 32.36
+   },
+   "plan": {
+    "trigger": 31.56,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 30.84,
+     "one_r": 0.7199999999999989,
+     "stop_pct": 0.022813688212927723,
+     "notional": 5479.17,
+     "leverage": 3,
+     "margin": 1826.39,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 30.5316,
+     "one_r": 1.0283999999999978,
+     "stop_pct": 0.03258555133079841,
+     "notional": 3836.06,
+     "leverage": 2,
+     "margin": 1918.03,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   "VRTX": {
    "ticker": "VRTX",
@@ -3548,7 +3802,7 @@
    "group": "Health",
    "prior_close": 245.66,
    "pdh": 250.25,
-   "gap": 0.0029874623463324035,
+   "gap": 0.03390865423756417,
    "pmh": 248.6,
    "pml": 240.5884,
    "pm_last": 246.3939,
@@ -3557,15 +3811,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -3575,7 +3829,7 @@
     "8": true,
     "9": false
    },
-   "box_count": 3,
+   "box_count": 4,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": true,
@@ -3585,7 +3839,39 @@
    "pos52": 0.8546401515151515,
    "mcap": 97416545941.0,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 253.99,
+    "gap_9am": 0.003,
+    "level": 254.4
+   },
+   "plan": {
+    "trigger": 248.6,
+    "risk_planned": 125.0,
+    "A": {
+     "stop": 240.5884,
+     "one_r": 8.011599999999987,
+     "stop_pct": 0.03222687047465803,
+     "notional": 3878.75,
+     "leverage": 2,
+     "margin": 1939.38,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    },
+    "B": {
+     "stop": 238.182516,
+     "one_r": 10.417484000000002,
+     "stop_pct": 0.04190460176991151,
+     "notional": 2982.97,
+     "leverage": 2,
+     "margin": 1491.48,
+     "risk": 125.0,
+     "risk_target": 125.0,
+     "capped": false
+    }
+   }
   },
   "META": {
    "ticker": "META",
