@@ -37,7 +37,8 @@ a{color:inherit;text-underline-offset:3px}
 .btn.solid{background:var(--ink);color:#0c1117;border-color:var(--ink)}
 .btn:disabled{opacity:.6;cursor:default}
 .say{padding:26px 0 30px}
-.say h1{font-size:clamp(34px,7vw,60px);line-height:1.05;font-weight:700;font-stretch:112%;letter-spacing:-.015em;max-width:18ch;text-wrap:balance}
+h1{font-size:clamp(34px,7vw,60px);line-height:1.05;font-weight:700;font-stretch:112%;letter-spacing:-.015em}
+.say h1{max-width:18ch;text-wrap:balance}
 .say p{margin-top:12px;max-width:44ch;color:var(--soft);font-size:19px;text-wrap:pretty}
 .say .btn{margin-top:20px}
 .plots{display:grid;grid-template-columns:minmax(0,1fr);gap:26px 56px}
@@ -56,7 +57,7 @@ a{color:inherit;text-underline-offset:3px}
 .facts dt{font-size:16px;color:var(--soft)}
 .facts dd{font-size:clamp(21px,5.6vw,32px);font-weight:650;line-height:1.3;white-space:nowrap}
 @media(min-width:820px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.say{padding:44px 0 46px}.facts{margin-top:48px;justify-content:start;gap:96px}}
-.list h1{padding:26px 0 0;font-size:clamp(34px,7vw,60px);line-height:1.05;font-weight:700;font-stretch:112%;letter-spacing:-.015em}
+.list h1{padding:26px 0 0}
 .list>p{margin:12px 0 26px;color:var(--soft);font-size:19px}
 .list h2{margin-top:30px;font-size:16px;font-weight:500;color:var(--soft)}
 .list ul{list-style:none;margin:0;padding:0;max-width:680px}
@@ -125,7 +126,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function live() { return S.session === S.today; }
   function tradesToday() { return live() ? (S.trades || []).filter(function (t) { return t.id.indexOf(S.today) === 0; }) : []; }
   function symbols(a) { return and(a.map(function (p) { return p.symbol; })); }
-  function next() { var r = S.next_start; return r.day > S.today ? 'Starts again ' + dayName(r.day) + ' at ' + mine(r.et_minutes) + '.' : 'Starts again next trading day.'; }
+  function next() { var r = S.next_start; return r && r.day > S.today ? 'Starts again ' + dayName(r.day) + ' at ' + mine(r.et_minutes) + '.' : 'Starts again next trading day.'; }
 
   // What is going on: [tone, headline, one line, stocks to draw, offer "Start the bot"]. Problems first.
   function now() {
@@ -283,16 +284,16 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
       return '<h2>' + (S && d.date === S.today ? 'Today' : dayText(d.date)) + '</h2><ul>' + d.names.map(function (n) { return '<li><b>' + esc(n.ticker) + '</b><span class="wide">' + esc(n.why) + '</span></li>'; }).join('') + '</ul>';
     }).join('') + (H.unread ? '<h2>Some days could not be read. Trying again every minute.</h2>' : '') + (more ? '<button class="btn" id="older"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Loading' : 'Show older') + '</button>' : ''));
   }
-  function getHist(before) {
-    return fetch('/api/history' + (before ? '?before=' + before : ''), { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
+  function get(url) {
+    return fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
   function loadHist() {
-    getHist().then(function (j) { if (!H || !older.length && !busy) more = j.next; H = j; histBad = false; }).catch(function (e) { console.error(e); histBad = true; }).then(drawList);
+    get('/api/history').then(function (j) { if (!H || !older.length && !busy) more = j.next; H = j; histBad = false; }).catch(function (e) { console.error(e); histBad = true; }).then(drawList);
   }
   function loadOlder() {   // skips over pages where nothing was watched
     busy = true; drawList();
-    getHist(more).then(function (j) { older = older.concat(j.days); more = j.next; if (!j.days.length && more) return loadOlder(); busy = false; drawList(); })
+    get('/api/history?before=' + more).then(function (j) { older = older.concat(j.days); more = j.next; if (!j.days.length && more) return loadOlder(); busy = false; drawList(); })
       .catch(function (e) { console.error(e); busy = false; drawList(); });
   }
   $('monitored').addEventListener('click', function (e) { if (e.target.id === 'older') loadOlder(); });
@@ -316,8 +317,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 
   function load() {
     if (tab !== 'home') loadHist();
-    fetch('/api/status', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    get('/api/status')
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
       .catch(function (e) {
         console.error(e);

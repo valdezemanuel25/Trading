@@ -71,6 +71,7 @@ async function ghFile(path, env, f) {
   if (!r.ok) throw new Error(`GitHub ${path || "/"}: HTTP ${r.status}`);
   return r.text();
 }
+const ghJson = async (path, env, f) => JSON.parse((await ghFile(path, env, f)) || "null");
 
 async function ghList(path, env, f) {
   const r = await f(`${GH}/repos/${REPO}/contents/${path}?ref=${STATE_BRANCH}`, { headers: ghHeaders(env.GITHUB_TOKEN) });
@@ -92,19 +93,10 @@ const timed = (f, ms) => (url, init = {}) => f(url, { ...init, signal: AbortSign
 // events.jsonl can be read half-written: skip a broken line, keep the rest.
 const jsonLines = (t) => (t || "").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, error: e.message }; } };
+// Session folders up to today, oldest first.
+const sessionDays = (dirs, today) => dirs.filter((x) => x.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(x.name) && x.name <= today).map((x) => x.name).sort();
+const isTrap = (sk) => /^catalyst trap/.test((sk && sk.why) || "");   // sk = a day.json "skipped" row, or undefined
 const num = (x) => (x === null || x === undefined || x === "" ? null : Number(x));
-
-// Next scheduled start (weekdays; a market holiday still gets a start, and the bot stops itself).
-export function nextRun(now) {
-  for (let d = 0; d < 8; d++) {
-    const ny = nyClock(new Date(now.getTime() + d * 86400000));
-    if (ny.weekday === "Sat" || ny.weekday === "Sun") continue;
-    const base = d === 0 ? ny.minutes : -1;
-    const slot = SLOTS.find((s) => s.et > base);
-    if (slot) return { day: ny.day, weekday: ny.weekday, et_minutes: slot.et, slot: slot.name };
-  }
-  return null;
-}
 
 const etMinutes = (iso) => (iso ? nyClock(new Date(iso)).minutes : null);
 
@@ -118,14 +110,15 @@ async function sessionBars(symbols, day, now, env, f) {
   return out;
 }
 
-// What the page draws for each stock the bot holds, traded or watches this session.
-export function watchRows(final, trades, finalRows, skipped, bars, positions) {
-  const names = [...new Set([...positions.map((p) => p.symbol), ...trades.map((t) => t.ticker), ...final])].slice(0, 4);
+// The stocks the page draws: held, traded or watched this session.
+export const watchNames = (final, trades, positions) => [...new Set([...positions.map((p) => p.symbol), ...trades.map((t) => t.ticker), ...final])].slice(0, 4);
+
+export function watchRows(names, finalRows, skipped, bars) {
   return names.map((ticker) => {
     const r = finalRows[ticker] || {}, b = bars[ticker] || [];
     // Same level as tjl/trigger.py: the highest of premarket high, re-check level and today's high before the current bar.
     const known = [r.pmh, (r.recheck || {}).level, ...b.slice(0, -1).map((x) => x[1])].filter((x) => x);
-    return { ticker, level: r.pmh ? Math.max(...known) : null, trap: /^catalyst trap/.test((skipped[ticker] || {}).why || ""), bars: b.map(([m, , c]) => [m, c]) };
+    return { ticker, level: r.pmh ? Math.max(...known) : null, trap: isTrap(skipped[ticker]), bars: b.map(([m, , c]) => [m, c]) };
   });
 }
 
@@ -136,27 +129,25 @@ export async function buildStatus(env, now = new Date(), fetchImpl = fetch, time
   const [dirs, root, book, acct, pos, orders, clock] = await Promise.all([
     settle(ghList("runs/tjl-bot", env, f)),
     settle(ghList("", env, f)),
-    settle(ghFile("runs/tjl-bot/book.json", env, f).then((t) => (t ? JSON.parse(t) : null))),
+    settle(ghJson("runs/tjl-bot/book.json", env, f)),
     settle(alpaca("/v2/account", env, f)),
     settle(alpaca("/v2/positions", env, f)),
     settle(alpaca("/v2/orders?status=open&nested=true&limit=100", env, f)),
-    settle(alpaca("/v2/clock", env, f)),   // knows holidays, which the start schedule does not
+    settle(alpaca("/v2/clock", env, f)),   // knows holidays
   ]);
-  const days = dirs.ok ? dirs.v.filter((x) => x.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(x.name) && x.name <= ny.day).map((x) => x.name).sort() : [];
-  const session = days[days.length - 1] || null;
+  const session = (dirs.ok && sessionDays(dirs.v, ny.day).pop()) || null;
   const dd = `runs/tjl-bot/${session}`;
   const [day, events, morning] = session
     ? await Promise.all([
-      settle(ghFile(`${dd}/day.json`, env, f).then((t) => (t ? JSON.parse(t) : null))),
+      settle(ghJson(`${dd}/day.json`, env, f)),
       settle(ghFile(`${dd}/events.jsonl`, env, f).then(jsonLines)),
-      settle(ghFile(`${dd}/morning.json`, env, f).then((t) => (t ? JSON.parse(t) : null))),
+      settle(ghJson(`${dd}/morning.json`, env, f)),
     ])
     : [{ ok: true, v: null }, { ok: true, v: [] }, { ok: true, v: null }];
 
-  // The next trading day's first start. Without the clock: the next weekday.
+  // The next trading day's first start; null when the clock can't be read.
   const opens = clock.ok && clock.v.next_open ? String(clock.v.next_open).slice(0, 10) : null;
-  const later = nextRun(new Date(now.getTime() + Math.max(0, 20 * 60 - ny.minutes) * 60000));
-  const next = opens ? { day: opens, et_minutes: SLOTS[0].et } : { day: later.day, et_minutes: later.et_minutes };
+  const next = opens ? { day: opens, et_minutes: SLOTS[0].et } : null;
   const holiday = !!opens && !clock.v.is_open && opens > ny.day && ny.minutes < (session === ny.day ? 13 : 16) * 60 && !["Sat", "Sun"].includes(ny.weekday);
   const names = new Set(root.ok ? root.v.map((x) => x.name) : []);
   const stops = {};
@@ -165,21 +156,19 @@ export async function buildStatus(env, now = new Date(), fetchImpl = fetch, time
   }
   const trades = book.ok && book.v ? Object.values(book.v.trades || {}).filter((t) => t.status !== "failed" && (t.date === session || t.status === "open" || (t.closed_at || "").slice(0, 10) === session)) : [];
   const m = morning.ok ? morning.v : null;
-  const held = pos.ok ? pos.v.map((p) => ({ symbol: p.symbol, qty: num(p.qty), avg: num(p.avg_entry_price), price: num(p.current_price), upl: num(p.unrealized_pl), stop: stops[p.symbol] ?? null })) : [];
+  const held = pos.ok ? pos.v.map((p) => ({ symbol: p.symbol, price: num(p.current_price), upl: num(p.unrealized_pl), stop: stops[p.symbol] ?? null })) : [];
   const dv = day.ok && day.v ? day.v : {};
-  const symbols = watchRows(dv.final || [], trades, {}, {}, {}, held).map((x) => x.ticker);
+  const symbols = watchNames(dv.final || [], trades, held);
   const bars = symbols.length ? await settle(sessionBars(symbols, session, now, env, f)) : { ok: true, v: {} };
   const closed = book.ok && book.v ? Object.values(book.v.trades || {}).filter((t) => t.status === "closed" && t.pnl != null) : [];
   const a = acct.ok ? acct.v : null;
   return {
-    asof: now.toISOString(),
-    now_et: ny.text,
     today: ny.day,
     session,
     flags: { halt: names.has("HALT"), flatten: names.has("FLATTEN") },
-    account: a ? { day_pnl: num(a.equity) - num(a.last_equity), trading_blocked: !!a.trading_blocked } : null,
+    account: a ? { day_pnl: num(a.equity) - num(a.last_equity) } : null,
     positions: held,
-    watch: watchRows(dv.final || [], trades, (m && m.final_rows) || {}, dv.skipped || {}, bars.ok ? bars.v : {}, held),
+    watch: watchRows(symbols, (m && m.final_rows) || {}, dv.skipped || {}, bars.ok ? bars.v : {}),
     day: day.ok && day.v ? { halted: day.v.halted || null, plan_done: !!day.v.plan_done, eod_done: !!day.v.eod_done, final: day.v.final || [], last_tick: day.v.last_tick || null } : null,
     trades: trades.map((t) => ({ id: t.id, ticker: t.ticker, status: t.status, fill: t.fill ?? null, stop: t.stop_now ?? null, target: ((t.targets || []).find((x) => !x.done) || {}).price ?? null,
       entry_min: t.date === session ? etMinutes(t.entry_time) : null, exit_px: t.exit_px ?? null, exit_min: t.status === "closed" ? etMinutes(t.exit_time || t.closed_at) : null, pnl: t.pnl ?? null })),
@@ -206,7 +195,7 @@ const dayCache = new Map();   // finished sessions never change
 export function whyNot(sk, { failed, halted, paused } = {}) {
   if (failed) return "The buy order did not fill";
   const w = (sk && sk.why) || "";
-  if (/^catalyst trap/.test(w)) return "Skipped because of its news";
+  if (isTrap(sk)) return "Skipped because of its news";
   if (/after 15:51/.test(w)) return "Broke out too late in the day";
   if (/trades already today/.test(w)) return "The day's 2 trades were used";
   if (/daily loss/.test(w)) return "The daily loss limit was hit";
@@ -224,20 +213,19 @@ export function whyNot(sk, { failed, halted, paused } = {}) {
 async function monitoredDay(date, book, ny, env, f) {
   if (dayCache.has(date)) return dayCache.get(date);
   const dd = `runs/tjl-bot/${date}`;
-  const d = JSON.parse((await ghFile(`${dd}/day.json`, env, f)) || "{}");
+  const d = (await ghJson(`${dd}/day.json`, env, f)) || {};
   const mine = Object.values(book.trades || {}).filter((t) => t.date === date);
   const filled = new Set(mine.filter((t) => t.status !== "failed").map((t) => t.ticker));
   const failed = new Set(mine.filter((t) => t.status === "failed").map((t) => t.ticker));
   const skipped = d.skipped || {};
   const names = [...new Set([...(d.final || []), ...Object.keys(skipped)])].filter((t) => !filled.has(t));
   const live = date === ny.day && !d.eod_done && !d.halted && ny.minutes < 930;   // the bot buys until 15:30
-  const trap = (t) => /^catalyst trap/.test((skipped[t] || {}).why || "");
   let paused = false;
   if (!live && names.some((t) => !skipped[t] && !failed.has(t))) {
     const ev = jsonLines(await ghFile(`${dd}/events.jsonl`, env, f));
     paused = ev.some((e) => e.kind === "heartbeat" && e.halt && e.ts.slice(11, 16) >= "10:00" && e.ts.slice(11, 16) < "15:30");
   }
-  const out = { date, names: names.map((t) => (live && !trap(t) ? { ticker: t, why: "Still watching", live: true } : { ticker: t, why: whyNot(skipped[t], { failed: failed.has(t), halted: d.halted, paused }) })) };
+  const out = { date, names: names.map((t) => (live && !isTrap(skipped[t]) ? { ticker: t, why: "Still watching" } : { ticker: t, why: whyNot(skipped[t], { failed: failed.has(t), halted: d.halted, paused }) })) };
   if (date < ny.day && d.eod_done) dayCache.set(date, out);
   return out;
 }
@@ -245,15 +233,15 @@ async function monitoredDay(date, book, ny, env, f) {
 // {trades: every filled trade, newest first; days: [{date, names: [{ticker, why}]}] before `before`; next: page key or null}
 export async function buildHistory(env, before = null, now = new Date(), fetchImpl = fetch, timeoutMs = READ_TIMEOUT_MS) {
   const f = timed(fetchImpl, timeoutMs), ny = nyClock(now);
-  const [dirs, text] = await Promise.all([ghList("runs/tjl-bot", env, f), ghFile("runs/tjl-bot/book.json", env, f)]);
-  const book = text ? JSON.parse(text) : {};
-  const all = dirs.filter((x) => x.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(x.name) && x.name <= ny.day && (!before || x.name < before)).map((x) => x.name).sort().reverse();
+  const [dirs, saved] = await Promise.all([ghList("runs/tjl-bot", env, f), ghJson("runs/tjl-bot/book.json", env, f)]);
+  const book = saved || {};
+  const all = sessionDays(dirs, ny.day).filter((d) => !before || d < before).reverse();
   const page = all.slice(0, HISTORY_DAYS);
   const days = await Promise.all(page.map((d) => settle(monitoredDay(d, book, ny, env, f))));
   return {
     trades: Object.values(book.trades || {}).filter((t) => t.status !== "failed" && t.fill)
       .sort((a, b) => (a.entry_time < b.entry_time ? 1 : -1))
-      .map((t) => ({ id: t.id, date: t.date, ticker: t.ticker, open: t.status === "open", qty: t.qty ?? null, fill: t.fill, exit_px: t.exit_px ?? null, pnl: t.pnl ?? null })),
+      .map((t) => ({ date: t.date, ticker: t.ticker, open: t.status === "open", qty: t.qty ?? null, fill: t.fill, exit_px: t.exit_px ?? null, pnl: t.pnl ?? null })),
     days: days.filter((d) => d.ok && d.v.names.length).map((d) => d.v),
     unread: days.filter((d) => !d.ok).length,
     next: all.length > page.length ? page[page.length - 1] : null,
