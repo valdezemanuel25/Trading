@@ -268,3 +268,12 @@ test("history: one unreadable day is counted, not fatal; an unreadable book is a
   assert.equal((await at("", signed)).status, 200);
   assert.equal((await at("?before=../../x", signed)).status, 400);
 });
+
+test("menu glass: the page loads it, it parses, and it can't reach any outside service", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const dir = new URL("../public/", import.meta.url);
+  assert.deepEqual(readdirSync(dir), ["glass.js"], "public/ is served without the Worker's sign-in check: nothing else goes there");
+  const src = readFileSync(new URL("glass.js", dir), "utf8");
+  assert.equal(typeof (await import("../public/glass.js")).glass, "function");
+  assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|\beval\(|new Function|\bimport\(|localStorage|sessionStorage|document\.cookie|indexedDB|postMessage/);
+});

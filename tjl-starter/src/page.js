@@ -68,15 +68,20 @@ a{color:inherit;text-underline-offset:3px}
 .list li span+span{text-align:right}
 .list li .wide{grid-column:1/-1}
 .list .btn{margin-top:24px}
-/* Glass menu. Shape and sliding pill follow Framer's FloatingPillNavigation (user's pick); written from scratch, nothing is loaded from Framer. */
-.menu{position:fixed;z-index:2;left:50%;bottom:max(14px,calc(env(safe-area-inset-bottom,0px) - 6px));transform:translateX(-50%);display:flex;padding:6px;border-radius:999px;background:linear-gradient(#ffffff24,#ffffff0f),#1d2733a6;-webkit-backdrop-filter:blur(9px) saturate(1.6);backdrop-filter:blur(9px) saturate(1.6);box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff47,0 12px 36px #0009}
+/* Glass menu, a sliding pill (user's picks: Framer's FloatingPillNavigation for the shape, React Bits' GlassSurface for the
+   glass). /glass.js draws the real glass and then sets .gl; until then, or if it can't, this CSS is the glass. */
+.menu{position:fixed;z-index:2;left:50%;bottom:max(14px,calc(env(safe-area-inset-bottom,0px) - 6px));transform:translateX(-50%);border-radius:999px;background:linear-gradient(#ffffff24,#ffffff0f),#1d2733a6;-webkit-backdrop-filter:blur(9px) saturate(1.6);backdrop-filter:blur(9px) saturate(1.6);box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff47,0 12px 36px #0009}
+.menu>div:last-child{position:relative;display:flex;padding:6px}
+.glass-stage{position:absolute;inset:0;contain:layout;pointer-events:none}
+.glass-stage canvas{position:absolute;top:0;left:0;max-width:none}
+.menu.gl,.menu .gl{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 .menu button{position:relative;border:0;background:none;border-radius:999px;padding:0 clamp(13px,5.6vw,24px);min-height:46px;font-size:17px;font-weight:600;letter-spacing:-.01em;color:#d3dbe5;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:color .25s}
 .menu button[aria-current]{color:#fff}
-.menu i{position:absolute;top:6px;left:0;height:46px;border-radius:999px;background:linear-gradient(#ffffff42,#ffffff26);box-shadow:inset 0 1px 0 #ffffff59,0 2px 8px #0005}
+.menu i{position:absolute;display:block;top:6px;left:0;height:46px;border-radius:999px;background:linear-gradient(#ffffff42,#ffffff26);box-shadow:inset 0 1px 0 #ffffff59,0 2px 8px #0005}
 .menu.on i{transition:transform .32s cubic-bezier(.2,.9,.25,1),width .32s cubic-bezier(.2,.9,.25,1)}
 .menu .alert::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
 @media(prefers-reduced-motion:reduce){.menu.on i{transition:none}}
-@media(prefers-reduced-transparency:reduce){.menu{background:#2a3746;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){.menu:not(.gl){background:#2a3746;-webkit-backdrop-filter:none;backdrop-filter:none}}
 dialog{border:0;border-radius:16px;background:#1d2733;color:var(--ink);padding:26px;width:min(420px,calc(100vw - 40px));box-shadow:0 24px 80px #0008}
 dialog::backdrop{background:#060a0eb3}
 dialog h2{font-size:24px;font-weight:700;line-height:1.2}
@@ -95,7 +100,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   <main class="list" id="trades" hidden></main>
   <main class="list" id="monitored" hidden></main>
 </div>
-<nav class="menu" id="menu" aria-label="Pages"><i></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button></nav>
+<nav class="menu" id="menu" aria-label="Pages"><div><i id="pill"><span></span></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button></div></nav>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p id="dlg-p"></p><div><button class="btn solid" id="dlg-ok"></button><button class="btn" id="dlg-no">Cancel</button></div></dialog>
 
 <script>
@@ -230,7 +235,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     var x = now(), halt = S.flags.halt, p = $('pause');
     set('say', x[1]); $('say').className = x[0]; set('say2', x[2]); $('start').hidden = !x[4];
     p.hidden = !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
-    $('menu').children[1].className = x[0] ? 'alert' : '';   // a problem on Home shows from the other tabs too
+    $('menu').querySelector('[data-tab=home]').className = x[0] ? 'alert' : '';   // a problem on Home shows from the other tabs too
     if (tab === 'home') { drawPlots(x[3]); drawFacts(); }
   }
 
@@ -293,7 +298,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   $('monitored').addEventListener('click', function (e) { if (e.target.id === 'older') loadOlder(); });
 
   // ---- menu ----
-  function slide() { var b = $('menu').querySelector('[aria-current]'), i = $('menu').firstChild; i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
+  function slide() { var b = $('menu').querySelector('[aria-current]'), i = $('pill'); i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
   $('menu').addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]'); if (!b) return;
     if (b.dataset.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -304,6 +309,10 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
   });
   slide(); if (document.fonts) document.fonts.ready.then(slide);
+  import('/glass.js').then(function (g) {
+    g.glass($('menu'), $('menu').lastElementChild, { frost: 14, depth: 14, shadow: 0.8, shine: 1.3 }, { borderRadius: 29, tint: '#2a3849', tintOpacity: 0.5, elasticity: 0.6 });
+    g.glass($('pill'), $('pill').lastElementChild, { cutout: true, frost: 12, depth: 8, shadow: 0.3, shine: 1.3 }, { borderRadius: 23, tint: '#d5e0ee', tintOpacity: 0.26, interactive: false });
+  }).catch(function (e) { console.error(e); });   // the CSS glass stays
 
   function load() {
     if (tab !== 'home') loadHist();

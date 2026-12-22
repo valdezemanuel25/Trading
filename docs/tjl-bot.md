@@ -147,6 +147,9 @@ every minute.
   **Monitored** lists every stock that was on the bot's shortlist (`day.json` `final`, at most 2 a day, plus names dropped
   for their news) and never bought, with a few words on why (`whyNot` in `console.js`). The rest of the 311-stock scan is
   not listed. Both tabs load from `/api/history`, 15 sessions at a time. An amber dot on Home means Home shows a problem.
+  The menu's glass is GlassSurface from React Bits, kept in `tjl-starter/public/glass.js` and served as a plain file. If it
+  can't load or the browser has no WebGL, the menu keeps a simpler CSS glass. `public/` is served without the Worker's own
+  sign-in check, so nothing else goes there.
 - **Reads:** `tjl-state` (day.json, events.jsonl, morning.json, book.json, HALT / FLATTEN) from
   GitHub; the market clock (holidays), P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
   an order). Chart prices are 5-minute bars from Alpaca's free IEX feed (`data.alpaca.markets`), so the drawn level can
