@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { handle } from "../src/index.js";
-import { verifyAccess, buildStatus, buildHistory, whyNot, act, nextRun, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
+import { verifyAccess, buildStatus, buildHistory, whyNot, act, watchNames, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
 
 const TEAM = "desk.cloudflareaccess.com";
 const AUD = "aud-123";
@@ -87,13 +87,13 @@ test("status: latest session up to today, account from Alpaca paper, stops match
   assert.equal(s.session, "2026-12-01");           // 2026-12-02 is in the future and ignored
   assert.deepEqual(s.flags, { halt: true, flatten: false });
   assert.ok(Math.abs(s.account.day_pnl - 120.4) < 1e-9);
-  assert.deepEqual(s.positions, [{ symbol: "NVDA", qty: 55, avg: 180.5, price: 182.7, upl: 121, stop: 176 }]);
+  assert.deepEqual(s.positions, [{ symbol: "NVDA", price: 182.7, upl: 121, stop: 176 }]);
   assert.equal(s.trades[0].ticker, "NVDA");
   assert.deepEqual(s.watch.map((w) => [w.ticker, w.level]), [["NVDA", 181]]);   // today's high before the current bar
   assert.deepEqual(s.watch[0].bars, [[570, 180.5], [575, 182.7]]);   // premarket bars are left out
   assert.deepEqual(s.test, { trades: 1, net: -40 });
   assert.equal(s.market_closed, false);
-  assert.deepEqual(s.next_start, { day: "2026-12-02", et_minutes: 8 * 60 + 38 });   // no clock: next weekday
+  assert.equal(s.next_start, null);   // no clock: the page says "next trading day"
   assert.ok(s.sources.broker.ok && s.sources.state.ok && s.sources.prices.ok);
 });
 
@@ -109,7 +109,7 @@ test("status: the market clock names the next trading day and spots a holiday", 
   const at = (iso, clock) => buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, new Date(iso), async (url, init) => (url.includes("/bars") ? Response.json({ bars: {} }) : url.includes("/contents/runs/tjl-bot?") ? Response.json([{ name: "2026-12-24", type: "dir" }]) : fakeWorld([], { clock })(url, init)));
   const eve = await at("2026-12-24T18:30:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" });   // half day, after 1 PM
   assert.equal(eve.market_closed, false);
-  assert.equal(eve.next_start.day, "2026-12-28");
+  assert.deepEqual(eve.next_start, { day: "2026-12-28", et_minutes: 8 * 60 + 38 });
   assert.equal((await at("2026-12-25T13:00:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" })).market_closed, true);
   assert.equal((await at("2026-12-28T13:00:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" })).market_closed, false);
 });
@@ -140,7 +140,7 @@ test("status: a source that never answers, a failed stop read or a half-written 
 });
 
 test("watched stocks: held and traded names first, no level without scan data", () => {
-  const w = watchRows(["A", "B"], [{ ticker: "B" }], {}, { A: { why: "catalyst trap: offering" } }, {}, [{ symbol: "C" }]);
+  const w = watchRows(watchNames(["A", "B"], [{ ticker: "B" }], [{ symbol: "C" }]), {}, { A: { why: "catalyst trap: offering" } }, {});
   assert.deepEqual(w.map((x) => x.ticker), ["C", "B", "A"]);
   assert.equal(w[2].level, null);
   assert.equal(w[2].trap, true);
@@ -149,10 +149,6 @@ test("watched stocks: held and traded names first, no level without scan data", 
 test("page script parses", async () => {
   const { PAGE } = await import("../src/page.js");
   new Function(PAGE.match(/<script>([\s\S]*)<\/script>/)[1]);
-});
-
-test("next run skips the weekend", () => {
-  assert.deepEqual(nextRun(new Date("2026-12-04T21:00:00Z")), { day: "2026-12-07", weekday: "Mon", et_minutes: 8 * 60 + 38, slot: "morning" });
 });
 
 test("actions: pause writes HALT, resume deletes it by sha, run dispatches main; messages stay generic", async () => {
@@ -246,7 +242,7 @@ test("history: filled trades newest first; watched stocks that were never bought
   const log = [], { f, first, last, dirs } = historyWorld(log);
   const h = await buildHistory({}, null, new Date(`${last}T18:00:00Z`), f);
   assert.deepEqual(h.trades.map((t) => [t.date, t.open]), [[last, true], [first, false]]);   // the failed order is no trade
-  assert.deepEqual(h.days, [{ date: last, names: [{ ticker: "A", why: "Still watching", live: true }, { ticker: "B", why: "Still watching", live: true }] }]);
+  assert.deepEqual(h.days, [{ date: last, names: [{ ticker: "A", why: "Still watching" }, { ticker: "B", why: "Still watching" }] }]);
   assert.equal(h.next, dirs[5]);
   assert.ok(log.length <= 32, `${log.length} reads stay well under a Worker's 50`);
   const after = await buildHistory({}, null, new Date(`${last}T20:45:00Z`), f);
