@@ -1,5 +1,5 @@
 # Missed-trades log: summary across days
-Trading days logged: 12 (2026-12-03 to 2026-12-18). Decision point: the user reviews after 20-30 trading days. Until then this is data only: no rule changes, and no change is called validated.
+Trading days logged: 13 (2026-12-03 to 2026-12-22). Decision point: the user reviews after 20-30 trading days. Until then this is data only: no rule changes, and no change is called validated.
 
 By the rule that excluded the name (every breakout under the bot's rule, version A, R net of the 0.15% cost estimate; 'volume rule met' = premarket RVOL > 1.5, unknown counts as not met):
 
@@ -16,8 +16,8 @@ By the rule that excluded the name (every breakout under the bot's rule, version
 | screen: no 200d SMA (151 bars) | 1 | 1 | 0% | -0.25 | -0.25 | 0 / +0.00 |
 | screen: no 200d SMA (148 bars) | 1 | 1 | 0% | -0.35 | -0.35 | 0 / +0.00 |
 | setup not taken | 4 | 5 | 40% | -0.16 | -0.82 | 0 / +0.00 |
-| screen: ADR20 < 3% | 8 | 17 | 35% | -0.15 | -2.61 | 4 / -0.00 |
-| morning: gap >= 3% | 11 | 48 | 42% | -0.12 | -5.97 | 6 / -0.24 |
-| screen: below 200d | 12 | 290 | 44% | -0.09 | -24.83 | 30 / +0.08 |
+| screen: ADR20 < 3% | 9 | 19 | 37% | -0.14 | -2.63 | 4 / -0.00 |
+| morning: gap >= 3% | 12 | 57 | 37% | -0.16 | -9.11 | 8 / -0.25 |
+| screen: below 200d | 13 | 306 | 44% | -0.09 | -28.14 | 34 / +0.06 |
 
 Sim conventions: tjl/shadow.py (entry at the break level, stop checked before targets inside a bar, marked at the 15:50 open). Real fills were above the level on 2026-12-03; treat small edges as noise.
