@@ -95,7 +95,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function live() { return S.session === S.today; }
   function tradesToday() { return live() ? (S.trades || []).filter(function (t) { return t.id.indexOf(S.today) === 0; }) : []; }
   function symbols(a) { return and(a.map(function (p) { return p.symbol; })); }
-  function next() { var r = S.next_run; return r ? 'Starts again ' + (r.day === S.today ? 'today' : dayName(r.day)) + ' at ' + mine(r.et_minutes) + '.' : ''; }
+  function next() { var r = S.next_start; return r.day > S.today ? 'Starts again ' + dayName(r.day) + ' at ' + mine(r.et_minutes) + '.' : 'Starts again next trading day.'; }
 
   // What is going on: [tone, headline, one line, stocks to draw, offer "Start the bot"]. Problems first.
   function now() {
@@ -115,10 +115,10 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
       if (age > 25) return ['warn', 'The bot went quiet', 'No update for ' + age + ' minutes.' + (pos.length ? ' Your stops still work.' : ''), held, 1];
     }
     if (pos.length) return ['', 'Holding ' + symbols(pos) + ', ' + moved(pos.reduce(function (a, p) { return a + (p.upl || 0); }, 0)), 'It sells at the red line' + ((S.trades || []).some(function (x) { return x.status === 'open' && x.target; }) ? ' and takes some profit at the green one.' : '.'), held];
-    if (live() && S.market_closed) return ['', 'Market closed today', next(), []];
+    if (S.market_closed) return ['', 'Market closed today', next(), []];
     if (!live() || !d.plan_done) {
       if (wkday && t.min < 565) return ['', 'Not started yet', 'It picks stocks at ' + mine(555) + '.', []];
-      if (open || (live() && wkday && t.min < 960)) return ['warn', 'No stock picks yet today', 'They were due at ' + mine(555) + '. On a market holiday this is normal.', [], 1];
+      if (open || (live() && wkday && t.min < 960)) return ['warn', 'No stock picks yet today', 'They were due at ' + mine(555) + '.', [], 1];
       return ['', 'Done for ' + (wkday ? 'today' : 'the week'), next(), []];
     }
     if (d.eod_done || t.min >= 960) return ['', done.length ? 'Done for today, ' + moved(S.account.day_pnl) : 'Done for today, no trades', next(), traded];

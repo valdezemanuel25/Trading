@@ -59,6 +59,7 @@ function fakeWorld(log = [], opts = {}) {
     if (u.origin === ALPACA_PAPER) {
       assert.equal(init.headers["APCA-API-KEY-ID"], "kid");
       if (u.pathname === "/v2/account") return Response.json({ equity: "25120.40", last_equity: "25000", trading_blocked: false });
+      if (u.pathname === "/v2/clock") return opts.clock ? Response.json(opts.clock) : new Response("", { status: 500 });
       if (u.pathname === "/v2/positions") return Response.json([{ symbol: "NVDA", qty: "55", avg_entry_price: "180.5", current_price: "182.7", unrealized_pl: "121" }]);
       if (u.pathname === "/v2/orders") return Response.json([{ symbol: "NVDA", side: "sell", type: "stop", stop_price: "176", legs: [] }]);
     }
@@ -92,7 +93,7 @@ test("status: latest session up to today, account from Alpaca paper, stops match
   assert.deepEqual(s.watch[0].bars, [[570, 180.5], [575, 182.7]]);   // premarket bars are left out
   assert.deepEqual(s.test, { trades: 1, net: -40 });
   assert.equal(s.market_closed, false);
-  assert.deepEqual(s.next_run, { day: "2026-12-01", weekday: "Tue", et_minutes: 14 * 60 + 15, slot: "afternoon" });
+  assert.deepEqual(s.next_start, { day: "2026-12-02", et_minutes: 8 * 60 + 38 });   // no clock: next weekday
   assert.ok(s.sources.broker.ok && s.sources.state.ok && s.sources.prices.ok);
 });
 
@@ -102,6 +103,15 @@ test("status: missing Alpaca keys degrade to a source error, not a crash", async
   assert.equal(s.sources.broker.ok, false);
   assert.match(s.sources.broker.error, /ALPACA_KEY_ID/);
   assert.equal(s.session, "2026-12-01");
+});
+
+test("status: the market clock names the next trading day and spots a holiday", async () => {
+  const at = (iso, clock) => buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, new Date(iso), async (url, init) => (url.includes("/bars") ? Response.json({ bars: {} }) : fakeWorld([], { clock })(url, init)));
+  const eve = await at("2026-12-24T18:30:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" });   // half day, after 1 PM
+  assert.equal(eve.market_closed, false);
+  assert.equal(eve.next_start.day, "2026-12-28");
+  assert.equal((await at("2026-12-25T13:00:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" })).market_closed, true);
+  assert.equal((await at("2026-12-28T13:00:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" })).market_closed, false);
 });
 
 test("status: a failed price feed only costs the charts", async () => {

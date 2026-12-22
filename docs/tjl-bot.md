@@ -144,7 +144,7 @@ every minute.
   no stop at the broker, no update for 25 minutes, missing scan, paused, stopped. No history, reasons, limits or logs:
   those are in `report.md`, `weekly/`, `events.jsonl` and Notion.
 - **Reads:** `tjl-state` (day.json, events.jsonl, morning.json, book.json, HALT / FLATTEN) from
-  GitHub; P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
+  GitHub; the market clock (holidays), P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
   an order). Chart prices are 5-minute bars from Alpaca's free IEX feed (`data.alpaca.markets`), so the drawn level can
   differ by a few cents from the bot's. The account balance is never written to `tjl-state`, which is public.
 - **Buttons** (each asks to confirm): **Pause new trades** writes `HALT` on `tjl-state`, **Resume** deletes it, **Start

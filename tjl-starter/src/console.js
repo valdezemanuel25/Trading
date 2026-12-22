@@ -133,13 +133,14 @@ export function watchRows(final, trades, finalRows, skipped, bars, positions) {
 export async function buildStatus(env, now = new Date(), fetchImpl = fetch, timeoutMs = READ_TIMEOUT_MS) {
   const f = timed(fetchImpl, timeoutMs);
   const ny = nyClock(now);
-  const [dirs, root, book, acct, pos, orders] = await Promise.all([
+  const [dirs, root, book, acct, pos, orders, clock] = await Promise.all([
     settle(ghList("runs/tjl-bot", env, f)),
     settle(ghList("", env, f)),
     settle(ghFile("runs/tjl-bot/book.json", env, f).then((t) => (t ? JSON.parse(t) : null))),
     settle(alpaca("/v2/account", env, f)),
     settle(alpaca("/v2/positions", env, f)),
     settle(alpaca("/v2/orders?status=open&nested=true&limit=100", env, f)),
+    settle(alpaca("/v2/clock", env, f)),   // knows holidays, which the start schedule does not
   ]);
   const days = dirs.ok ? dirs.v.filter((x) => x.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(x.name) && x.name <= ny.day).map((x) => x.name).sort() : [];
   const session = days[days.length - 1] || null;
@@ -152,6 +153,11 @@ export async function buildStatus(env, now = new Date(), fetchImpl = fetch, time
     ])
     : [{ ok: true, v: null }, { ok: true, v: [] }, { ok: true, v: null }];
 
+  // The next trading day's first start. Without the clock: the next weekday.
+  const opens = clock.ok && clock.v.next_open ? String(clock.v.next_open).slice(0, 10) : null;
+  const later = nextRun(new Date(now.getTime() + Math.max(0, 20 * 60 - ny.minutes) * 60000));
+  const next = opens ? { day: opens, et_minutes: SLOTS[0].et } : { day: later.day, et_minutes: later.et_minutes };
+  const holiday = !!opens && !clock.v.is_open && opens > ny.day && ny.minutes < (session === ny.day ? 13 : 16) * 60 && !["Sat", "Sun"].includes(ny.weekday);
   const names = new Set(root.ok ? root.v.map((x) => x.name) : []);
   const stops = {};
   for (const o of orders.ok ? orders.v : []) {
@@ -178,8 +184,8 @@ export async function buildStatus(env, now = new Date(), fetchImpl = fetch, time
     trades: trades.map((t) => ({ id: t.id, ticker: t.ticker, status: t.status, fill: t.fill ?? null, stop: t.stop_now ?? null, target: ((t.targets || []).find((x) => !x.done) || {}).price ?? null,
       entry_min: t.date === session ? etMinutes(t.entry_time) : null, exit_px: t.exit_px ?? null, exit_min: t.status === "closed" ? etMinutes(t.exit_time || t.closed_at) : null, pnl: t.pnl ?? null })),
     test: !book.ok ? null : { trades: closed.length, net: closed.reduce((x, t) => x + num(t.pnl), 0) },
-    market_closed: (events.ok ? events.v : []).some((e) => e.kind === "closed" && !e.trade),
-    next_run: nextRun(now),
+    market_closed: holiday || (events.ok ? events.v : []).some((e) => e.kind === "closed" && !e.trade),
+    next_start: next,
     limits: LIMITS,
     sources: {
       state: dirs.ok && root.ok && day.ok && events.ok ? { ok: true } : { ok: false, error: dirs.error || root.error || day.error || events.error },
