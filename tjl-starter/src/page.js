@@ -7,6 +7,10 @@ export const PAGE = String.raw`<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>TJL Bot Live</title>
+<!-- iPhone home-screen app. The icon comes from this public repo because Cloudflare Access covers every path here. -->
+<link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/valdezemanuel25/Trading/main/tjl-starter/icon/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TJL Bot">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -429,8 +433,8 @@ footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:v
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
       .catch(function (e) {
-        $('updated').innerHTML = '<span class="bad">Connection problem (' + esc(e.message) + '), retrying</span>';
-        if (!S) $('banner').innerHTML = '<span class="ic"></span><div><b>Could not load the console data</b><p>' + esc(e.message) + '. If this says 401, sign in again.</p></div>';
+        $('updated').innerHTML = '<span class="bad">Connection problem (' + esc(e.message) + '), retrying. <a href="/">Reload</a></span>';
+        if (!S) $('banner').innerHTML = '<span class="ic"></span><div><b>Could not load the console data</b><p>' + esc(e.message) + '. Your sign-in may have expired. <a href="/">Reload to sign in</a></p></div>';
       });
   }
 
@@ -441,6 +445,8 @@ footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:v
   }
   addEventListener('hashchange', function () { show(); scrollTo(0, 0); });
   show(); load(); setInterval(load, 60000);
+  // iOS freezes timers while the home-screen app is in the background: refresh as soon as it is opened again.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();
 </script>
 </body>

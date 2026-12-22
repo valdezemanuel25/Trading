@@ -1,6 +1,7 @@
 // node --test tjl-starter/test/*.test.mjs   (console: Access check, status document, actions, routes)
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { handle } from "../src/index.js";
 import { verifyAccess, buildStatus, act, nextRun, ALPACA_PAPER } from "../src/console.js";
 
@@ -139,7 +140,11 @@ test("routes: console locked without Access; POST needs the page header; valid r
   const token = await jwt({});
   const page = await handle(req(token), ENV, certs);
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Strategy Monitor/);
+  const html = await page.text();
+  assert.match(html, /Strategy Monitor/);
+  assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
+  const icon = html.match(/rel="apple-touch-icon"[^>]*href="[^"]*\/main\/(tjl-starter\/[^"]+)"/);
+  assert.ok(existsSync(new URL("../../" + icon[1], import.meta.url)), "the linked icon file is in the repo");
   const noHeader = await handle(new Request("https://tjl.example.workers.dev/api/run", { method: "POST", headers: { "Cf-Access-Jwt-Assertion": token } }), { ...ENV, GITHUB_TOKEN: "t" }, certs);
   assert.equal(noHeader.status, 403);
   const crossSite = await handle(new Request("https://tjl.example.workers.dev/api/run", { method: "POST", headers: { "Cf-Access-Jwt-Assertion": token, "X-Console": "1", Origin: "https://evil.example" } }), { ...ENV, GITHUB_TOKEN: "t" }, certs);
