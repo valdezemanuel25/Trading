@@ -1,19 +1,18 @@
 // tjl-starter console: the data and actions behind the live status page (docs/tjl-bot.md, "Live console").
-// Reads: the bot's state branch (tjl-state) and run history from GitHub, account and positions from Alpaca PAPER.
+// Reads: the bot's state branch (tjl-state) from GitHub, account and positions from Alpaca PAPER, and
+// today's 5-minute prices of the watched stocks from Alpaca's free IEX feed (for the page's charts only).
 // Writes: only the HALT file on tjl-state (pause / resume) and a workflow start (run now). It never sends an order
 // (the 15:52 close-all backstop in backstop.js is the Worker's only order code).
 // Every route here sits behind Cloudflare Access; verifyAccess checks the Access token on each request.
-import { REPO, WORKFLOW, SLOTS, nyClock, dispatch } from "./index.js";
+import { REPO, SLOTS, nyClock, dispatch } from "./index.js";
 
 export const STATE_BRANCH = "tjl-state";
 export const ALPACA_PAPER = "https://paper-api.alpaca.markets"; // fixed: the console never talks to a live account
+export const ALPACA_DATA = "https://data.alpaca.markets"; // market data only, no account or order routes
 const GH = "https://api.github.com";
 
-// Mirrors tjlbot/settings.py and tjl/config.py (the bot enforces them; the page only shows them).
-export const LIMITS = {
-  daily_max_loss: 500, max_trades_per_day: 2, max_open_positions: 2, max_orders_per_day: 40,
-  risk_normal: 250, risk_aplus: 500, notional_cap: 25000, carry_max_notional: 5000, test_drawdown_pause: 3000,
-};
+// Mirrors tjlbot/settings.py and the 30-trade test (the bot enforces them; the page only shows them).
+export const LIMITS = { max_trades_per_day: 2, test_trades: 30 };
 
 // ---------- Cloudflare Access ----------
 const b64urlBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
@@ -80,13 +79,18 @@ async function ghList(path, env, f) {
   return r.json();
 }
 
-async function alpaca(path, env, f) {
+async function alpaca(path, env, f, base = ALPACA_PAPER) {
   if (!env.ALPACA_KEY_ID || !env.ALPACA_SECRET_KEY) throw new Error("ALPACA_KEY_ID / ALPACA_SECRET_KEY are not set on the Worker");
-  const r = await f(ALPACA_PAPER + path, { headers: { "APCA-API-KEY-ID": env.ALPACA_KEY_ID, "APCA-API-SECRET-KEY": env.ALPACA_SECRET_KEY, Accept: "application/json" } });
+  const r = await f(base + path, { headers: { "APCA-API-KEY-ID": env.ALPACA_KEY_ID, "APCA-API-SECRET-KEY": env.ALPACA_SECRET_KEY, Accept: "application/json" } });
   if (!r.ok) throw new Error(`Alpaca ${path.split("?")[0]}: HTTP ${r.status}`);
   return r.json();
 }
 
+// Every read gives up after a few seconds, so one slow service costs its own part of the page, not the whole page.
+const READ_TIMEOUT_MS = 6000;
+const timed = (f, ms) => (url, init = {}) => f(url, { ...init, signal: AbortSignal.timeout(ms) });
+// events.jsonl can be read half-written: skip a broken line, keep the rest.
+const jsonLines = (t) => (t || "").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, error: e.message }; } };
 const num = (x) => (x === null || x === undefined || x === "" ? null : Number(x));
 
@@ -102,46 +106,41 @@ export function nextRun(now) {
   return null;
 }
 
-const LABEL = { plan: "Morning scan", entry: "Entry", partial: "Partial exit", close: "Exit", closed: "Closed",
-  carry: "Held overnight", "move stop": "Stop moved", kill: "Safety stop", eod: "Day closed out", error: "Error",
-  "no entries": "Entries blocked", "setup not taken": "Setup skipped", "trigger skipped": "Trigger skipped",
-  "entry failed": "Entry failed", "entry recovered": "Entry recovered", "order error": "Order error", "stop missing": "Stop missing",
-  "stop placed": "Stop placed", "carry check": "15:45 check" };
+const etMinutes = (iso) => (iso ? nyClock(new Date(iso)).minutes : null);
 
-export function describe(e) {
-  const tk = (id) => (id ? String(id).split("-")[3] || id : "");
-  switch (e.kind) {
-    case "plan": return `${(e.final || []).length ? `Selected ${e.final.join(", ")}` : "No stock selected"}. SPY ${e.spy || "?"}; ${e.step1 ?? "?"} passed the daily filter.`;
-    case "entry": return `Bought ${e.qty} ${tk(e.trade)} at ${e.fill}, stop ${e.stop}, risk $${Math.round(e.risk || 0)}.`;
-    case "partial": return `Sold ${e.qty} ${tk(e.trade)} at target ${e.target} (${e.fill ?? e.at}).`;
-    case "close": return `Closed ${tk(e.trade)}: ${e.reason}${e.why ? ` (${e.why})` : ""}.`;
-    case "closed": return e.trade ? `${tk(e.trade)} closed at the broker: ${e.reason}.` : "Market closed today.";
-    case "stop placed": return `Stop for ${e.qty} ${tk(e.trade)} at ${e.stop}.`;
-    case "carry check": return `${tk(e.trade)} ${e.carry ? "kept overnight" : "not kept overnight"}${e.why ? `: ${e.why}` : ""}.`;
-    case "carry": return `Holding ${e.qty} ${tk(e.trade)} overnight, stop ${e.stop}.`;
-    case "move stop": return `${tk(e.trade)} stop ${e.frm} to ${e.to}${e.why ? ` (${e.why})` : ""}.`;
-    case "kill": return e.why;
-    case "eod": return `${e.trades} trade${e.trades === 1 ? "" : "s"} today; report written.`;
-    case "error": return `${e.where || "bot"}: ${String(e.error || "").slice(0, 160)}`;
-    default: return Object.entries(e).filter(([k]) => !["ts", "kind", "trace"].includes(k)).map(([k, v]) => `${k} ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ").slice(0, 200);
-  }
+// 5-minute IEX bars of one session, 9:30-16:00 New York, as {SYM: [[minute, high, close], ...]}.
+async function sessionBars(symbols, day, now, env, f) {
+  const close = `${day}T21:05:00Z`, asof = now.toISOString();
+  const q = new URLSearchParams({ symbols: symbols.join(","), timeframe: "5Min", start: `${day}T13:30:00Z`, end: asof < close ? asof : close, feed: "iex", limit: "2000" });
+  const bars = (await alpaca(`/v2/stocks/bars?${q}`, env, f, ALPACA_DATA)).bars || {};
+  const out = {};
+  for (const [sym, list] of Object.entries(bars)) out[sym] = (list || []).map((b) => [etMinutes(b.t), num(b.h), num(b.c)]).filter(([m]) => m >= 570 && m < 960);
+  return out;
+}
+
+// What the page draws for each stock the bot holds, traded or watches this session.
+export function watchRows(final, trades, finalRows, skipped, bars, positions) {
+  const names = [...new Set([...positions.map((p) => p.symbol), ...trades.map((t) => t.ticker), ...final])].slice(0, 4);
+  return names.map((ticker) => {
+    const r = finalRows[ticker] || {}, b = bars[ticker] || [];
+    // Same level as tjl/trigger.py: the highest of premarket high, re-check level and today's high before the current bar.
+    const known = [r.pmh, (r.recheck || {}).level, ...b.slice(0, -1).map((x) => x[1])].filter((x) => x);
+    return { ticker, level: r.pmh ? Math.max(...known) : null, trap: /^catalyst trap/.test((skipped[ticker] || {}).why || ""), bars: b.map(([m, , c]) => [m, c]) };
+  });
 }
 
 // One JSON document with everything the page shows, and nothing more.
-export async function buildStatus(env, now = new Date(), f = fetch) {
+export async function buildStatus(env, now = new Date(), fetchImpl = fetch, timeoutMs = READ_TIMEOUT_MS) {
+  const f = timed(fetchImpl, timeoutMs);
   const ny = nyClock(now);
-  const [dirs, root, book, runs, acct, pos, orders] = await Promise.all([
+  const [dirs, root, book, acct, pos, orders, clock] = await Promise.all([
     settle(ghList("runs/tjl-bot", env, f)),
     settle(ghList("", env, f)),
     settle(ghFile("runs/tjl-bot/book.json", env, f).then((t) => (t ? JSON.parse(t) : null))),
-    settle((async () => {
-      const r = await f(`${GH}/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?per_page=12`, { headers: ghHeaders(env.GITHUB_TOKEN) });
-      if (!r.ok) throw new Error(`GitHub runs: HTTP ${r.status}`);
-      return (await r.json()).workflow_runs || [];
-    })()),
     settle(alpaca("/v2/account", env, f)),
     settle(alpaca("/v2/positions", env, f)),
     settle(alpaca("/v2/orders?status=open&nested=true&limit=100", env, f)),
+    settle(alpaca("/v2/clock", env, f)),   // knows holidays, which the start schedule does not
   ]);
   const days = dirs.ok ? dirs.v.filter((x) => x.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(x.name) && x.name <= ny.day).map((x) => x.name).sort() : [];
   const session = days[days.length - 1] || null;
@@ -149,11 +148,16 @@ export async function buildStatus(env, now = new Date(), f = fetch) {
   const [day, events, morning] = session
     ? await Promise.all([
       settle(ghFile(`${dd}/day.json`, env, f).then((t) => (t ? JSON.parse(t) : null))),
-      settle(ghFile(`${dd}/events.jsonl`, env, f).then((t) => (t || "").split("\n").filter(Boolean).map((l) => JSON.parse(l)))),
+      settle(ghFile(`${dd}/events.jsonl`, env, f).then(jsonLines)),
       settle(ghFile(`${dd}/morning.json`, env, f).then((t) => (t ? JSON.parse(t) : null))),
     ])
     : [{ ok: true, v: null }, { ok: true, v: [] }, { ok: true, v: null }];
 
+  // The next trading day's first start. Without the clock: the next weekday.
+  const opens = clock.ok && clock.v.next_open ? String(clock.v.next_open).slice(0, 10) : null;
+  const later = nextRun(new Date(now.getTime() + Math.max(0, 20 * 60 - ny.minutes) * 60000));
+  const next = opens ? { day: opens, et_minutes: SLOTS[0].et } : { day: later.day, et_minutes: later.et_minutes };
+  const holiday = !!opens && !clock.v.is_open && opens > ny.day && ny.minutes < (session === ny.day ? 13 : 16) * 60 && !["Sat", "Sun"].includes(ny.weekday);
   const names = new Set(root.ok ? root.v.map((x) => x.name) : []);
   const stops = {};
   for (const o of orders.ok ? orders.v : []) {
@@ -161,6 +165,11 @@ export async function buildStatus(env, now = new Date(), f = fetch) {
   }
   const trades = book.ok && book.v ? Object.values(book.v.trades || {}).filter((t) => t.status !== "failed" && (t.date === session || t.status === "open" || (t.closed_at || "").slice(0, 10) === session)) : [];
   const m = morning.ok ? morning.v : null;
+  const held = pos.ok ? pos.v.map((p) => ({ symbol: p.symbol, qty: num(p.qty), avg: num(p.avg_entry_price), price: num(p.current_price), upl: num(p.unrealized_pl), stop: stops[p.symbol] ?? null })) : [];
+  const dv = day.ok && day.v ? day.v : {};
+  const symbols = watchRows(dv.final || [], trades, {}, {}, {}, held).map((x) => x.ticker);
+  const bars = symbols.length ? await settle(sessionBars(symbols, session, now, env, f)) : { ok: true, v: {} };
+  const closed = book.ok && book.v ? Object.values(book.v.trades || {}).filter((t) => t.status === "closed" && t.pnl != null) : [];
   const a = acct.ok ? acct.v : null;
   return {
     asof: now.toISOString(),
@@ -168,26 +177,21 @@ export async function buildStatus(env, now = new Date(), f = fetch) {
     today: ny.day,
     session,
     flags: { halt: names.has("HALT"), flatten: names.has("FLATTEN") },
-    account: a ? { equity: num(a.equity), last_equity: num(a.last_equity), day_pnl: num(a.equity) - num(a.last_equity), trading_blocked: !!a.trading_blocked } : null,
-    positions: pos.ok ? pos.v.map((p) => ({ symbol: p.symbol, qty: num(p.qty), avg: num(p.avg_entry_price), price: num(p.current_price), upl: num(p.unrealized_pl), stop: stops[p.symbol] ?? null })) : [],
-    day: day.ok && day.v ? { orders: day.v.orders || 0, halted: day.v.halted || null, plan_done: !!day.v.plan_done, eod_done: !!day.v.eod_done, final: day.v.final || [], spy: day.v.spy || null, last_tick: day.v.last_tick || null } : null,
-    trades: trades.map((t) => ({ id: t.id, ticker: t.ticker, version: t.version, grade: t.grade, status: t.status, fill: t.fill ?? null, stop: t.stop_now ?? null, risk: t.risk_actual ?? t.risk_planned ?? null, exit_reason: t.exit_reason || null })),
-    // P&L since the test started, as the bot measures it (Bot.test_pnl): earlier days' closed trades + today's account
-    // change. No balance is stored on the public state branch (audit 2026-12-03).
-    test_pnl: book.ok && book.v && a ? Object.values(book.v.trades || {}).filter((t) => t.status === "closed" && t.pnl != null && t.date < ny.day).reduce((s, t) => s + num(t.pnl), 0) + num(a.equity) - num(a.last_equity) : null,
-    scan: m ? {
-      spy: m.spy ? { date: m.spy.date, close: m.spy.close, sma200: m.spy.sma200, above200: m.spy.above200, state: m.spy.state } : null,
-      final: m.final || [], watchlist: m.watchlist || [],
-      rows: (m.rows || []).map((r) => ({ ticker: r.ticker, group: r.group, gap: r.gap, rvol: r.pm_rvol, boxes: r.boxes, count: r.box_count, blocked: r.blocked || null, core: !!r.core })),
-    } : null,
-    events: (events.ok ? events.v : []).filter((e) => e.kind !== "heartbeat").slice(-40).reverse().map((e) => ({ ts: e.ts, kind: e.kind, label: LABEL[e.kind] || e.kind, text: describe(e) })),
-    runs: (runs.ok ? runs.v : []).map((r) => ({ id: r.id, event: r.event, status: r.status, conclusion: r.conclusion, created_at: r.created_at, started_at: r.run_started_at, updated_at: r.updated_at, url: r.html_url })),
-    next_run: nextRun(now),
+    account: a ? { day_pnl: num(a.equity) - num(a.last_equity), trading_blocked: !!a.trading_blocked } : null,
+    positions: held,
+    watch: watchRows(dv.final || [], trades, (m && m.final_rows) || {}, dv.skipped || {}, bars.ok ? bars.v : {}, held),
+    day: day.ok && day.v ? { halted: day.v.halted || null, plan_done: !!day.v.plan_done, eod_done: !!day.v.eod_done, final: day.v.final || [], last_tick: day.v.last_tick || null } : null,
+    trades: trades.map((t) => ({ id: t.id, ticker: t.ticker, status: t.status, fill: t.fill ?? null, stop: t.stop_now ?? null, target: ((t.targets || []).find((x) => !x.done) || {}).price ?? null,
+      entry_min: t.date === session ? etMinutes(t.entry_time) : null, exit_px: t.exit_px ?? null, exit_min: t.status === "closed" ? etMinutes(t.exit_time || t.closed_at) : null, pnl: t.pnl ?? null })),
+    test: !book.ok ? null : { trades: closed.length, net: closed.reduce((x, t) => x + num(t.pnl), 0) },
+    market_closed: holiday || (events.ok ? events.v : []).some((e) => e.kind === "closed" && !e.trade),
+    next_start: next,
     limits: LIMITS,
     sources: {
-      state: dirs.ok && root.ok ? { ok: true } : { ok: false, error: dirs.error || root.error },
-      runs: runs.ok ? { ok: true } : { ok: false, error: runs.error },
+      state: dirs.ok && root.ok && day.ok && events.ok ? { ok: true } : { ok: false, error: dirs.error || root.error || day.error || events.error },
+      stops: orders.ok ? { ok: true } : { ok: false, error: orders.error },   // not read is not the same as missing
       broker: acct.ok && pos.ok ? { ok: true } : { ok: false, error: acct.error || pos.error },
+      prices: bars.ok ? { ok: true } : { ok: false, error: bars.error },
     },
   };
 }
@@ -227,7 +231,7 @@ export async function act(action, env, now = new Date(), f = fetch) {
   }
   if (action === "run") {
     await dispatch(env.GITHUB_TOKEN, f);
-    return "Run started. It appears under Runs within a minute; it only does what is due by the New York clock.";
+    return "Run started. It takes a minute or two to report here, and only does what is due.";
   }
   throw new Error(`unknown action ${action}`);
 }

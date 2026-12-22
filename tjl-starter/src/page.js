@@ -6,445 +6,244 @@ export const PAGE = String.raw`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>TJL Bot Live</title>
+<meta name="theme-color" content="#1d2733">
+<title>TJL Bot</title>
 <!-- iPhone home-screen app. The icon comes from this public repo because Cloudflare Access covers every path here. -->
 <link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/valdezemanuel25/Trading/main/tjl-starter/icon/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TJL Bot">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: an operations console any trading desk could run a strategy from; calm, exact, nothing decorative
-   IDEA the desk's strategy monitor: status first, one answer per question, detail one click away
-   PICTURE the session timeline stepper: every scheduled step of the trading day with its state
-   COLOUR white ground, near-black ink, one sober blue for action, green/amber/red only for state
-   TYPE Inter throughout, tabular figures in every number column
-   LAYOUT laptop: left nav + content (banner, KPIs, timeline, two cards); phone: top bar, scrolling tabs, one column */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--side:light-dark(#f6f7f9,#14181e);--panel:light-dark(#ffffff,#161a20);--sub:light-dark(#f6f7f9,#1b2027);--line:light-dark(#e3e6ea,#2a3038);--ink:light-dark(#0f1720,#e8ecf1);--soft:light-dark(#5b6573,#9aa4b1);--blue:light-dark(#1f5bd8,#7aa5ff);--blue-bg:light-dark(#eaf1ff,#1a2640);--green:light-dark(#12805c,#4cc795);--green-bg:light-dark(#e7f6ef,#15291f);--amber:light-dark(#a35400,#f0a54a);--amber-bg:light-dark(#fff3e3,#2c2113);--red:light-dark(#c62f3d,#ff7a86);--red-bg:light-dark(#fdecee,#2e171b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* One screen, one question: what is the bot doing? The app icon is the design: a white price line, a dotted level it has
+   to break, a green dot for "now", on slate. Dark always, like the icon. Colour is only ever state: green up or target,
+   red loss or stop, amber needs a look. History, reasons and logs stay off this page on purpose (user, 2026-12-22). */
+:root{color-scheme:dark;--ink:#f2f5f8;--soft:#a9b6c7;--line:#2f3d4d;--up:#4fe0a3;--down:#ff8a83;--warn:#f2b35b;--rim:#151e28}
 *{box-sizing:border-box;min-width:0}
-html,body{background:var(--bg)}
-body{margin:0;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+html{background:#0c1117;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);background:linear-gradient(#1d2733,#0c1117 90%);font:18px/1.45 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p,dl,dd{margin:0}
 button{font:inherit;color:inherit}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-/* top bar */
-.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;justify-content:space-between;padding:12px max(24px,env(safe-area-inset-right,0px)) 12px max(24px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
-.brand svg{flex:none}
-.brand small{font-weight:400;color:var(--soft);font-size:14px;padding-left:12px;border-left:1px solid var(--line)}
-.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px;color:var(--soft)}
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;border-radius:6px;padding:3px 9px;white-space:nowrap}
-.b-blue{background:var(--blue-bg);color:var(--blue)}.b-green{background:var(--green-bg);color:var(--green)}.b-amber{background:var(--amber-bg);color:var(--amber)}.b-red{background:var(--red-bg);color:var(--red)}.b-grey{background:var(--sub);color:var(--soft)}
-.dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-/* shell */
-.shell{display:grid}
-@media(min-width:900px){.shell{grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 57px)}}
-nav{background:var(--side);border-right:1px solid var(--line);padding:16px 12px}
-nav .label{font-size:13px;color:var(--soft);padding:4px 10px 8px}
-nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;min-height:40px}
-nav a:hover{background:var(--line)}
-nav a[aria-current=page]{background:var(--blue-bg);color:var(--blue)}
-nav a span{font-size:13px;font-weight:400;color:var(--soft)}
-@media(max-width:899px){nav{border-right:0;border-bottom:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory}nav .label{display:none}nav a{flex:none;scroll-snap-align:start}nav a span{display:none}}
-main{padding:28px max(5vw,16px,env(safe-area-inset-right,0px)) 48px max(5vw,16px,env(safe-area-inset-left,0px))}
-@media(min-width:900px){main{padding-left:40px;padding-right:40px}}
-.view{max-width:1100px}
-h1{font-size:clamp(26px,3vw,32px);line-height:1.15;letter-spacing:-.015em;margin:0 0 4px;font-weight:600}
-.sub{color:var(--soft);margin:0 0 22px}
-h2{font-size:17px;font-weight:600;margin:0}
-.sec{margin-top:28px}
-.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px;margin-bottom:12px}
-.sec-head p{margin:0;color:var(--soft);font-size:14px}
-/* status banner */
-.banner{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:16px 18px;background:var(--panel)}
-@media(min-width:760px){.banner{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}}
-.banner .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--blue-bg);color:var(--blue)}
-.banner b{display:block;font-size:18px;font-weight:600}
-.banner p{margin:2px 0 0;color:var(--soft)}
-.next{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
-@media(min-width:760px){.next{grid-column:auto;border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:18px;text-align:right}}
-.next span{display:block;color:var(--soft);font-size:13px}
-.next strong{font-weight:600}
-/* KPIs */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-top:16px}
-.kpi{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel)}
-.kpi .l{font-size:13px;color:var(--soft)}
-.kpi .v{font-size:26px;font-weight:600;margin-top:2px;letter-spacing:-.01em}
-.kpi .v small{font-size:14px;font-weight:400;color:var(--soft);margin-left:4px}
-.meter{height:6px;border-radius:3px;background:var(--sub);margin-top:10px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--green);width:0}
-/* timeline stepper */
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
-@media(min-width:760px){.steps{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.step{position:relative;padding:0 12px 18px 34px}
-@media(min-width:760px){.step{padding:34px 12px 0 0}}
-.step::before{content:"";position:absolute;left:11px;top:22px;bottom:0;width:2px;background:var(--line)}
-@media(min-width:760px){.step::before{left:24px;right:0;top:11px;bottom:auto;width:auto;height:2px}}
-.step:last-child::before{display:none}
-.mark{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--panel);color:var(--soft)}
-.done .mark{background:var(--green);border-color:var(--green);color:#fff}
-.done::before{background:var(--green)}
-.skip .mark{border-style:dashed}
-.next-s .mark{border-color:var(--blue);color:var(--blue)}
-.step .t{font-size:13px;color:var(--soft)}
-.step b{display:block;font-weight:600;font-size:15px}
-.step p{margin:2px 0 0;font-size:14px;color:var(--soft)}
-/* cards */
-.grid2{display:grid;gap:16px}
-@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:18px}
-.card h2{margin-bottom:12px}
-.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;margin:0}
-.kv dt{color:var(--soft)}
-.kv dd{margin:0;text-align:right;font-weight:500}
-.callout{margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--sub);font-size:14px}
-.hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
-.hrow:first-of-type{border-top:0;padding-top:0}
-.hrow .dot{margin-top:7px}
-.hrow b{font-weight:500}
-.hrow p{margin:1px 0 0;font-size:14px;color:var(--soft)}
-.hrow .when{font-size:13px;color:var(--soft);white-space:nowrap}
-.ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}.idle{color:var(--soft)}
-/* tables */
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;font-weight:500;color:var(--soft);font-size:13px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--sub);white-space:nowrap}
-td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
-tr:last-child td{border-bottom:0}
-td.r,th.r{text-align:right}
-td.tk{font-weight:600}
-.boxes{display:inline-flex;gap:3px;vertical-align:middle;margin-right:8px}
-.boxes i{width:10px;height:10px;border-radius:2px;background:var(--green)}
-.boxes i.n{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
-.boxes i.q{background:transparent;box-shadow:inset 0 0 0 1.5px var(--soft)}
-.link{color:var(--blue);text-decoration:none;font-weight:500}
-.link:hover{text-decoration:underline}
-.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--soft)}
-.legend b{color:var(--ink);font-weight:600;margin-right:6px}
-@media(max-width:600px){table{font-size:13px}th,td{padding:8px 8px}.stack thead{display:none}.stack tr{display:grid;padding:8px 12px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);text-align:left}}
-/* controls */
-.ctl{display:grid;gap:12px}
-.ctl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 18px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--panel)}
-.ctl-row b{font-weight:600}
-.ctl-row p{margin:2px 0 0;color:var(--soft);font-size:14px}
-@media(max-width:600px){.ctl-row{grid-template-columns:1fr}}
-.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:10px 16px;min-height:44px;font-weight:500;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--soft)}
-.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
-.btn.danger.solid{background:var(--red);border-color:var(--red);color:#fff}
-.confirm{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.confirm p{flex:1 1 16em;margin:0;font-size:14px}
-.result{grid-column:1/-1;font-size:14px;color:var(--soft)}
-footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--soft);font-size:13px;max-width:1100px}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--up);outline-offset:3px;border-radius:4px}
+.up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}
+.wrap{max-width:1040px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.bar{display:flex;align-items:center;justify-content:space-between}
+.btn{border:1px solid #5b6c81;background:transparent;border-radius:999px;padding:0 22px;min-height:44px;font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.solid{background:var(--ink);color:#0c1117;border-color:var(--ink)}
+.btn:disabled{opacity:.6;cursor:default}
+.say{padding:26px 0 30px}
+.say h1{font-size:clamp(34px,7vw,60px);line-height:1.05;font-weight:700;font-stretch:112%;letter-spacing:-.015em;max-width:18ch;text-wrap:balance}
+.say p{margin-top:12px;max-width:44ch;color:var(--soft);font-size:19px;text-wrap:pretty}
+.say .btn{margin-top:20px}
+.plots{display:grid;grid-template-columns:minmax(0,1fr);gap:26px 56px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.head h2{font-size:26px;font-weight:700;font-stretch:118%;line-height:1.2}
+.head b{font-size:19px;font-weight:600;white-space:nowrap}
+.plot{position:relative;margin-top:6px;touch-action:pan-y}
+.plot svg{display:block;width:100%;overflow:visible}
+.plot text{font:500 14px Archivo,system-ui,sans-serif;fill:var(--soft)}
+.plot text.v{fill:var(--ink);font-size:16px;font-weight:600}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.5}70%,to{transform:scale(2.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;opacity:0}}
+.tip{position:absolute;top:-6px;pointer-events:none;background:var(--ink);color:#0c1117;border-radius:6px;padding:3px 9px;font-size:14px;font-weight:600;white-space:nowrap;transform:translateX(-50%)}
+.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:14px;margin-top:30px;padding-top:20px;border-top:1px solid var(--line)}
+.facts dt{font-size:16px;color:var(--soft)}
+.facts dd{font-size:clamp(21px,5.6vw,32px);font-weight:650;line-height:1.3;white-space:nowrap}
+@media(min-width:820px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.say{padding:44px 0 46px}.facts{margin-top:48px;justify-content:start;gap:96px}}
+dialog{border:0;border-radius:16px;background:#1d2733;color:var(--ink);padding:26px;width:min(420px,calc(100vw - 40px));box-shadow:0 24px 80px #0008}
+dialog::backdrop{background:#060a0eb3}
+dialog h2{font-size:24px;font-weight:700;line-height:1.2}
+dialog p{margin-top:8px;color:var(--soft)}
+dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 </style>
-
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="var(--blue)"/><path d="M6 17l4.5-4.5 3 3L20 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    Strategy Monitor <small>Trend Join Long</small>
-  </div>
-  <div class="meta"><span class="badge b-amber">Paper account</span><span id="statebadge"></span><span class="num" id="updated">Loading…</span></div>
-</header>
-
-<div class="shell">
-<nav aria-label="Sections">
-  <div class="label">Monitor</div>
-  <a href="#overview">Overview</a>
-  <a href="#scan">Morning scan <span class="num" id="n-scan"></span></a>
-  <a href="#runs">Runs <span class="num" id="n-runs"></span></a>
-  <a href="#risk">Risk limits</a>
-  <a href="#activity">Activity log</a>
-  <a href="#controls">Controls</a>
-</nav>
-
-<main>
-<section class="view" id="v-overview">
-  <h1>Overview</h1>
-  <p class="sub">Trend Join Long · automated intraday, long only · US stocks · Alpaca paper</p>
-  <div id="banner" class="banner" role="status"><span class="ic"></span><div><b>Loading…</b><p>Reading the bot, GitHub and the broker.</p></div></div>
-  <div class="kpis" id="kpis"></div>
-  <div class="sec" id="posbox" hidden>
-    <div class="sec-head"><h2>Open positions</h2><p>Stops sit at the broker</p></div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Symbol</th><th class="r">Shares</th><th class="r">Avg cost</th><th class="r">Last</th><th class="r">Unrealized</th><th class="r">Stop</th></tr></thead><tbody id="posrows"></tbody></table></div>
-  </div>
-  <div class="sec">
-    <div class="sec-head"><h2 id="sess-title">Session</h2><p>Times in New York (ET)</p></div>
-    <ol class="steps" id="steps"></ol>
-  </div>
-  <div class="sec grid2">
-    <div class="card"><h2>Market regime</h2><div id="regime"></div></div>
-    <div class="card"><h2>System health</h2><div id="health"></div></div>
-  </div>
-</section>
-
-<section class="view" id="v-scan" hidden>
-  <h1>Morning scan</h1>
-  <p class="sub" id="scan-sub"></p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Ticker</th><th>Sector</th><th class="r">Gap</th><th class="r">Premarket volume vs normal</th><th>A+ checks</th><th>Decision</th></tr></thead><tbody id="scanrows"></tbody></table></div>
-  <ul class="legend">
-    <li><b>1</b>Gap 3%+ above prior-day high, premarket volume</li><li><b>2</b>Daily range 4%+</li><li><b>3</b>Dollar volume $5B+ a day</li>
-    <li><b>4</b>Market cap $100B+</li><li><b>5</b>In a top-2 sector</li><li><b>6</b>Real catalyst (checked after the close)</li>
-    <li><b>7</b>Not extended (within 10% of 20-day average)</li><li><b>8</b>Upper part of 52-week range</li><li><b>9</b>SPY trending</li>
-  </ul>
-  <p class="sub" style="margin-top:14px">Green: met. Outlined: not met. Grey outline: not known at scan time.</p>
-</section>
-
-<section class="view" id="v-runs" hidden>
-  <h1>Runs</h1>
-  <p class="sub">Each run is one GitHub Actions job. Extra or late runs are harmless: the bot acts only on what is due by the New York clock.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Started (ET)</th><th>Started by</th><th class="r">Duration</th><th>Result</th><th>Details</th></tr></thead><tbody id="runrows"></tbody></table></div>
-</section>
-
-<section class="view" id="v-risk" hidden>
-  <h1>Risk limits</h1>
-  <p class="sub">Enforced by the bot before every order. Stops sit at the broker, so a stopped job never leaves a position unprotected.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Limit</th><th class="r">Setting</th><th class="r">Used today</th><th>Status</th></tr></thead><tbody id="riskrows"></tbody></table></div>
-</section>
-
-<section class="view" id="v-activity" hidden>
-  <h1>Activity log</h1>
-  <p class="sub" id="act-sub">Newest first. Every decision and order the bot makes.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Time (ET)</th><th>Type</th><th>Event</th></tr></thead><tbody id="logrows"></tbody></table></div>
-</section>
-
-<section class="view" id="v-controls" hidden>
-  <h1>Controls</h1>
-  <p class="sub">Every action asks you to confirm first. Pause and resume reach a running bot within about a minute.</p>
-  <div class="ctl" id="ctl"></div>
-</section>
-
-<footer>Data: the bot's state branch and run history on GitHub, and the Alpaca paper account. Refreshes every minute.</footer>
-</main>
+<div class="wrap">
+  <header class="bar"><svg width="34" height="28" viewBox="0 0 34 28" role="img" aria-label="TJL Bot"><path d="M2 11h30" stroke="#8494a8" stroke-width="2.4" stroke-dasharray="0 5" stroke-linecap="round"/><path d="M3 25l8-8 6 6L28 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.5" cy="5" r="4.5" fill="#4fe0a3"/></svg><button class="btn" id="pause" data-do="pause" hidden>Pause</button></header>
+  <main>
+    <div class="say" role="status"><h1 id="say">Loading</h1><p id="say2"></p><button class="btn solid" id="start" data-do="run" hidden>Start the bot</button></div>
+    <div class="plots" id="plots"></div>
+    <dl class="facts" id="facts"></dl>
+  </main>
 </div>
+<dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p id="dlg-p"></p><div><button class="btn solid" id="dlg-ok"></button><button class="btn" id="dlg-no">Cancel</button></div></dialog>
 
 <script>
 (function () {
   var S = null, lastOk = 0;
-  var views = ['overview', 'scan', 'runs', 'risk', 'activity', 'controls'];
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var tf = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-  var tfs = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit' });
-  var dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
-  var dlab = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
-  function time(iso) { return iso ? tf.format(new Date(iso)) : ''; }
-  function etDay(iso) { return iso ? dayOf.format(new Date(iso)) : ''; }
-  function dayLabel(d) { return d ? dlab.format(new Date(d + 'T12:00:00Z')) : ''; }
-  function when(iso) { return etDay(iso) === S.today ? time(iso) : dayLabel(etDay(iso)) + ', ' + time(iso); }
-  function hm(min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap; }
-  function money(x, sign) {
-    if (x == null || isNaN(x)) return '–';
-    var s = Math.abs(x).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-    return (x < 0 ? '-' : (sign && x > 0 ? '+' : '')) + s;
-  }
-  function badge(cls, t) { return '<span class="badge ' + cls + '">' + esc(t) + '</span>'; }
-  function dur(a, b) { if (!a || !b) return '–'; var s = Math.max(0, Math.round((new Date(b) - new Date(a)) / 1000)); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; }
-  function etMin(iso) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(iso)); var h = 0, m = 0; p.forEach(function (x) { if (x.type === 'hour') h = +x.value; if (x.type === 'minute') m = +x.value; }); return h * 60 + m; }
-  function nyMinutes() { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()); var h = 0, m = 0; p.forEach(function (x) { if (x.type === 'hour') h = +x.value; if (x.type === 'minute') m = +x.value; }); return h * 60 + m; }
+  function set(id, t) { $(id).textContent = t; }
 
-  function nextText() {
-    var n = S.next_run; if (!n) return '–';
-    return (n.day === S.today ? 'Today' : dayLabel(n.day)) + ', ' + hm(n.et_minutes) + ' ET';
-  }
-  function tradesToday() { return (S.trades || []).filter(function (t) { return t.id.indexOf(S.today) === 0; }); }
-  function ev(kind) { return (S.events || []).filter(function (e) { return e.kind === kind; }); }
-  function firstEv(kind) { var a = ev(kind); return a.length ? a[a.length - 1] : null; }
+  // The bot runs on New York time; the page shows the reader's own time, one clock only.
+  function parts(tz) { var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { o[x.type] = x.value; }); return { min: +o.hour * 60 + +o.minute, wd: o.weekday }; }
+  function ny() { return parts('America/New_York'); }
+  function mine(etMin) { var m = (etMin + parts().min - ny().min + 2880) % 1440, h = Math.floor(m / 60), k = m % 60; return (h % 12 || 12) + ':' + (k < 10 ? '0' : '') + k + (h >= 12 ? ' PM' : ' AM'); }
+  function dayName(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long' }); }
 
-  function renderBanner() {
-    var fl = S.flags || {}, d = S.day || {}, pos = S.positions || [], today = S.session === S.today;
-    var tone = 'var(--blue)', title, body;
-    var tt = tradesToday().length;
-    if (fl.flatten) { tone = 'var(--red)'; title = 'Close-all file is set'; body = 'FLATTEN is on the state branch: the bot closes every position and opens none while it is there.'; }
-    else if (fl.halt) { tone = 'var(--amber)'; title = 'Paused: no new trades'; body = 'Open positions keep their stops and targets. Resume under Controls to allow new trades.'; }
-    else if (today && d.halted) { tone = 'var(--red)'; title = 'Stopped for today'; body = d.halted; }
-    else if (pos.length) { title = 'In a trade: ' + pos.map(function (p) { return p.symbol; }).join(', '); body = 'Unrealized ' + money(pos.reduce(function (a, p) { return a + (p.upl || 0); }, 0), true) + '. Stops and targets are managed automatically.'; }
-    else if (!today) { tone = 'var(--soft)'; title = S.next_run && S.next_run.day === S.today ? 'Waiting for today\'s run' : 'Market closed'; body = S.session ? 'Last session ' + dayLabel(S.session) + ': ' + (lastSummary() || 'no activity') + '.' : 'No session recorded yet.'; }
-    else if (!d.plan_done) { title = 'Waiting for the 9:15 scan'; body = 'The scan uses premarket data up to 9:00 AM and picks at most 2 stocks.'; }
-    else if (d.final.length && !d.eod_done) { title = 'Watching ' + d.final.join(', '); body = 'Entries 10:00 AM–3:30 PM, only on a break above the premarket high and the high of day.'; }
-    else { title = tt ? 'Flat. ' + tt + ' trade' + (tt > 1 ? 's' : '') + ' today.' : 'Flat. No trade today.'; body = tt ? 'All positions are closed.' : 'The morning scan found no stock that met every rule. No orders were sent.'; }
-    var b = $('banner'); b.style.borderLeftColor = tone;
-    b.innerHTML = '<span class="ic" style="color:' + tone + '"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 9h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>' +
-      '<div><b>' + esc(title) + '</b><p>' + esc(body) + '</p></div>' +
-      '<div class="next"><span>Next scheduled start</span><strong class="num">' + esc(nextText()) + '</strong><span>Started by the scheduler</span></div>';
-  }
-  function lastSummary() { var p = firstEv('plan'), e = firstEv('eod'); if (e) return e.text.replace(/\.$/, ''); if (p) return p.text.replace(/\.$/, ''); return ''; }
+  function usd(x) { return x == null || isNaN(x) ? '?' : '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function signed(x) { return x == null || isNaN(x) ? '?' : (x < -0.004 ? '\u2212' : x > 0.004 ? '+' : '') + usd(x); }
+  function moved(x) { return Math.abs(x) < 0.005 ? 'even' : (x > 0 ? 'up ' : 'down ') + usd(x); }
+  function tone(x) { return x > 0.004 ? 'up' : x < -0.004 ? 'down' : ''; }
+  function and(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 
-  function renderKpis() {
-    var a = S.account, L = S.limits, pos = S.positions || [];
-    var pnl = a ? a.day_pnl : null, used = pnl == null ? null : Math.max(0, -pnl), pct = used == null ? 0 : Math.min(100, used / L.daily_max_loss * 100);
-    var col = pct >= 80 ? 'var(--red)' : pct >= 50 ? 'var(--amber)' : 'var(--green)';
-    $('kpis').innerHTML =
-      '<div class="kpi"><div class="l">P&amp;L today</div><div class="v num ' + (pnl > 0 ? 'ok' : pnl < 0 ? 'bad' : '') + '">' + money(pnl, true) + '</div></div>' +
-      '<div class="kpi"><div class="l">Open positions</div><div class="v num">' + pos.length + '<small>of ' + L.max_open_positions + '</small></div></div>' +
-      '<div class="kpi"><div class="l">Trades today</div><div class="v num">' + tradesToday().length + '<small>of ' + L.max_trades_per_day + '</small></div></div>' +
-      '<div class="kpi"><div class="l">Daily loss used</div><div class="v num">' + money(used) + '<small>of $' + L.daily_max_loss + '</small></div><div class="meter"><i style="width:' + pct + '%;background:' + col + '"></i></div></div>';
-    $('posbox').hidden = !pos.length;
-    $('posrows').innerHTML = pos.map(function (p) {
-      return '<tr><td class="tk" data-l="Symbol">' + esc(p.symbol) + '</td><td class="r num" data-l="Shares">' + esc(p.qty) + '</td><td class="r num" data-l="Avg cost">' + money(p.avg) + '</td><td class="r num" data-l="Last">' + money(p.price) + '</td><td class="r num ' + (p.upl >= 0 ? 'ok' : 'bad') + '" data-l="Unrealized">' + money(p.upl, true) + '</td><td class="r num" data-l="Stop">' + (p.stop == null ? '<span class="bad">none</span>' : money(p.stop)) + '</td></tr>';
-    }).join('');
-  }
+  function live() { return S.session === S.today; }
+  function tradesToday() { return live() ? (S.trades || []).filter(function (t) { return t.id.indexOf(S.today) === 0; }) : []; }
+  function symbols(a) { return and(a.map(function (p) { return p.symbol; })); }
+  function next() { var r = S.next_start; return r.day > S.today ? 'Starts again ' + dayName(r.day) + ' at ' + mine(r.et_minutes) + '.' : 'Starts again next trading day.'; }
 
-  function renderSteps() {
-    var today = S.session === S.today, d = S.day || {}, m = today ? nyMinutes() : 24 * 60;
-    var runs = (S.runs || []).filter(function (r) { return etDay(r.created_at) === S.session && etMin(r.created_at) >= 8 * 60; });
-    var first = runs.length ? runs[runs.length - 1] : null;
-    var plan = firstEv('plan'), eod = firstEv('eod'), entries = ev('entry'), carry = ev('carry'), exits = ev('close').concat(ev('closed').filter(function (e) { return e.text.indexOf('Market closed') < 0; }));
-    var rows = S.scan ? S.scan.rows.length : 0, final = d.final || [];
-    var st = [];
-    st.push(first ? ['done', time(first.created_at), 'Run started', first.conclusion === 'failure' ? 'Run failed: see Runs' : 'Tests passed'] : [today && m < 9 * 60 + 15 ? 'next' : 'skip', '8:38 AM', 'Run started', today ? 'Scheduled' : 'No run']);
-    st.push(plan ? ['done', time(plan.ts), 'Morning scan', final.length ? 'Selected ' + final.join(', ') : '0 of ' + rows + ' names qualified'] : ['next', '9:15 AM', 'Morning scan', 'Premarket data to 9:00']);
-    st.push(entries.length ? ['done', '10:00 AM–3:30 PM', 'Entry window', entries.length + ' entr' + (entries.length > 1 ? 'ies' : 'y')] : plan && !final.length ? ['skip', '10:00 AM–3:30 PM', 'Entry window', 'Not needed: nothing to watch'] : m >= 600 && m <= 930 ? ['next', '10:00 AM–3:30 PM', 'Entry window', 'Watching now'] : ['next', '10:00 AM–3:30 PM', 'Entry window', m > 930 ? 'No entry' : 'Opens 10:00 AM']);
-    st.push(carry.length ? ['done', '3:45 PM', 'Overnight check', 'Holding ' + carry.length] : eod || (plan && !final.length) ? ['skip', '3:45 PM', 'Overnight check', 'Not needed: nothing open'] : ['next', '3:45 PM', 'Overnight check', 'Pending']);
-    st.push(exits.length ? ['done', '3:51 PM', 'Flat by close', exits.length + ' exit' + (exits.length > 1 ? 's' : '')] : eod || (plan && !final.length) ? ['skip', '3:51 PM', 'Flat by close', 'Not needed: nothing open'] : ['next', '3:51 PM', 'Flat by close', 'Pending']);
-    st.push(eod ? ['done', time(eod.ts), 'Day closed out', eod.text] : ['next', '4:12 PM', 'Day closed out', 'Pending']);
-    $('sess-title').textContent = (today ? 'Today\'s session · ' : 'Last session · ') + dayLabel(S.session);
-    $('steps').innerHTML = st.map(function (s) {
-      var cls = s[0] === 'done' ? 'done' : s[0] === 'skip' ? 'skip' : 'next-s', mk = s[0] === 'done' ? '✓' : s[0] === 'skip' ? '–' : '';
-      return '<li class="step ' + cls + '"><span class="mark">' + mk + '</span><span class="t num">' + esc(s[1]) + '</span><b>' + esc(s[2]) + '</b><p>' + esc(s[3]) + '</p></li>';
-    }).join('');
-  }
-
-  function renderRegime() {
-    var sc = S.scan; if (!sc || !sc.spy) { $('regime').innerHTML = '<p class="sub">No scan for this session yet.</p>'; return; }
-    var sp = sc.spy, pct = (sp.close / sp.sma200 - 1) * 100, side = /side/i.test(sp.state || '');
-    var allowed = side ? 'None (sideways)' : sp.above200 ? 'All grades' : 'A+ only';
-    var top = sc.rows[0];
-    var call = sc.final.length ? 'Selected today: <b>' + esc(sc.final.join(', ')) + '</b>.' : top ? 'No stock qualified. Closest: <b>' + esc(top.ticker) + '</b> with ' + esc(top.count) + ' of 9 A+ checks.' : 'No stock passed the daily filter.';
-    $('regime').innerHTML = '<dl class="kv"><dt>SPY close (' + esc(dayLabel(sp.date)) + ')</dt><dd class="num">' + esc(sp.close) + '</dd><dt>200-day average</dt><dd class="num">' + esc(sp.sma200) + '</dd>' +
-      '<dt>Trend</dt><dd>' + badge(/down/i.test(sp.state) ? 'b-red' : /up/i.test(sp.state) ? 'b-green' : 'b-grey', (sp.state || '?').replace(/^Trend /, '')) + '</dd><dt>Setups allowed</dt><dd>' + allowed + '</dd></dl>' +
-      '<div class="callout">SPY is ' + Math.abs(pct).toFixed(1) + '% ' + (pct < 0 ? 'below' : 'above') + ' its 200-day average. ' + call + ' <a class="link" href="#scan">View scan</a></div>';
-  }
-
-  function hrow(dot, title, text, right) { return '<div class="hrow"><i class="dot ' + dot + '"></i><div><b>' + esc(title) + '</b><p>' + esc(text) + '</p></div><span class="when">' + esc(right || '') + '</span></div>'; }
-  function renderHealth() {
-    var src = S.sources || {}, runs = S.runs || [], last = runs[0], h = '';
-    var disp = runs.filter(function (r) { return r.event === 'workflow_dispatch'; })[0];
-    h += hrow('ok', 'Scheduler', 'Cloudflare Worker starts runs at 8:38 AM, 10:25 AM and 2:15 PM on weekdays.' + (disp ? ' Last start ' + when(disp.created_at) + '.' : ''), 'Next ' + nextText().replace(/ ET$/, ''));
-    if (!src.runs || !src.runs.ok) h += hrow('bad', 'Last run', (src.runs && src.runs.error) || 'Run history unavailable', '');
-    else if (!last) h += hrow('idle', 'Last run', 'No runs yet.', '');
-    else if (last.status !== 'completed') h += hrow('ok', 'Last run', 'Running now.', when(last.created_at));
-    else if (last.conclusion === 'success') h += hrow('ok', 'Last run', 'Completed in ' + dur(last.started_at || last.created_at, last.updated_at) + '.', when(last.created_at));
-    else if (last.conclusion === 'cancelled') h += hrow('idle', 'Last run', 'Cancelled: replaced by a newer start (normal).', when(last.created_at));
-    else h += hrow('bad', 'Last run', 'Ended with: ' + last.conclusion + '. Open it under Runs.', when(last.created_at));
-    h += src.broker && src.broker.ok ? hrow('ok', 'Broker (Alpaca paper)', 'Connected. Equity ' + money(S.account.equity) + (S.account.trading_blocked ? '. Trading is blocked on the account.' : '.'), '') : hrow('bad', 'Broker (Alpaca paper)', (src.broker && src.broker.error) || 'Unavailable', '');
-    var le = (S.events || [])[0];
-    h += src.state && src.state.ok ? hrow('ok', 'Bot state', le ? 'Last event: ' + le.label.toLowerCase() + '.' : 'No events for this session yet.', le ? when(le.ts) : '') : hrow('bad', 'Bot state', (src.state && src.state.error) || 'Unavailable', '');
-    $('health').innerHTML = h;
-  }
-
-  function renderScan() {
-    var sc = S.scan;
-    $('n-scan').textContent = sc ? sc.rows.length : '';
-    if (!sc) { $('scan-sub').textContent = 'No scan for ' + dayLabel(S.session) + ' yet. It runs at 9:15 AM ET.'; $('scanrows').innerHTML = ''; return; }
-    $('scan-sub').textContent = dayLabel(S.session) + ' · ' + sc.rows.length + ' passed the daily filter · ' + sc.final.length + ' selected';
-    $('scanrows').innerHTML = sc.rows.map(function (r, i) {
-      var met = 0, cells = '';
-      for (var k = 1; k <= 9; k++) { var v = r.boxes ? r.boxes[k] : null; if (v) met++; cells += v ? '<i></i>' : v === false ? '<i class="n"></i>' : '<i class="q"></i>'; }
-      var dec = sc.final.indexOf(r.ticker) >= 0 ? badge('b-green', 'Selected') : i === 0 && !sc.final.length ? badge('b-amber', 'Closest') : badge('b-grey', 'Not selected');
-      var g = r.gap * 100;
-      return '<tr><td class="tk" data-l="Ticker">' + esc(r.ticker) + '</td><td data-l="Sector">' + esc(r.group) + '</td><td class="r num" data-l="Gap">' + (g > 0 ? '+' : '') + g.toFixed(1) + '%</td><td class="r num" data-l="Premarket vol vs normal">' + (r.rvol == null ? '–' : (+r.rvol).toFixed(2) + '×') + '</td><td data-l="A+ checks"><span><span class="boxes">' + cells + '</span><span class="num">' + met + ' of 9</span></span></td><td data-l="Decision" title="' + esc(r.blocked || '') + '">' + dec + '</td></tr>';
-    }).join('');
-  }
-
-  function renderRuns() {
-    var runs = S.runs || [];
-    $('n-runs').textContent = runs.length || '';
-    $('runrows').innerHTML = runs.map(function (r) {
-      var by = r.event === 'workflow_dispatch' ? 'Scheduler or manual' : r.event === 'schedule' ? 'Backup schedule' : r.event;
-      var res = r.status !== 'completed' ? badge('b-blue', r.status === 'queued' || r.status === 'waiting' ? 'Waiting' : 'Running') : r.conclusion === 'success' ? badge('b-green', 'Succeeded') : r.conclusion === 'cancelled' ? badge('b-grey', 'Cancelled') : badge('b-red', r.conclusion || 'Failed');
-      return '<tr><td class="num" data-l="Started">' + esc(dayLabel(etDay(r.created_at)) + ', ' + time(r.created_at)) + '</td><td data-l="Started by">' + esc(by) + '</td><td class="r num" data-l="Duration">' + (r.status === 'completed' ? dur(r.started_at || r.created_at, r.updated_at) : '–') + '</td><td data-l="Result">' + res + '</td><td data-l="Details"><a class="link" href="' + esc(r.url) + '" target="_blank" rel="noopener">Open log</a></td></tr>';
-    }).join('');
-  }
-
-  function renderRisk() {
-    var L = S.limits, a = S.account, d = S.day || {}, pnl = a ? a.day_pnl : null, used = pnl == null ? null : Math.max(0, -pnl);
-    function st(u, lim) { if (u == null) return badge('b-grey', 'No data'); var p = u / lim; return p >= 1 ? badge('b-red', 'Reached') : p >= 0.8 ? badge('b-amber', 'Near limit') : badge('b-green', 'Within limit'); }
-    var dd = S.test_pnl != null ? S.test_pnl : null;
-    var rows = [
-      ['Daily loss limit', money(L.daily_max_loss), money(used), st(used, L.daily_max_loss)],
-      ['Trades per day', L.max_trades_per_day, tradesToday().length, st(tradesToday().length, L.max_trades_per_day)],
-      ['Open positions', L.max_open_positions, (S.positions || []).length, st((S.positions || []).length, L.max_open_positions)],
-      ['Orders per day', L.max_orders_per_day, S.session === S.today ? d.orders || 0 : 0, st(S.session === S.today ? d.orders || 0 : 0, L.max_orders_per_day)],
-      ['Risk per trade', money(L.risk_normal) + ' · A+ ' + money(L.risk_aplus), '–', badge('b-green', 'Enforced')],
-      ['Position size cap', money(L.notional_cap), '–', badge('b-green', 'Enforced')],
-      ['Overnight position cap', money(L.carry_max_notional), '–', badge('b-green', 'Enforced')],
-      ['Test drawdown pause', money(L.test_drawdown_pause), dd == null ? 'No data' : money(dd, true), dd == null ? badge('b-grey', 'No data') : st(Math.max(0, -dd), L.test_drawdown_pause)],
-      ['Account type', 'Paper only', 'Paper', badge('b-green', 'Enforced')]];
-    $('riskrows').innerHTML = rows.map(function (r) { return '<tr><td data-l="Limit">' + esc(r[0]) + '</td><td class="r num" data-l="Setting">' + esc(r[1]) + '</td><td class="r num" data-l="Used today">' + esc(r[2]) + '</td><td data-l="Status">' + r[3] + '</td></tr>'; }).join('');
-  }
-
-  function renderLog() {
-    var e = S.events || [];
-    $('act-sub').textContent = 'Session ' + dayLabel(S.session) + ', newest first. Every decision and order the bot makes.';
-    $('logrows').innerHTML = e.length ? e.map(function (x) {
-      var cls = x.kind === 'error' || x.kind === 'kill' || x.kind === 'order error' || x.kind === 'stop missing' ? 'b-red' : x.kind === 'entry' || x.kind === 'partial' ? 'b-green' : 'b-grey';
-      return '<tr><td class="num" data-l="Time">' + esc(when(x.ts)) + '</td><td data-l="Type">' + badge(cls, x.label) + '</td><td data-l="Event">' + esc(x.text) + '</td></tr>';
-    }).join('') : '<tr><td colspan="3">No events yet.</td></tr>';
-  }
-
-  function renderControls() {
-    var halt = S.flags && S.flags.halt, box = $('ctl');
-    if (box.querySelector('.confirm')) return;   // don't redraw while a confirmation is open
-    box.innerHTML =
-      (halt ? ctlRow('resume', 'New trades are paused', 'Allow new entries again. Takes effect at the bot\'s next check (about a minute).', 'btn primary', 'Resume trading')
-            : ctlRow('pause', 'Pause new trades', 'Stops new entries. Open positions keep their stops and targets.', 'btn', 'Pause trading')) +
-      ctlRow('run', 'Start a run now', 'Starts the bot outside the schedule. Safe at any time: it only does what is due.', 'btn', 'Start run') +
-      '<div class="ctl-row"><div><b>Close all positions</b><p>Not enabled yet. To close a position now, use the Alpaca app; the bot records the exit.</p></div></div>';
-  }
-  function ctlRow(id, t, d, cls, lab) { return '<div class="ctl-row" data-row="' + id + '"><div><b>' + esc(t) + '</b><p>' + esc(d) + '</p></div><button class="' + cls + '" data-id="' + id + '">' + esc(lab) + '</button></div>'; }
-
-  $('ctl').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    var row = b.closest('.ctl-row'), id = row.getAttribute('data-row');
-    if (b.dataset.id) {
-      row.querySelectorAll('.confirm,.result').forEach(function (n) { n.remove(); });
-      var c = document.createElement('div'); c.className = 'confirm';
-      var p = document.createElement('p'); p.textContent = 'Confirm: ' + row.querySelector('b').textContent.toLowerCase().replace('new trades are paused', 'resume new trades') + '?';
-      var ok = document.createElement('button'); ok.className = 'btn primary'; ok.textContent = 'Confirm'; ok.dataset.go = id;
-      var no = document.createElement('button'); no.className = 'btn'; no.textContent = 'Cancel'; no.dataset.cancel = '1';
-      c.append(p, ok, no); row.append(c); ok.focus();
-    } else if (b.dataset.cancel) {
-      b.closest('.confirm').remove();
-    } else if (b.dataset.go) {
-      b.disabled = true; b.textContent = 'Sending…';
-      fetch('/api/' + b.dataset.go, { method: 'POST', headers: { 'X-Console': '1' } })
-        .then(function (r) { return r.json().catch(function () { return { ok: false, message: 'HTTP ' + r.status }; }); })
-        .then(function (j) {
-          var c = row.querySelector('.confirm'); if (c) c.remove();
-          var r = document.createElement('div'); r.className = 'result ' + (j.ok ? '' : 'bad'); r.textContent = j.message; row.append(r);
-          setTimeout(load, 1500);
-        });
+  // What is going on: [tone, headline, one line, stocks to draw, offer "Start the bot"]. Problems first.
+  function now() {
+    var fl = S.flags || {}, d = S.day || {}, pos = S.positions || [], t = ny(), src = S.sources, done = tradesToday();
+    var wkday = t.wd !== 'Sat' && t.wd !== 'Sun', open = wkday && t.min >= 570 && t.min < 960;
+    var held = pos.map(function (p) { return p.symbol; }), traded = done.map(function (x) { return x.ticker; });
+    if (!src.state.ok) return ['warn', 'Can\'t reach the bot', 'Trying again every minute. Your stops still work.', held];
+    if (fl.flatten) return ['down', 'Selling everything', 'The close-all switch is on.', held];
+    if (live() && d.halted) return ['down', 'Stopped for today', 'A safety limit was hit. ' + next(), held.concat(traded)];
+    if (!src.broker.ok) return ['warn', 'Can\'t reach the paper account', 'Trying again every minute. Your stops still work.', []];
+    var naked = !src.stops.ok ? [] : pos.filter(function (p) { return p.stop == null; });
+    if (naked.length && open) return ['down', symbols(naked) + ' has no stop', 'The bot should fix this within a minute. If not, sell it in the Alpaca app.', held];
+    if (fl.halt) return ['warn', 'Paused', pos.length ? 'Still holding ' + symbols(pos) + '. No new buys.' : 'No new buys until you press Resume.', held];
+    var left = (d.final || []).filter(function (x) { return traded.indexOf(x) < 0 && !(S.watch || []).some(function (w) { return w.ticker === x && w.trap; }); });
+    if (live() && !S.market_closed && d.plan_done && !d.eod_done && d.last_tick && open && (pos.length || t.min < 720 || (left.length && t.min < 930))) {
+      var age = Math.round((Date.now() - new Date(d.last_tick)) / 60000);   // it normally reports every 10 minutes
+      if (age > 25) return ['warn', 'The bot went quiet', 'No update for ' + age + ' minutes.' + (pos.length ? ' Your stops still work.' : ''), held, 1];
     }
+    if (pos.length) return ['', 'Holding ' + symbols(pos) + ', ' + moved(pos.reduce(function (a, p) { return a + (p.upl || 0); }, 0)), 'It sells at the red line' + ((S.trades || []).some(function (x) { return x.status === 'open' && x.target; }) ? ' and takes some profit at the green one.' : '.'), held];
+    if (S.market_closed) return ['', 'Market closed today', next(), []];
+    if (!live() || !d.plan_done) {
+      if (wkday && t.min < 565) return ['', 'Not started yet', 'It picks stocks at ' + mine(555) + '.', []];
+      if (open || (live() && wkday && t.min < 960)) return ['warn', 'No stock picks yet today', 'They were due at ' + mine(555) + '.', [], 1];
+      return ['', 'Done for ' + (wkday ? 'today' : 'the week'), next(), []];
+    }
+    if (d.eod_done || t.min >= 960) return ['', done.length ? 'Done for today, ' + moved(S.account.day_pnl) : 'Done for today, no trades', next(), traded];
+    if (done.length >= S.limits.max_trades_per_day || (left.length && t.min >= 930)) return ['', 'Done buying for today', done.length ? 'Everything is sold.' : 'Nothing was bought.', traded];
+    if (left.length) return ['', 'Watching ' + and(left), 'It buys if ' + (left.length > 1 ? 'one' : 'it') + ' breaks above the dotted line on strong volume' + (t.min < 600 ? ', from ' + mine(600) + '.' : ', until ' + mine(930) + '.'), left];
+    if (t.min < 720) return ['', 'Looking for a stock', 'None fits the rules yet. It keeps checking until ' + mine(720) + '.', traded];
+    return ['', done.length ? 'Holding nothing' : 'No trades today', done.length ? 'Today\'s trade is sold.' : 'No stock fit the rules.', traded];
+  }
+
+  // ---- price chart: white line, dotted level, green dot (the app icon, with real numbers) ----
+  var PM = {};
+  function model(w) {
+    var t = (S.trades || []).filter(function (x) { return x.ticker === w.ticker; }).pop() || null;
+    var p = (S.positions || []).filter(function (x) { return x.symbol === w.ticker; })[0] || null, last = w.bars[w.bars.length - 1];
+    return { w: w, t: t, p: p, px: p && p.price ? p.price : last ? last[1] : null, bars: w.bars, sold: !!(t && t.status === 'closed' && !p) };
+  }
+  function drawPlot(m, W, H) {
+    var top = 14, bot = 22, right = 88, w = m.w, t = m.t, lines = [], labs = [];
+    var X = function (min) { return 6 + (min - 570) / 390 * (W - right - 6); };
+    if (m.sold) lines.push({ v: t.fill, k: 'Bought', c: 'var(--soft)', dash: 1 }, { v: t.exit_px, k: 'Sold' });
+    else if (m.p || t) {
+      if (t && t.target) lines.push({ v: t.target, k: 'Target', c: 'var(--up)' });
+      var st = m.p && S.sources.stops.ok ? m.p.stop : t && t.stop;   // the broker's stop: a missing one is never drawn
+       if (st) lines.push({ v: st, k: 'Stop', c: 'var(--down)' });
+    } else if (w.level) lines.push({ v: w.level, k: 'Buys above', c: 'var(--soft)', dash: 1 });
+    lines = lines.filter(function (l) { return l.v; });
+    var vals = lines.map(function (l) { return l.v; }).concat(m.bars.map(function (b) { return b[1]; }), m.px ? [m.px] : []);
+    if (!vals.length) return '';
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.06 || hi * 0.01; lo -= pad; hi += pad;
+    var Y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); };
+    var o = '<svg height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(w.ticker + ' price today. ' + lines.map(function (l) { return l.k + ' ' + usd(l.v); }).join(', ') + (m.px && !m.sold ? '. Now ' + usd(m.px) : '')) + '">';
+    o += '<text x="6" y="' + (H - 2) + '">' + mine(570).replace(/ .M/, '') + '</text><text x="' + (W - right) + '" y="' + (H - 2) + '" text-anchor="end">' + mine(960).replace(/ .M/, '') + '</text>';
+    lines.forEach(function (l) {
+      if (l.c) o += '<line x1="6" x2="' + (W - right) + '" y1="' + Y(l.v) + '" y2="' + Y(l.v) + '" stroke="' + l.c + '" stroke-width="' + (l.dash ? 3.5 : 2) + '" stroke-linecap="round"' + (l.dash ? ' stroke-dasharray="0 8"' : '') + '/>';
+      labs.push({ y: Y(l.v), a: l.k, b: usd(l.v) });
+    });
+    if (m.bars.length) {
+      var pts = m.bars.map(function (b) { return [X(b[0]), Y(b[1])]; }), q = pts[pts.length - 1];
+      if (!m.sold) q[1] = Y(m.px);
+      o += '<polyline fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="' + pts.map(function (z) { return z[0].toFixed(1) + ',' + z[1].toFixed(1); }).join(' ') + '"/>';
+      if (m.sold) { if (t.entry_min) o += dot(X(t.entry_min), Y(t.fill), '#fff', 6); if (t.exit_min) o += dot(X(Math.min(t.exit_min, 960)), Y(t.exit_px), t.pnl >= 0 ? 'var(--up)' : 'var(--down)', 7); }
+      else { o += '<circle class="pulse" cx="' + q[0] + '" cy="' + q[1] + '" r="7" fill="var(--up)"/>' + dot(q[0], q[1], 'var(--up)', 7); labs.push({ y: q[1], a: 'Now', b: usd(m.px) }); }
+    } else o += '<text x="' + ((W - right) / 2) + '" y="' + (H / 2 - 22) + '" text-anchor="middle">' + (S.sources.prices.ok ? 'Prices start at ' + mine(570) : 'Prices unavailable right now') + '</text>';
+    // two-line labels on the right, pushed apart so they never overlap
+    labs.sort(function (a, b) { return a.y - b.y; });
+    labs.forEach(function (l, i) { l.p = Math.max(l.y, i ? labs[i - 1].p + 36 : 12); });
+    for (var i = labs.length - 1, lim = H - 18; i >= 0; i--) { if (labs[i].p > lim) labs[i].p = lim; lim = labs[i].p - 36; }
+    labs.forEach(function (l) { o += '<text x="' + (W - right + 12) + '" y="' + (l.p - 2) + '">' + l.a + '</text><text class="v" x="' + (W - right + 12) + '" y="' + (l.p + 15) + '">' + l.b + '</text>'; });
+    PM[w.ticker] = { bars: m.bars, X: X, Y: Y, end: W - right, H: H };
+    return o + '<g class="cross"></g></svg>';
+  }
+  function dot(x, y, f, r) { return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + f + '" stroke="var(--rim)" stroke-width="3"/>'; }
+  function side(m) {   // the one number beside the ticker
+    var x = m.p ? m.p.upl : m.sold ? m.t.pnl : null;
+    if (x != null) return '<b class="' + tone(x) + '">' + signed(x) + '</b>';
+    if (m.w.level && m.px) { var g = m.w.level - m.px; return '<b>' + (g > 0.005 ? usd(g) + ' to go' : 'At the line') + '</b>'; }
+    return '';
+  }
+  function drawPlots(show) {
+    var ms = (S.watch || []).filter(function (w) { return show.indexOf(w.ticker) >= 0; }).map(model), box = $('plots');
+    box.hidden = !ms.length; box.className = 'plots' + (ms.length > 1 ? ' two' : '');
+    box.innerHTML = ms.map(function (m) { return '<article><div class="head"><h2>' + esc(m.w.ticker) + '</h2>' + side(m) + '</div><div class="plot" data-t="' + esc(m.w.ticker) + '"></div></article>'; }).join('');
+    var H = ms.length > 1 ? (innerWidth < 820 ? 152 : 230) : innerWidth < 820 ? 230 : 280;
+    box.querySelectorAll('.plot').forEach(function (el, i) { el.innerHTML = drawPlot(ms[i], el.clientWidth, H); });
+  }
+  $('plots').addEventListener('pointermove', function (e) {
+    var el = e.target.closest('.plot'); if (!el) return;
+    var o = PM[el.dataset.t], x = e.clientX - el.getBoundingClientRect().left; if (!o || !o.bars.length || x > o.end) { untip(el); return; }
+    var b = o.bars.reduce(function (a, c) { return Math.abs(o.X(c[0]) - x) < Math.abs(o.X(a[0]) - x) ? c : a; }), bx = o.X(b[0]);
+    el.querySelector('.cross').innerHTML = '<line x1="' + bx + '" x2="' + bx + '" y1="22" y2="' + (o.H - 22) + '" stroke="var(--soft)"/>' + dot(bx, o.Y(b[1]), '#fff', 6);
+    var t = el.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; el.append(t); }
+    t.textContent = mine(b[0]) + '  ' + usd(b[1]); t.style.left = Math.max(66, Math.min(el.clientWidth - 66, bx)) + 'px';
   });
+  $('plots').addEventListener('pointerout', function (e) { var el = e.target.closest('.plot'); if (el && !el.contains(e.relatedTarget)) untip(el); });
+  function untip(el) { var t = el.querySelector('.tip'), c = el.querySelector('.cross'); if (t) t.remove(); if (c) c.innerHTML = ''; }
+
+  function drawFacts() {
+    var r = S.account ? (live() ? S.account.day_pnl : 0) : null, T = S.test, k = tradesToday().length;
+    function f(l, v, c) { return '<div><dt>' + l + '</dt><dd class="' + (c || '') + '">' + v + '</dd></div>'; }
+    $('facts').innerHTML = f('Today', signed(r), tone(r)) + f('All trades', T ? signed(T.net) : '?', T ? tone(T.net) : '') + f('Trades so far', T ? T.trades + ' of ' + Math.max(T.trades, S.limits.test_trades) : '?');
+  }
 
   function render() {
-    var fl = S.flags || {};
-    $('statebadge').innerHTML = fl.flatten ? badge('b-red', 'Closing all') : fl.halt ? badge('b-amber', 'Paused') : badge('b-green', 'Automated');
-    $('updated').textContent = 'Updated ' + tfs.format(new Date(S.asof)) + ' ET';
-    renderBanner(); renderKpis(); renderSteps(); renderRegime(); renderHealth(); renderScan(); renderRuns(); renderRisk(); renderLog(); renderControls();
+    var x = now(), halt = S.flags.halt, p = $('pause');
+    set('say', x[1]); $('say').className = x[0]; set('say2', x[2]); $('start').hidden = !x[4];
+    p.hidden = !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
+    drawPlots(x[3]); drawFacts();
   }
 
+  // ---- pause / resume / start: always asks first ----
+  var ASK = {
+    pause: ['Pause new buys?', 'Anything you hold keeps its stop.', 'Pause', 'Paused'],
+    resume: ['Let the bot buy again?', 'It takes about a minute.', 'Resume', 'Resumed'],
+    run: ['Start the bot now?', 'It only does what is due, so this is always safe.', 'Start', 'Starting'] };
+  var dlg = $('dlg'), doing = null;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-do]'); if (!b) return;
+    doing = b.dataset.do; var q = ASK[doing]; set('dlg-t', q[0]); set('dlg-p', q[1]); set('dlg-ok', q[2]); $('dlg-ok').hidden = false; $('dlg-ok').disabled = false; set('dlg-no', 'Cancel'); dlg.showModal();
+  });
+  $('dlg-no').addEventListener('click', function () { dlg.close(); });
+  $('dlg-ok').addEventListener('click', function () {
+    var ok = $('dlg-ok'), id = doing; ok.disabled = true; ok.textContent = 'Sending\u2026';
+    fetch('/api/' + id, { method: 'POST', headers: { 'X-Console': '1' }, signal: AbortSignal.timeout(40000) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, message: 'No clear answer (HTTP ' + r.status + '). Reload before trying again.' }; }); })
+      .catch(function () { return { ok: false, message: 'No connection. Reload before trying again.' }; })
+      .then(function (j) {
+        if (doing !== id) return;
+        set('dlg-t', j.ok ? ASK[id][3] : 'That did not work'); set('dlg-p', j.ok ? 'The bot picks this up in about a minute.' : j.message); ok.hidden = true; set('dlg-no', 'Done');
+        setTimeout(load, 1500);
+      });
+  });
+
   function load() {
-    fetch('/api/status', { cache: 'no-store', credentials: 'same-origin' })
+    fetch('/api/status', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
       .catch(function (e) {
-        $('updated').innerHTML = '<span class="bad">Connection problem (' + esc(e.message) + '), retrying. <a href="/">Reload</a></span>';
-        if (!S) $('banner').innerHTML = '<span class="ic"></span><div><b>Could not load the console data</b><p>' + esc(e.message) + '. Your sign-in may have expired. <a href="/">Reload to sign in</a></p></div>';
+        console.error(e);
+        if (S && Date.now() - lastOk < 150000) return;   // one missed refresh is not worth a warning
+        $('say').className = 'warn'; set('say', S ? 'This page is out of date' : 'Could not load');
+        $('say2').innerHTML = 'The bot is not affected. <a href="/">Reload to sign in again</a>';
       });
   }
-
-  function show() {
-    var h = location.hash.slice(1), v = views.indexOf(h) >= 0 ? h : 'overview';
-    views.forEach(function (x) { $('v-' + x).hidden = x !== v; });
-    document.querySelectorAll('nav a').forEach(function (a) { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  }
-  addEventListener('hashchange', function () { show(); scrollTo(0, 0); });
-  show(); load(); setInterval(load, 60000);
+  var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (S) render(); }, 120); });
+  load(); setInterval(load, 60000);
   // iOS freezes timers while the home-screen app is in the background: refresh as soon as it is opened again.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();

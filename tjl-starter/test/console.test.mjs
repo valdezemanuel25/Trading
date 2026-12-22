@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { handle } from "../src/index.js";
-import { verifyAccess, buildStatus, act, nextRun, ALPACA_PAPER } from "../src/console.js";
+import { verifyAccess, buildStatus, act, nextRun, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
 
 const TEAM = "desk.cloudflareaccess.com";
 const AUD = "aud-123";
@@ -43,7 +43,7 @@ test("Access: fails closed without settings or token, accepts only a valid token
 });
 
 // A fake GitHub + Alpaca for the status document.
-function fakeWorld(log = []) {
+function fakeWorld(log = [], opts = {}) {
   const files = {
     "runs/tjl-bot/book.json": JSON.stringify({ trades: { "2026-12-01-NVDA-A": { id: "2026-12-01-NVDA-A", date: "2026-12-01", ticker: "NVDA", version: "A", grade: "Normal", status: "open", fill: 180.5, stop_now: 176, risk_actual: 248 }, "2026-11-30-MU-B": { id: "2026-11-30-MU-B", date: "2026-11-30", ticker: "MU", version: "B", grade: "Normal", status: "closed", pnl: -40 } } }),
     "runs/tjl-bot/2026-12-01/day.json": JSON.stringify({ orders: 2, halted: null, plan_done: true, eod_done: false, final: ["NVDA"], spy: "Trend up" }),
@@ -51,7 +51,7 @@ function fakeWorld(log = []) {
       { ts: "2026-12-01T09:15:05-05:00", kind: "plan", final: ["NVDA"], spy: "Trend up", step1: 20 },
       { ts: "2026-12-01T10:12:00-05:00", kind: "entry", trade: "2026-12-01-NVDA-A", qty: 55, fill: 180.5, stop: 176, risk: 247.5 },
     ].map((x) => JSON.stringify(x)).join("\n") + "\n",
-    "runs/tjl-bot/2026-12-01/morning.json": JSON.stringify({ spy: { date: "2026-11-30", close: 740, sma200: 733, above200: true, state: "Trend up" }, final: ["NVDA"], watchlist: [], rows: [{ ticker: "NVDA", group: "Semis", gap: 0.041, pm_rvol: 2.2, boxes: { 1: true, 6: null }, box_count: 7, blocked: null, core: true }] }),
+    "runs/tjl-bot/2026-12-01/morning.json": JSON.stringify({ spy: { date: "2026-11-30", close: 740, sma200: 733, above200: true, state: "Trend up" }, final: ["NVDA"], final_rows: { NVDA: { ticker: "NVDA", group: "Semis", pmh: 180, pm_rvol: 2.2, a_rvol_ok: true, recheck: { time: "09:35", level: 180.2 } } }, watchlist: [], rows: [{ ticker: "NVDA", group: "Semis", gap: 0.041, pm_rvol: 2.2, boxes: { 1: true, 6: null }, box_count: 7, blocked: null, core: true, checks: { "gap >= 3%": true, "above prior-day high": false } }] }),
   };
   return async (url, init = {}) => {
     log.push([init.method || "GET", url]);
@@ -59,11 +59,19 @@ function fakeWorld(log = []) {
     if (u.origin === ALPACA_PAPER) {
       assert.equal(init.headers["APCA-API-KEY-ID"], "kid");
       if (u.pathname === "/v2/account") return Response.json({ equity: "25120.40", last_equity: "25000", trading_blocked: false });
+      if (u.pathname === "/v2/clock") return opts.clock ? Response.json(opts.clock) : new Response("", { status: 500 });
       if (u.pathname === "/v2/positions") return Response.json([{ symbol: "NVDA", qty: "55", avg_entry_price: "180.5", current_price: "182.7", unrealized_pl: "121" }]);
       if (u.pathname === "/v2/orders") return Response.json([{ symbol: "NVDA", side: "sell", type: "stop", stop_price: "176", legs: [] }]);
     }
+    if (u.origin === ALPACA_DATA) {
+      assert.equal(u.pathname, "/v2/stocks/bars");        // market data only
+      assert.equal(u.searchParams.get("feed"), "iex");    // the free feed
+      assert.equal(u.searchParams.get("symbols"), "NVDA");
+      assert.equal(u.searchParams.get("end"), "2026-12-01T15:30:00.000Z");   // never past "now"
+      if (opts.noPrices) return new Response("", { status: 500 });
+      return Response.json({ bars: { NVDA: [{ t: "2026-12-01T14:25:00Z", h: 199, c: 198 }, { t: "2026-12-01T14:30:00Z", h: 181, c: 180.5 }, { t: "2026-12-01T14:35:00Z", h: 183, c: 182.7 }] } });
+    }
     assert.equal(u.origin, "https://api.github.com", `unexpected host ${u.origin}`);
-    if (u.pathname.endsWith("/actions/workflows/tjl-bot.yml/runs")) return Response.json({ workflow_runs: [{ id: 9, event: "workflow_dispatch", status: "in_progress", conclusion: null, created_at: "2026-12-01T13:38:02Z", html_url: "https://github.com/x" }] });
     const path = decodeURIComponent(u.pathname.split("/contents/")[1] || "");
     assert.equal(u.searchParams.get("ref"), "tjl-state");
     if (path === "runs/tjl-bot") return Response.json(["2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02"].map((name) => ({ name, type: "dir" })).concat([{ name: "book.json", type: "file" }]));
@@ -78,18 +86,15 @@ test("status: latest session up to today, account from Alpaca paper, stops match
   const s = await buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, now, fakeWorld());
   assert.equal(s.session, "2026-12-01");           // 2026-12-02 is in the future and ignored
   assert.deepEqual(s.flags, { halt: true, flatten: false });
-  assert.equal(s.account.equity, 25120.4);
   assert.ok(Math.abs(s.account.day_pnl - 120.4) < 1e-9);
-  assert.ok(Math.abs(s.test_pnl - 80.4) < 1e-9);         // earlier closed trades + today, no stored balance
   assert.deepEqual(s.positions, [{ symbol: "NVDA", qty: 55, avg: 180.5, price: 182.7, upl: 121, stop: 176 }]);
   assert.equal(s.trades[0].ticker, "NVDA");
-  assert.equal(s.events[0].kind, "entry");
-  assert.match(s.events[0].text, /Bought 55 NVDA at 180.5, stop 176/);
-  assert.match(s.events[1].text, /Selected NVDA/);
-  assert.equal(s.scan.rows[0].ticker, "NVDA");
-  assert.equal(s.runs[0].status, "in_progress");
-  assert.deepEqual(s.next_run, { day: "2026-12-01", weekday: "Tue", et_minutes: 14 * 60 + 15, slot: "afternoon" });
-  assert.ok(s.sources.broker.ok && s.sources.state.ok && s.sources.runs.ok);
+  assert.deepEqual(s.watch.map((w) => [w.ticker, w.level]), [["NVDA", 181]]);   // today's high before the current bar
+  assert.deepEqual(s.watch[0].bars, [[570, 180.5], [575, 182.7]]);   // premarket bars are left out
+  assert.deepEqual(s.test, { trades: 1, net: -40 });
+  assert.equal(s.market_closed, false);
+  assert.deepEqual(s.next_start, { day: "2026-12-02", et_minutes: 8 * 60 + 38 });   // no clock: next weekday
+  assert.ok(s.sources.broker.ok && s.sources.state.ok && s.sources.prices.ok);
 });
 
 test("status: missing Alpaca keys degrade to a source error, not a crash", async () => {
@@ -98,6 +103,52 @@ test("status: missing Alpaca keys degrade to a source error, not a crash", async
   assert.equal(s.sources.broker.ok, false);
   assert.match(s.sources.broker.error, /ALPACA_KEY_ID/);
   assert.equal(s.session, "2026-12-01");
+});
+
+test("status: the market clock names the next trading day and spots a holiday", async () => {
+  const at = (iso, clock) => buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, new Date(iso), async (url, init) => (url.includes("/bars") ? Response.json({ bars: {} }) : url.includes("/contents/runs/tjl-bot?") ? Response.json([{ name: "2026-12-24", type: "dir" }]) : fakeWorld([], { clock })(url, init)));
+  const eve = await at("2026-12-24T18:30:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" });   // half day, after 1 PM
+  assert.equal(eve.market_closed, false);
+  assert.equal(eve.next_start.day, "2026-12-28");
+  assert.equal((await at("2026-12-25T13:00:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" })).market_closed, true);
+  assert.equal((await at("2026-12-28T13:00:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" })).market_closed, false);
+});
+
+test("status: a failed price feed only costs the charts", async () => {
+  const s = await buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, new Date("2026-12-01T15:30:00Z"), fakeWorld([], { noPrices: true }));
+  assert.equal(s.sources.prices.ok, false);
+  assert.equal(s.sources.broker.ok, true);
+  assert.deepEqual(s.watch[0].bars, []);
+  assert.equal(s.watch[0].level, 180.2);
+});
+
+test("status: a source that never answers, a failed stop read or a half-written log never becomes a false alarm", async (t) => {
+  const alive = setInterval(() => {}, 20); t.after(() => clearInterval(alive));   // Node does not wait for AbortSignal.timeout alone
+  const env = { GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, now = new Date("2026-12-01T15:30:00Z");
+  const base = fakeWorld();
+  const hang = (part) => (url, init) => (url.includes(part) ? new Promise((_, no) => init.signal.addEventListener("abort", () => no(new Error("timed out")))) : base(url, init));
+  const slow = await buildStatus(env, now, hang("/v2/stocks/bars"), 50);
+  assert.equal(slow.sources.prices.ok, false);
+  assert.equal(slow.positions.length, 1);
+  const orders = await buildStatus(env, now, hang("/v2/orders"), 50);
+  assert.equal(orders.sources.stops.ok, false);           // the page then doesn't say "no stop"
+  assert.equal((await buildStatus(env, now, hang("day.json"), 50)).sources.state.ok, false);
+  assert.equal((await buildStatus(env, now, hang("book.json"), 50)).test, null);
+  const cut = await buildStatus(env, now, (url, init) => (url.includes("events.jsonl") ? new Response('{"ts":"x","kind":"closed"}\n{"ts":"2026-1') : base(url, init)));
+  assert.equal(cut.market_closed, true);
+  assert.equal(cut.sources.state.ok, true);
+});
+
+test("watched stocks: held and traded names first, no level without scan data", () => {
+  const w = watchRows(["A", "B"], [{ ticker: "B" }], {}, { A: { why: "catalyst trap: offering" } }, {}, [{ symbol: "C" }]);
+  assert.deepEqual(w.map((x) => x.ticker), ["C", "B", "A"]);
+  assert.equal(w[2].level, null);
+  assert.equal(w[2].trap, true);
+});
+
+test("page script parses", async () => {
+  const { PAGE } = await import("../src/page.js");
+  new Function(PAGE.match(/<script>([\s\S]*)<\/script>/)[1]);
 });
 
 test("next run skips the weekend", () => {
@@ -141,7 +192,7 @@ test("routes: console locked without Access; POST needs the page header; valid r
   const page = await handle(req(token), ENV, certs);
   assert.equal(page.status, 200);
   const html = await page.text();
-  assert.match(html, /Strategy Monitor/);
+  assert.match(html, /<title>TJL Bot<\/title>/);
   assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
   const icon = html.match(/rel="apple-touch-icon"[^>]*href="[^"]*\/main\/(tjl-starter\/[^"]+)"/);
   assert.ok(existsSync(new URL("../../" + icon[1], import.meta.url)), "the linked icon file is in the repo");
