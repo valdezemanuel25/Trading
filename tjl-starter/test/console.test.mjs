@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { handle } from "../src/index.js";
-import { verifyAccess, buildStatus, act, nextRun, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
+import { verifyAccess, buildStatus, buildHistory, whyNot, act, nextRun, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
 
 const TEAM = "desk.cloudflareaccess.com";
 const AUD = "aud-123";
@@ -207,4 +207,73 @@ test("routes: console locked without Access; POST needs the page header; valid r
   assert.equal((await ok.json()).ok, true);
   assert.ok(dispatched);
   assert.equal((await handle(new Request("https://x/api/flatten", { method: "POST", headers: { "Cf-Access-Jwt-Assertion": token, "X-Console": "1" } }), ENV, certs)).status, 404);
+});
+
+test("why a watched stock was not bought: every kind the bot writes", () => {
+  const vol = { why: "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)", st: { rvol_b: 1.98 } };
+  assert.equal(whyNot(vol), "Broke out on weak volume (1.9×, needs 2×)");
+  assert.equal(whyNot({ why: "catalyst trap: offering" }), "Skipped because of its news");
+  assert.equal(whyNot({ why: "2 trades already today" }), "The day's 2 trades were used");
+  assert.equal(whyNot({ why: "$125.00 of risk buys 0 shares at 900.00" }), "One share was over the risk limit");
+  assert.equal(whyNot(undefined), "Never broke out during buying hours");
+  assert.equal(whyNot(undefined, { paused: true }), "No buy. The bot was paused for part of the day");
+  assert.equal(whyNot(vol, { failed: true }), "The buy order did not fill");
+});
+
+// 20 weekday sessions; the bot watched A (weak volume), B (no breakout) and C (filled) on the oldest and the newest.
+function historyWorld(log = [], opts = {}) {
+  const dirs = [];
+  for (let d = new Date("2026-03-02T12:00:00Z"); dirs.length < 20; d = new Date(+d + 864e5)) if (d.getUTCDay() % 6) dirs.push(d.toISOString().slice(0, 10));
+  const last = dirs[19], first = dirs[0];
+  const day = (eod) => JSON.stringify({ plan_done: true, eod_done: eod, final: ["A", "B", "C"], skipped: { A: { why: "B: RVOL >= 2.0", st: { rvol_b: 1.2 } } } });
+  const trade = (d, x) => ({ id: `${d}-C-A`, date: d, ticker: "C", status: "closed", fill: 10, qty: 3, exit_px: 11, pnl: 3, entry_time: `${d}T10:30:00-05:00`, ...x });
+  const files = {
+    "runs/tjl-bot/book.json": JSON.stringify({ trades: { a: trade(first), b: trade(last, { status: "open", exit_px: null, pnl: null }), c: trade(last, { ticker: "B", status: "failed", fill: null }) } }),
+    [`runs/tjl-bot/${last}/day.json`]: day(false), [`runs/tjl-bot/${first}/day.json`]: day(true),
+    [`runs/tjl-bot/${first}/events.jsonl`]: JSON.stringify({ ts: `${first}T11:00:00-05:00`, kind: "heartbeat", halt: !!opts.paused }) + "\n",
+  };
+  const f = async (url) => {
+    log.push(url);
+    const p = new URL(url).pathname.split("/contents/")[1];
+    if (opts.fail && url.includes(opts.fail)) return new Response("", { status: 500 });
+    if (p === "runs/tjl-bot") return Response.json(dirs.map((name) => ({ name, type: "dir" })));
+    return files[p] ? new Response(files[p]) : p.endsWith("day.json") ? new Response("{}") : new Response("", { status: 404 });
+  };
+  return { f, dirs, first, last };
+}
+
+test("history: filled trades newest first; watched stocks that were never bought, by page", async () => {
+  const log = [], { f, first, last, dirs } = historyWorld(log);
+  const h = await buildHistory({}, null, new Date(`${last}T18:00:00Z`), f);
+  assert.deepEqual(h.trades.map((t) => [t.date, t.open]), [[last, true], [first, false]]);   // the failed order is no trade
+  assert.deepEqual(h.days, [{ date: last, names: [{ ticker: "A", why: "Still watching", live: true }, { ticker: "B", why: "Still watching", live: true }] }]);
+  assert.equal(h.next, dirs[5]);
+  assert.ok(log.length <= 32, `${log.length} reads stay well under a Worker's 50`);
+  const after = await buildHistory({}, null, new Date(`${last}T20:45:00Z`), f);
+  assert.deepEqual(after.days[0].names.map((n) => n.why), ["Broke out on weak volume (1.2×, needs 2×)", "The buy order did not fill"]);
+  const old = await buildHistory({}, h.next, new Date(`${last}T18:00:00Z`), f);
+  assert.deepEqual(old.days, [{ date: first, names: [{ ticker: "A", why: "Broke out on weak volume (1.2×, needs 2×)" }, { ticker: "B", why: "Never broke out during buying hours" }] }]);
+  assert.equal(old.next, null);
+});
+
+test("history: one unreadable day is counted, not fatal; an unreadable book is an error; the route is locked", async () => {
+  const w = historyWorld([], { fail: "2026-03-26" });
+  const h = await buildHistory({}, null, new Date(`${w.last}T18:00:00Z`), w.f);
+  assert.equal(h.unread, 1);
+  assert.equal(h.trades.length, 2);
+  await assert.rejects(buildHistory({}, null, new Date(`${w.last}T18:00:00Z`), historyWorld([], { fail: "book.json" }).f));
+  const at = (q, headers = {}) => handle(new Request("https://tjl.example.workers.dev/api/history" + q, { headers }), ENV, async (u) => (u.includes("cloudflareaccess") ? certs(u) : w.f(u)));
+  const signed = { "Cf-Access-Jwt-Assertion": await jwt({}) };
+  assert.equal((await at("")).status, 401);
+  assert.equal((await at("", signed)).status, 200);
+  assert.equal((await at("?before=../../x", signed)).status, 400);
+});
+
+test("menu glass: the page loads it, it parses, and it can't reach any outside service", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const dir = new URL("../public/", import.meta.url);
+  assert.deepEqual(readdirSync(dir), ["glass.js"], "public/ is served without the Worker's sign-in check: nothing else goes there");
+  const src = readFileSync(new URL("glass.js", dir), "utf8");
+  assert.equal(typeof (await import("../public/glass.js")).glass, "function");
+  assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|\beval\(|new Function|\bimport\(|localStorage|sessionStorage|document\.cookie|indexedDB|postMessage/);
 });

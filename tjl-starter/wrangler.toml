@@ -18,6 +18,11 @@ keep_vars = true
 [triggers]
 crons = ["15,25,38 12-15,18-19 * * MON-FRI", "52 16,17,19,20 * * MON-FRI"]
 
+# Files served as they are, before the Worker runs: only public/glass.js, the menu's glass. Everything else still goes
+# to src/index.js.
+[assets]
+directory = "./public"
+
 # Keep the Worker's logs (Workers & Pages > tjl-starter > Logs), so a failed start can be read afterwards.
 [observability]
 enabled = true
