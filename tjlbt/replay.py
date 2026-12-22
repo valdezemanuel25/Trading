@@ -4,8 +4,8 @@ Per trading day, with the bot's own rule code (tjl/):
   9:15  after_close.run on daily bars to the prior session, prior-day high/low from RTH bars, morning.run on 5m
         bars (PRE up to 9:00, 14+ prior sessions for RVOL); main rules only (no fallback lanes since 2026-12-10).
   10:00-15:30  each final name: a 5m bar whose high clears max(premarket high, earlier high of day) is a breakout.
-        Version A needs premarket RVOL > 1.5; B needs 10:05+ and intraday RVOL >= 2 on volume 16 minutes old (the
-        free feed's delay, as live). Both eligible: alternate (book ab_last). Entry at the level, or the bar's open
+        Version A needs premarket RVOL > 1.5; B needs 10:05+ and intraday RVOL >= 2, on true volume with no
+        delay (TJL_VOLUME=delayed: 16 minutes old, as the bot ran to 2026-12-22). Both eligible: alternate (book ab_last). Entry at the level, or the bar's open
         if it opened above it; stops as tjl/trigger.py (A: min(PMH x 0.99, LOD); B: LOD x 0.99), LOD from the bars
         before plus the bar's open. Whole shares, $25k notional cap, risk capped by the $500 daily budget.
   exits tjl.shadow.simulate (the bot's own exit simulation): stop checked before targets inside a bar, flat at the
@@ -211,7 +211,7 @@ class Replay:
         entry = max(level, cur["open"])
         lod = min([b["low"] for b in rth_before] + [cur["open"]])
         stops = {"A": min(pmh * 0.99, lod), "B": lod * 0.99}
-        cutoff = m - S.SIP_DELAY_MIN - 1
+        cutoff = m - S.VOLUME_DELAY_MIN - 1
         rvol_b, _n = trigger.intraday_rvol(hist, day, cutoff, b5) if hist else (None, 0)
         conds = {"A": self.a_start <= m <= C.WINDOW["A"][1] and bool(row.get("a_rvol_ok")),
                  "B": C.WINDOW["B"][0] <= m <= C.WINDOW["B"][1] and rvol_b is not None and rvol_b >= C.RVOL_B}
@@ -246,7 +246,7 @@ class Replay:
         if (side == "long" and stop >= c2) or (side == "short" and stop <= c2):
             return None
         # would the bot's volume conditions have passed at the breakout candle? (reported only, not a filter)
-        rvol_b, _n = trigger.intraday_rvol(hist, day, mb - S.SIP_DELAY_MIN - 1, b5) if hist else (None, 0)
+        rvol_b, _n = trigger.intraday_rvol(hist, day, mb - S.VOLUME_DELAY_MIN - 1, b5) if hist else (None, 0)
         a_ok = bool(row.get("a_rvol_ok"))
         b_ok = mb >= C.WINDOW["B"][0] and rvol_b is not None and rvol_b >= C.RVOL_B
         return {"m": m + 5, "brk_m": mb, "level": level, "entry": c2, "stop": stop, "side": side, "pmh": pmh,

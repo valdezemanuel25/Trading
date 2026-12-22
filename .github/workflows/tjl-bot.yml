@@ -32,6 +32,7 @@ jobs:
       ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       TJL_FEED: ${{ vars.TJL_FEED || 'iex' }}
+      TJL_VOLUME: ${{ vars.TJL_VOLUME || 'blend' }}   # 'delayed' = version B's volume 16 min late, as before 2026-12-22
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}   # push alerts (docs/tjl-bot.md); optional
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       PYTHONUNBUFFERED: "1"

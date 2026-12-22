@@ -167,8 +167,11 @@ every minute.
 
 ## Data: free plan vs paid
 Free (default, `TJL_FEED=iex`): prices in real time from IEX; consolidated volume (all exchanges) only 15+ minutes late.
-So premarket high, premarket RVOL and the 9:15 scan are on full data (up to 9:00), while version B's intraday RVOL
-compares volume up to 16 minutes ago against the same window on the prior 14 days. The high of day for the newest
+So premarket high, premarket RVOL and the 9:15 scan are on full data (up to 9:00). Version B's intraday RVOL uses a
+blend (`TJL_VOLUME=blend`, user 2026-12-22, free options only): full-market volume up to 16 minutes ago, plus IEX volume
+since then scaled up by today's full-market/IEX ratio (the 9:30 bar is left out of the ratio: IEX has no opening
+auction). A name with no IEX volume keeps the 16-minute-old reading, and so does every name with the repository variable
+`TJL_VOLUME=delayed`. The trade's `rvol_est` says which one was used. The high of day for the newest
 15 minutes comes from IEX trades, which can miss a print on another exchange. Alpaca's Algo Trader Plus plan
 (about $99/month) gives real-time consolidated data: set `TJL_FEED=sip` and the delay goes away.
 

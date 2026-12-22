@@ -1063,3 +1063,18 @@ def test_load_caps_state_wins_per_ticker(tmp_path):
     caps = load_caps(str(tmp_path))
     assert caps["NVDA"] == 1.0e12 and caps["ZZZZ"] == 5e9
     assert caps["JPM"] > 1e11                                      # not in the state file: repo snapshot
+
+
+def test_estimated_volume_moves_the_rvol_cutoff_to_now(tmp_path, monkeypatch):
+    """Bars whose volume the market estimated ("est") are counted up to now; without them the delayed cutoff holds."""
+    from tjl import trigger
+    seen = []
+    real = trigger.run
+    monkeypatch.setattr(trigger, "run", lambda *a, **k: seen.append(k["vol_cutoff"]) or real(*a, **k))
+    bot, api, mk, clk = make(tmp_path / "a")
+    bot.tick(clk["t"])
+    bot, api, mk, clk = make(tmp_path / "b")
+    mk.bars["MU"][-1]["est"] = True
+    bot.tick(clk["t"])
+    assert seen == ["10:17", None]
+    assert bot.book["trades"][f"{DAY}-MU-A"]["st"]["rvol_est"] is True

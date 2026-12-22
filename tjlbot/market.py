@@ -1,11 +1,14 @@
 """Market data for the bot, as the plain bar dicts tjl/ uses (oldest first, ET times, session labels).
 
 Free plan (FEED "iex"): consolidated SIP bars are used up to now - 16 min (volume, premarket high, RVOL);
-the newest minutes come from IEX bars and the IEX last trade (price only). With FEED "sip" there is no delay.
+the newest minutes come from IEX bars and the IEX last trade: prices as they are, volume scaled up to the full market
+(volume_scale; a bar with a scaled volume carries "est": True). With FEED "sip" there is no delay.
 """
 import datetime as dt
 
 from tjl.webull import ET
+
+from tjl.config import RTH_OPEN
 
 from . import settings as S
 
@@ -43,8 +46,18 @@ def et(day, hhmm):
     return dt.datetime(day.year, day.month, day.day, hh, mm, tzinfo=ET)
 
 
+def volume_scale(sip, iex, cutoff):
+    """Full-market volume per IEX share today, from {bar start minute: volume} of the 5m bars completed by minute
+    `cutoff`. The 9:30 bar is left out: it holds the opening auction, which IEX doesn't run, so it would inflate every
+    later estimate. None when IEX has no volume to scale from."""
+    seen = [m for m in sip if RTH_OPEN + 5 <= m and m + 5 <= cutoff]
+    base = sum(iex.get(m, 0) for m in seen)
+    return sum(sip[m] for m in seen) / base if base else None
+
+
 class Market:
-    def __init__(self, api, feed=S.FEED, delay_min=S.SIP_DELAY_MIN, clock=None):
+    def __init__(self, api, feed=S.FEED, delay_min=S.SIP_DELAY_MIN, clock=None, volume=S.VOLUME):
+        self.volume = volume
         self.api, self.feed, self.delay = api, feed, dt.timedelta(minutes=delay_min)
         self.clock = clock or (lambda: dt.datetime.now(ET))
 
@@ -81,11 +94,14 @@ class Market:
         sip_end = self._sip_end(now)
         bars = self._get(symbols, "5Min", et(day, "04:00"), sip_end) if sip_end > et(day, "04:00") else {}
         if self.feed != "sip":
-            recent = self._get(symbols, "5Min", sip_end - dt.timedelta(minutes=5), now, feed="iex")
-            for s, rb in recent.items():
+            since = sip_end - dt.timedelta(minutes=5)
+            iex = self._get(symbols, "5Min", min(since, et(day, "09:30")), now, feed="iex")
+            for s, rb in iex.items():
                 have = {b["t"] for b in bars.get(s, [])}
-                bars.setdefault(s, []).extend(b for b in rb if b["t"] not in have)
+                bars.setdefault(s, []).extend(b for b in rb if b["t"] >= since and b["t"] not in have)
                 bars[s].sort(key=lambda b: b["t"])
+                if self.volume == "blend":
+                    _scale_recent(bars[s], rb, sip_end.astimezone(ET))
         last = self.last(symbols)
         for s, (px, _ts_) in last.items():
             if px:
@@ -102,6 +118,20 @@ class Market:
 
     def news(self, symbols, start, end):
         return self.api.news(symbols, _iso(start), _iso(end))
+
+
+def _scale_recent(bars, iex_bars, cutoff):
+    """Replace the volume of the regular-session bars not yet complete in the consolidated feed with IEX x the scale."""
+    end = cutoff.hour * 60 + cutoff.minute
+    minute = lambda b: b["t"].hour * 60 + b["t"].minute   # noqa: E731
+    rth = {minute(b): b for b in bars if b["session"] == "RTH"}
+    iex = {minute(b): b["volume"] for b in iex_bars if b["session"] == "RTH"}
+    scale = volume_scale({m: b["volume"] for m, b in rth.items()}, iex, end)
+    if scale is None:
+        return
+    for m, b in rth.items():
+        if m + 5 > end and m in iex:
+            b["volume"], b["est"] = max(b["volume"], iex[m] * scale), True   # max: a bar the delay cut off part-way
 
 
 def _with_current_bar(bars, now, px):

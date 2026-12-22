@@ -5,8 +5,8 @@ universe name that opened 3%+ above its prior close, each completed 5m bar from 
 against the true RVOL (consolidated volume up to that minute vs the same window on the prior 14 sessions):
   delayed  what the bot sees today: the RVOL of 16 minutes ago
   iex      IEX volume up to now vs IEX's own prior 14 sessions
-  blend    today's consolidated volume up to 16 minutes ago, plus IEX volume since then scaled by today's
-           consolidated/IEX ratio so far, vs the consolidated prior 14 sessions
+  blend    today's consolidated volume up to 16 minutes ago, plus IEX volume since then scaled up to the full market
+           (the bot's own tjlbot.market.volume_scale), vs the consolidated prior 14 sessions
 """
 import datetime as dt
 import json
@@ -15,6 +15,7 @@ import statistics as st
 
 from tjl import config as C
 from tjl.webull import ET
+from tjlbot.market import volume_scale
 
 METHODS = ("delayed", "iex", "blend")
 FIRST, LAST = 10 * 60 + 5, 15 * 60 + 30
@@ -46,8 +47,9 @@ def readings(sip, iex, day, hist, now):
     if not b_now or not b_seen:
         return None
     s_seen, i_seen, i_now = vol(sip[day], seen), vol(iex.get(day, {}), seen), vol(iex.get(day, {}), now)
+    scale = volume_scale({m: v[0] for m, v in sip[day].items()}, {m: v[0] for m, v in iex.get(day, {}).items()}, seen)
     return (vol(sip[day], now) / b_now, s_seen / b_seen, i_now / b_iex if b_iex else None,
-            (s_seen + (i_now - i_seen) * s_seen / i_seen) / b_now if i_seen else None)
+            (s_seen + (i_now - i_seen) * scale) / b_now if scale else None)
 
 
 def collect(sip, iex, start):

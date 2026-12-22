@@ -10,6 +10,10 @@ DATA_URL = "https://data.alpaca.markets"
 # "sip": paid Algo Trader Plus plan (real-time consolidated data, no delay).
 FEED = os.environ.get("TJL_FEED", "iex")
 SIP_DELAY_MIN = 0 if FEED == "sip" else 16
+# Version B's intraday volume on the free plan (user 2026-12-22, "free options only"). "blend": full-market volume up to
+# 16 minutes ago, then IEX volume scaled up to the full market (Market.today). "delayed": the 16-minute-old reading.
+VOLUME = os.environ.get("TJL_VOLUME", "blend")
+VOLUME_DELAY_MIN = 0 if VOLUME == "blend" else SIP_DELAY_MIN   # how old the replay's and the reports' reading is
 
 # --- entry order (docs/tjl-bot.md "Entry order"): a market buy ---
 ENTRY_WAIT_SEC = 10           # reads (about 1 s each) while an entry or its cancel settles at the broker

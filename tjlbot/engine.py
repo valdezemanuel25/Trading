@@ -392,15 +392,17 @@ class Bot:
             if not px or (now - ts).total_seconds() > S.STALE_TRADE_SEC:
                 continue
             cat = self.daily["catalyst"].get(t, {})
+            est = any(b.get("est") for b in bars.get(t, []))   # volume since the delay estimated from IEX (tjlbot/market.py)
             try:
                 st = trigger.run(t, self.plan, bars, hist, px, hhmm(now), day_pnl=risk.day_pnl(acct),
                                  trades_today=len(self.trades_today()), prev_version=self.book["ab_last"],
                                  catalyst=bool(cat.get("catalyst")), catalyst_text=cat.get("headline", ""),
                                  catalyst_type=cat.get("type", "None"), sz_decimals=0, max_lev=C.LEV_MAX,
-                                 vol_cutoff=cutoff, price_round=cents, risk_cap=min(budget, C.RISK_APLUS))
+                                 vol_cutoff=None if est else cutoff, price_round=cents, risk_cap=min(budget, C.RISK_APLUS))
             except ValueError as e:
                 self.event("trigger skipped", ticker=t, why=str(e))
                 continue
+            st["rvol_est"] = est
             if not st["real"]:
                 if st["holds"] and t not in self.daily["skipped"]:
                     why = "; ".join(st["blocks"]) or "; ".join(
@@ -944,7 +946,7 @@ class Bot:
                     ok = w["pm_rvol"] is not None and w["pm_rvol"] > C.RVOL_A
                     rv = w["pm_rvol"]
                 else:
-                    rv, _n = trigger.intraday_rvol(h, self.day, max(bo["minutes"] - S.SIP_DELAY_MIN, 9 * 60 + 35), b)
+                    rv, _n = trigger.intraday_rvol(h, self.day, max(bo["minutes"] - S.VOLUME_DELAY_MIN, 9 * 60 + 35), b)
                     ok = rv is not None and rv >= C.RVOL_B
                 w[v] = {"time": bo["time"], "entry": round(bo["entry"], 2), "stop": round(bo["stop"], 2),
                         "r": round(r_net, 3), "usd": round(r_net * risk_usd, 2),
@@ -1000,7 +1002,7 @@ class Bot:
 def _slim(st):
     """The parts of a trigger state that management, simulation and the Notion rows need."""
     keep = ("kind", "date", "time_et", "ticker", "liquid", "group", "chart", "pmh", "trigger_level", "confirm_5m",
-            "rvol_b", "rvol_days", "pm_rvol", "conditions", "blocks", "eligible", "real", "shadow", "grade", "boxes",
+            "rvol_b", "rvol_est", "rvol_days", "pm_rvol", "conditions", "blocks", "eligible", "real", "shadow", "grade", "boxes",
             "risk", "risk_target", "legs", "spy_state", "catalyst", "catalyst_type", "gap", "row", "notion",
             "outside_spy_rule")
     return {k: st.get(k) for k in keep}
