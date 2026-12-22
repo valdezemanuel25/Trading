@@ -137,12 +137,17 @@ https://tjl-starter.valdezemanuel25-534.workers.dev/ is a status page for the bo
 the runs (`tjl-starter/src/console.js` for the data and actions, `tjl-starter/src/page.js` for the page). It refreshes
 every minute.
 
-- **Shows:** a one-line status (flat, watching, in a trade, paused, stopped), P&L today, open positions with their
-  stops, trades and daily loss used against the limits, the day's steps, the SPY regime, the 9:15 scan with each
-  name's A+ checks, the run history, the risk limits and the day's event log.
+- **Shows (redesigned 2026-12-22), four pages:**
+  - **Today:** one sentence saying what the bot is doing, a price chart for each stock it watches or holds (dotted line =
+    the level it must break, green dot = price now, plus stop and target in a trade), where the trading day is, the day's
+    result and limits, what happened in plain words, and the 30-trade test. Problems replace the sentence: records
+    unreadable, no stop at the broker, no update for 25 minutes, missing scan, paused, stopped.
+  - **Trades:** every closed trade of the test, with why it was sold. **Stocks:** the market regime and the size it
+    gives, and each scanned stock with the rule it failed. **System:** health checks, controls, limits, runs, full log.
 - **Reads:** `tjl-state` (day.json, events.jsonl, morning.json, book.json, HALT / FLATTEN) and the run history from
   GitHub; equity, P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
-  an order). The account balance is never written to `tjl-state`, which is public.
+  an order). Chart prices are 5-minute bars from Alpaca's free IEX feed (`data.alpaca.markets`), so the drawn level can
+  differ by a few cents from the bot's. The account balance is never written to `tjl-state`, which is public.
 - **Buttons** (each asks to confirm): **Pause new trades** writes `HALT` on `tjl-state`, **Resume** deletes it, **Start
   a run** starts the workflow like the scheduler does. A running bot sees `HALT` within about a minute: between its
   10-minute state pushes it fetches the branch every `FLAG_CHECK_SECONDS` (60) and copies only `HALT` / `FLATTEN`
