@@ -106,7 +106,7 @@ test("status: missing Alpaca keys degrade to a source error, not a crash", async
 });
 
 test("status: the market clock names the next trading day and spots a holiday", async () => {
-  const at = (iso, clock) => buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, new Date(iso), async (url, init) => (url.includes("/bars") ? Response.json({ bars: {} }) : fakeWorld([], { clock })(url, init)));
+  const at = (iso, clock) => buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, new Date(iso), async (url, init) => (url.includes("/bars") ? Response.json({ bars: {} }) : url.includes("/contents/runs/tjl-bot?") ? Response.json([{ name: "2026-12-24", type: "dir" }]) : fakeWorld([], { clock })(url, init)));
   const eve = await at("2026-12-24T18:30:00Z", { is_open: false, next_open: "2026-12-28T09:30:00-05:00" });   // half day, after 1 PM
   assert.equal(eve.market_closed, false);
   assert.equal(eve.next_start.day, "2026-12-28");
