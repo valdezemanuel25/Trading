@@ -196,6 +196,70 @@ export async function buildStatus(env, now = new Date(), fetchImpl = fetch, time
   };
 }
 
+// ---------- history: the Trades and Monitored tabs ----------
+// Sessions per request. A day costs one or two GitHub reads, and a free Worker request may make 50, so older days
+// come in pages ("Show older").
+const HISTORY_DAYS = 15;
+const dayCache = new Map();   // finished sessions never change
+
+// Why a stock the bot watched was never bought, in a few words. sk = day.json "skipped" row, or undefined.
+export function whyNot(sk, { failed, halted, paused } = {}) {
+  if (failed) return "The buy order did not fill";
+  const w = (sk && sk.why) || "";
+  if (/^catalyst trap/.test(w)) return "Skipped because of its news";
+  if (/after 15:51/.test(w)) return "Broke out too late in the day";
+  if (/trades already today/.test(w)) return "The day's 2 trades were used";
+  if (/daily loss/.test(w)) return "The daily loss limit was hit";
+  if (/buys 0 shares/.test(w)) return "One share was over the risk limit";
+  if (/RVOL/.test(w)) {
+    const x = sk.st && sk.st.rvol_b;
+    return `Broke out on weak volume${x ? ` (${(Math.floor(x * 10) / 10).toFixed(1)}×, needs 2×)` : ""}`;
+  }
+  if (w) return "Broke out, but a rule blocked it";
+  if (halted) return "A safety limit stopped buying";
+  if (paused) return "No buy. The bot was paused for part of the day";
+  return "Never broke out during buying hours";
+}
+
+async function monitoredDay(date, book, ny, env, f) {
+  if (dayCache.has(date)) return dayCache.get(date);
+  const dd = `runs/tjl-bot/${date}`;
+  const d = JSON.parse((await ghFile(`${dd}/day.json`, env, f)) || "{}");
+  const mine = Object.values(book.trades || {}).filter((t) => t.date === date);
+  const filled = new Set(mine.filter((t) => t.status !== "failed").map((t) => t.ticker));
+  const failed = new Set(mine.filter((t) => t.status === "failed").map((t) => t.ticker));
+  const skipped = d.skipped || {};
+  const names = [...new Set([...(d.final || []), ...Object.keys(skipped)])].filter((t) => !filled.has(t));
+  const live = date === ny.day && !d.eod_done && !d.halted && ny.minutes < 930;   // the bot buys until 15:30
+  const trap = (t) => /^catalyst trap/.test((skipped[t] || {}).why || "");
+  let paused = false;
+  if (!live && names.some((t) => !skipped[t] && !failed.has(t))) {
+    const ev = jsonLines(await ghFile(`${dd}/events.jsonl`, env, f));
+    paused = ev.some((e) => e.kind === "heartbeat" && e.halt && e.ts.slice(11, 16) >= "10:00" && e.ts.slice(11, 16) < "15:30");
+  }
+  const out = { date, names: names.map((t) => (live && !trap(t) ? { ticker: t, why: "Still watching", live: true } : { ticker: t, why: whyNot(skipped[t], { failed: failed.has(t), halted: d.halted, paused }) })) };
+  if (date < ny.day && d.eod_done) dayCache.set(date, out);
+  return out;
+}
+
+// {trades: every filled trade, newest first; days: [{date, names: [{ticker, why}]}] before `before`; next: page key or null}
+export async function buildHistory(env, before = null, now = new Date(), fetchImpl = fetch, timeoutMs = READ_TIMEOUT_MS) {
+  const f = timed(fetchImpl, timeoutMs), ny = nyClock(now);
+  const [dirs, text] = await Promise.all([ghList("runs/tjl-bot", env, f), ghFile("runs/tjl-bot/book.json", env, f)]);
+  const book = text ? JSON.parse(text) : {};
+  const all = dirs.filter((x) => x.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(x.name) && x.name <= ny.day && (!before || x.name < before)).map((x) => x.name).sort().reverse();
+  const page = all.slice(0, HISTORY_DAYS);
+  const days = await Promise.all(page.map((d) => settle(monitoredDay(d, book, ny, env, f))));
+  return {
+    trades: Object.values(book.trades || {}).filter((t) => t.status !== "failed" && t.fill)
+      .sort((a, b) => (a.entry_time < b.entry_time ? 1 : -1))
+      .map((t) => ({ id: t.id, date: t.date, ticker: t.ticker, open: t.status === "open", qty: t.qty ?? null, fill: t.fill, exit_px: t.exit_px ?? null, pnl: t.pnl ?? null })),
+    days: days.filter((d) => d.ok && d.v.names.length).map((d) => d.v),
+    unread: days.filter((d) => !d.ok).length,
+    next: all.length > page.length ? page[page.length - 1] : null,
+  };
+}
+
 // ---------- actions ----------
 async function haltMeta(env, f) {
   const r = await f(`${GH}/repos/${REPO}/contents/HALT?ref=${STATE_BRANCH}`, { headers: ghHeaders(env.GITHUB_TOKEN) });

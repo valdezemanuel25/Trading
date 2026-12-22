@@ -18,7 +18,8 @@ export const PAGE = String.raw`<!doctype html>
 <style>
 /* One screen, one question: what is the bot doing? The app icon is the design: a white price line, a dotted level it has
    to break, a green dot for "now", on slate. Dark always, like the icon. Colour is only ever state: green up or target,
-   red loss or stop, amber needs a look. History, reasons and logs stay off this page on purpose (user, 2026-12-22). */
+   red loss or stop, amber needs a look. Home is today only. Trades and Monitored are plain lists, one line of facts per
+   stock; logs and longer reasons stay off this page on purpose (user, 2026-12-22). */
 :root{color-scheme:dark;--ink:#f2f5f8;--soft:#a9b6c7;--line:#2f3d4d;--up:#4fe0a3;--down:#ff8a83;--warn:#f2b35b;--rim:#151e28}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -29,7 +30,7 @@ button{font:inherit;color:inherit}
 a{color:inherit;text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--up);outline-offset:3px;border-radius:4px}
 .up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}
-.wrap{max-width:1040px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1040px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(104px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 .bar{display:flex;align-items:center;justify-content:space-between}
 .btn{border:1px solid #5b6c81;background:transparent;border-radius:999px;padding:0 22px;min-height:44px;font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--ink)}
@@ -55,6 +56,27 @@ a{color:inherit;text-underline-offset:3px}
 .facts dt{font-size:16px;color:var(--soft)}
 .facts dd{font-size:clamp(21px,5.6vw,32px);font-weight:650;line-height:1.3;white-space:nowrap}
 @media(min-width:820px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.say{padding:44px 0 46px}.facts{margin-top:48px;justify-content:start;gap:96px}}
+.list h1{padding:26px 0 0;font-size:clamp(34px,7vw,60px);line-height:1.05;font-weight:700;font-stretch:112%;letter-spacing:-.015em}
+.list>p{margin:12px 0 26px;color:var(--soft);font-size:19px}
+.list h2{margin-top:30px;font-size:16px;font-weight:500;color:var(--soft)}
+.list ul{list-style:none;margin:0;padding:0;max-width:680px}
+.list li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:baseline;padding:15px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border:0}
+.list li b{font-size:22px;font-weight:700;font-stretch:118%;line-height:1.25}
+.list li strong{font-size:20px;font-weight:650;white-space:nowrap}
+.list li span{color:var(--soft);font-size:16px}
+.list li span+span{text-align:right}
+.list li .wide{grid-column:1/-1}
+.list .btn{margin-top:24px}
+/* Glass menu. Shape and sliding pill follow Framer's FloatingPillNavigation (user's pick); written from scratch, nothing is loaded from Framer. */
+.menu{position:fixed;z-index:2;left:50%;bottom:max(14px,calc(env(safe-area-inset-bottom,0px) - 6px));transform:translateX(-50%);display:flex;padding:6px;border-radius:999px;background:linear-gradient(#ffffff24,#ffffff0f),#1d2733a6;-webkit-backdrop-filter:blur(9px) saturate(1.6);backdrop-filter:blur(9px) saturate(1.6);box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff47,0 12px 36px #0009}
+.menu button{position:relative;border:0;background:none;border-radius:999px;padding:0 clamp(13px,5.6vw,24px);min-height:46px;font-size:17px;font-weight:600;letter-spacing:-.01em;color:#d3dbe5;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:color .25s}
+.menu button[aria-current]{color:#fff}
+.menu i{position:absolute;top:6px;left:0;height:46px;border-radius:999px;background:linear-gradient(#ffffff42,#ffffff26);box-shadow:inset 0 1px 0 #ffffff59,0 2px 8px #0005}
+.menu.on i{transition:transform .32s cubic-bezier(.2,.9,.25,1),width .32s cubic-bezier(.2,.9,.25,1)}
+.menu .alert::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+@media(prefers-reduced-motion:reduce){.menu.on i{transition:none}}
+@media(prefers-reduced-transparency:reduce){.menu{background:#2a3746;-webkit-backdrop-filter:none;backdrop-filter:none}}
 dialog{border:0;border-radius:16px;background:#1d2733;color:var(--ink);padding:26px;width:min(420px,calc(100vw - 40px));box-shadow:0 24px 80px #0008}
 dialog::backdrop{background:#060a0eb3}
 dialog h2{font-size:24px;font-weight:700;line-height:1.2}
@@ -65,17 +87,20 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 <body>
 <div class="wrap">
   <header class="bar"><svg width="34" height="28" viewBox="0 0 34 28" role="img" aria-label="TJL Bot"><path d="M2 11h30" stroke="#8494a8" stroke-width="2.4" stroke-dasharray="0 5" stroke-linecap="round"/><path d="M3 25l8-8 6 6L28 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28.5" cy="5" r="4.5" fill="#4fe0a3"/></svg><button class="btn" id="pause" data-do="pause" hidden>Pause</button></header>
-  <main>
+  <main id="home">
     <div class="say" role="status"><h1 id="say">Loading</h1><p id="say2"></p><button class="btn solid" id="start" data-do="run" hidden>Start the bot</button></div>
     <div class="plots" id="plots"></div>
     <dl class="facts" id="facts"></dl>
   </main>
+  <main class="list" id="trades" hidden></main>
+  <main class="list" id="monitored" hidden></main>
 </div>
+<nav class="menu" id="menu" aria-label="Pages"><i></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button></nav>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p id="dlg-p"></p><div><button class="btn solid" id="dlg-ok"></button><button class="btn" id="dlg-no">Cancel</button></div></dialog>
 
 <script>
 (function () {
-  var S = null, lastOk = 0;
+  var S = null, lastOk = 0, tab = 'home';
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function set(id, t) { $(id).textContent = t; }
@@ -205,7 +230,8 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     var x = now(), halt = S.flags.halt, p = $('pause');
     set('say', x[1]); $('say').className = x[0]; set('say2', x[2]); $('start').hidden = !x[4];
     p.hidden = !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
-    drawPlots(x[3]); drawFacts();
+    $('menu').children[1].className = x[0] ? 'alert' : '';   // a problem on Home shows from the other tabs too
+    if (tab === 'home') { drawPlots(x[3]); drawFacts(); }
   }
 
   // ---- pause / resume / start: always asks first ----
@@ -231,7 +257,56 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
       });
   });
 
+  // ---- Trades and Monitored ----
+  var H = null, older = [], more = null, histBad = false, busy = false;
+  function dayText(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); }
+  function page(id, title, sub, body) { $(id).innerHTML = '<h1>' + title + '</h1><p>' + sub + '</p>' + body; }
+  function drawList() {
+    if (tab === 'home') return;
+    var name = tab === 'trades' ? 'Trades' : 'Monitored';
+    if (!H) { page(tab, name, histBad ? 'Could not load. Trying again every minute.' : 'Loading', ''); return; }
+    if (tab === 'trades') {
+      var shut = H.trades.filter(function (t) { return !t.open && t.pnl != null; }), net = shut.reduce(function (a, t) { return a + t.pnl; }, 0);
+      page(tab, name, H.trades.length ? H.trades.length + ' filled, <span class="' + tone(net) + '">' + signed(net) + '</span> in total' : 'No trades filled yet.', '<ul>' + H.trades.map(function (t) {
+        return '<li><b>' + esc(t.ticker) + '</b>' + (t.open ? '<strong>Holding</strong>' : '<strong class="' + tone(t.pnl) + '">' + signed(t.pnl) + '</strong>') +
+          '<span>' + (t.qty ? t.qty + (t.qty === 1 ? ' share, ' : ' shares, ') : '') + usd(t.fill) + (t.open || t.exit_px == null ? '' : ' to ' + usd(t.exit_px)) + '</span><span>' + dayText(t.date).replace(/^\w+, /, '') + '</span></li>';
+      }).join('') + '</ul>');
+      return;
+    }
+    var days = H.days.concat(older);
+    page(tab, name, days.length ? 'Watched but never bought.' : 'Nothing yet.', days.map(function (d) {
+      return '<h2>' + (S && d.date === S.today ? 'Today' : dayText(d.date)) + '</h2><ul>' + d.names.map(function (n) { return '<li><b>' + esc(n.ticker) + '</b><span class="wide">' + esc(n.why) + '</span></li>'; }).join('') + '</ul>';
+    }).join('') + (H.unread ? '<h2>Some days could not be read. Trying again every minute.</h2>' : '') + (more ? '<button class="btn" id="older"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Loading' : 'Show older') + '</button>' : ''));
+  }
+  function getHist(before) {
+    return fetch('/api/history' + (before ? '?before=' + before : ''), { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function loadHist() {
+    getHist().then(function (j) { if (!H || !older.length && !busy) more = j.next; H = j; histBad = false; }).catch(function (e) { console.error(e); histBad = true; }).then(drawList);
+  }
+  function loadOlder() {   // skips over pages where nothing was watched
+    busy = true; drawList();
+    getHist(more).then(function (j) { older = older.concat(j.days); more = j.next; if (!j.days.length && more) return loadOlder(); busy = false; drawList(); })
+      .catch(function (e) { console.error(e); busy = false; drawList(); });
+  }
+  $('monitored').addEventListener('click', function (e) { if (e.target.id === 'older') loadOlder(); });
+
+  // ---- menu ----
+  function slide() { var b = $('menu').querySelector('[aria-current]'), i = $('menu').firstChild; i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
+  $('menu').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    if (b.dataset.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    tab = b.dataset.tab;
+    $('menu').querySelectorAll('button').forEach(function (x) { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    ['home', 'trades', 'monitored'].forEach(function (id) { $(id).hidden = id !== tab; });
+    $('menu').classList.add('on'); slide(); scrollTo(0, 0);
+    if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
+  });
+  slide(); if (document.fonts) document.fonts.ready.then(slide);
+
   function load() {
+    if (tab !== 'home') loadHist();
     fetch('/api/status', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
@@ -242,7 +317,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
         $('say2').innerHTML = 'The bot is not affected. <a href="/">Reload to sign in again</a>';
       });
   }
-  var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (S) render(); }, 120); });
+  var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { slide(); if (S) render(); }, 120); });
   load(); setInterval(load, 60000);
   // iOS freezes timers while the home-screen app is in the background: refresh as soon as it is opened again.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });

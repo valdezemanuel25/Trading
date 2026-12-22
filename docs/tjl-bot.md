@@ -137,12 +137,16 @@ https://tjl-starter.valdezemanuel25-534.workers.dev/ is a status page for the bo
 the runs (`tjl-starter/src/console.js` for the data and actions, `tjl-starter/src/page.js` for the page). It refreshes
 every minute.
 
-- **Shows (redesigned 2026-12-22): one screen, as little as possible** (user: recaps happen in a chat, not on the site).
+- **Shows (redesigned 2026-12-22): one screen, as little as possible** on Home (user: recaps happen in a chat, not on the site).
   One sentence saying what the bot is doing; a price chart for each stock it holds or watches (dotted line = the level it
   must break, green dot = price now, stop and target in a trade); today's result, the result of all trades, and the
   30-trade count. Times are in the reader's own time zone. A problem replaces the sentence: bot or broker unreachable,
-  no stop at the broker, no update for 25 minutes, missing scan, paused, stopped. No history, reasons, limits or logs:
+  no stop at the broker, no update for 25 minutes, missing scan, paused, stopped. No limits or logs:
   those are in `report.md`, `weekly/`, `events.jsonl` and Notion.
+- **Bottom menu (2026-12-22):** **Home** is the screen above. **Trades** lists every filled trade from `book.json`.
+  **Monitored** lists every stock that was on the bot's shortlist (`day.json` `final`, at most 2 a day, plus names dropped
+  for their news) and never bought, with a few words on why (`whyNot` in `console.js`). The rest of the 311-stock scan is
+  not listed. Both tabs load from `/api/history`, 15 sessions at a time. An amber dot on Home means Home shows a problem.
 - **Reads:** `tjl-state` (day.json, events.jsonl, morning.json, book.json, HALT / FLATTEN) from
   GitHub; the market clock (holidays), P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
   an order). Chart prices are 5-minute bars from Alpaca's free IEX feed (`data.alpaca.markets`), so the drawn level can
