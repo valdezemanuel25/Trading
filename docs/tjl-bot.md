@@ -137,19 +137,18 @@ https://tjl-starter.valdezemanuel25-534.workers.dev/ is a status page for the bo
 the runs (`tjl-starter/src/console.js` for the data and actions, `tjl-starter/src/page.js` for the page). It refreshes
 every minute.
 
-- **Shows (redesigned 2026-12-22), four pages:**
-  - **Today:** one sentence saying what the bot is doing, a price chart for each stock it watches or holds (dotted line =
-    the level it must break, green dot = price now, plus stop and target in a trade), where the trading day is, the day's
-    result and limits, what happened in plain words, and the 30-trade test. Problems replace the sentence: records
-    unreadable, no stop at the broker, no update for 25 minutes, missing scan, paused, stopped.
-  - **Trades:** every closed trade of the test, with why it was sold. **Stocks:** the market regime and the size it
-    gives, and each scanned stock with the rule it failed. **System:** health checks, controls, limits, runs, full log.
-- **Reads:** `tjl-state` (day.json, events.jsonl, morning.json, book.json, HALT / FLATTEN) and the run history from
-  GitHub; equity, P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
+- **Shows (redesigned 2026-12-22): one screen, as little as possible** (user: recaps happen in a chat, not on the site).
+  One sentence saying what the bot is doing; a price chart for each stock it holds or watches (dotted line = the level it
+  must break, green dot = price now, stop and target in a trade); today's result, the result of all trades, and the
+  30-trade count. Times are in the reader's own time zone. A problem replaces the sentence: bot or broker unreachable,
+  no stop at the broker, no update for 25 minutes, missing scan, paused, stopped. No history, reasons, limits or logs:
+  those are in `report.md`, `weekly/`, `events.jsonl` and Notion.
+- **Reads:** `tjl-state` (day.json, events.jsonl, morning.json, book.json, HALT / FLATTEN) from
+  GitHub; P&L and positions from the **Alpaca paper** account (fixed URL, read only: the console never sends
   an order). Chart prices are 5-minute bars from Alpaca's free IEX feed (`data.alpaca.markets`), so the drawn level can
   differ by a few cents from the bot's. The account balance is never written to `tjl-state`, which is public.
 - **Buttons** (each asks to confirm): **Pause new trades** writes `HALT` on `tjl-state`, **Resume** deletes it, **Start
-  a run** starts the workflow like the scheduler does. A running bot sees `HALT` within about a minute: between its
+  the bot** (shown only when the scan is missing or the bot went quiet) starts the workflow like the scheduler does. A running bot sees `HALT` within about a minute: between its
   10-minute state pushes it fetches the branch every `FLAG_CHECK_SECONDS` (60) and copies only `HALT` / `FLATTEN`
   (`tjlbot/sync.py`). Commit messages say "console: pause new trades" / "console: resume new trades", never who.
 - **Close all positions:** not in the console yet (decision pending). Use the Alpaca app, or a `FLATTEN` file.

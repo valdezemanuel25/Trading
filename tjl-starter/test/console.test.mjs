@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { handle } from "../src/index.js";
-import { verifyAccess, buildStatus, act, nextRun, describe, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
+import { verifyAccess, buildStatus, act, nextRun, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
 
 const TEAM = "desk.cloudflareaccess.com";
 const AUD = "aud-123";
@@ -71,7 +71,6 @@ function fakeWorld(log = [], opts = {}) {
       return Response.json({ bars: { NVDA: [{ t: "2026-12-01T14:25:00Z", h: 199, c: 198 }, { t: "2026-12-01T14:30:00Z", h: 181, c: 180.5 }, { t: "2026-12-01T14:35:00Z", h: 183, c: 182.7 }] } });
     }
     assert.equal(u.origin, "https://api.github.com", `unexpected host ${u.origin}`);
-    if (u.pathname.endsWith("/actions/workflows/tjl-bot.yml/runs")) return Response.json({ workflow_runs: [{ id: 9, event: "workflow_dispatch", status: "in_progress", conclusion: null, created_at: "2026-12-01T13:38:02Z", html_url: "https://github.com/x" }] });
     const path = decodeURIComponent(u.pathname.split("/contents/")[1] || "");
     assert.equal(u.searchParams.get("ref"), "tjl-state");
     if (path === "runs/tjl-bot") return Response.json(["2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02"].map((name) => ({ name, type: "dir" })).concat([{ name: "book.json", type: "file" }]));
@@ -86,22 +85,15 @@ test("status: latest session up to today, account from Alpaca paper, stops match
   const s = await buildStatus({ GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, now, fakeWorld());
   assert.equal(s.session, "2026-12-01");           // 2026-12-02 is in the future and ignored
   assert.deepEqual(s.flags, { halt: true, flatten: false });
-  assert.equal(s.account.equity, 25120.4);
   assert.ok(Math.abs(s.account.day_pnl - 120.4) < 1e-9);
-  assert.ok(Math.abs(s.test_pnl - 80.4) < 1e-9);         // earlier closed trades + today, no stored balance
   assert.deepEqual(s.positions, [{ symbol: "NVDA", qty: 55, avg: 180.5, price: 182.7, upl: 121, stop: 176 }]);
   assert.equal(s.trades[0].ticker, "NVDA");
-  assert.equal(s.events[0].kind, "entry");
-  assert.match(s.events[0].text, /Bought 55 NVDA at \$180.50. Stop at \$176.00, risking \$248/);
-  assert.match(s.events[1].text, /Picked NVDA from 20 stocks/);
-  assert.equal(s.scan.rows[0].ticker, "NVDA");
-  assert.deepEqual(s.scan.rows[0].fails, ["above prior-day high"]);
-  assert.deepEqual(s.watch.map((w) => [w.ticker, w.level, w.pm_ok, w.added]), [["NVDA", 181, true, "09:35"]]);   // today's high before the current bar
+  assert.deepEqual(s.watch.map((w) => [w.ticker, w.level]), [["NVDA", 181]]);   // today's high before the current bar
   assert.deepEqual(s.watch[0].bars, [[570, 180.5], [575, 182.7]]);   // premarket bars are left out
-  assert.deepEqual(s.history.map((t) => [t.ticker, t.pnl]), [["MU", -40]]);
-  assert.equal(s.runs[0].status, "in_progress");
+  assert.deepEqual(s.test, { trades: 1, net: -40 });
+  assert.equal(s.market_closed, false);
   assert.deepEqual(s.next_run, { day: "2026-12-01", weekday: "Tue", et_minutes: 14 * 60 + 15, slot: "afternoon" });
-  assert.ok(s.sources.broker.ok && s.sources.state.ok && s.sources.runs.ok);
+  assert.ok(s.sources.broker.ok && s.sources.state.ok && s.sources.prices.ok);
 });
 
 test("status: missing Alpaca keys degrade to a source error, not a crash", async () => {
@@ -120,20 +112,11 @@ test("status: a failed price feed only costs the charts", async () => {
   assert.equal(s.watch[0].level, 180.2);
 });
 
-test("events read as plain sentences; an unknown reason passes through", () => {
-  assert.equal(describe({ kind: "recheck", added: ["HPQ", "MRNA"] }), "HPQ and MRNA now meet every rule and are being watched.");
-  assert.equal(describe({ kind: "setup not taken", ticker: "U", why: "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)" }), "U broke out, but volume was too low, both before the open and at the break.");
-  assert.equal(describe({ kind: "setup not taken", ticker: "U", why: "A: PM RVOL > 1.5" }), "U broke out, but premarket volume was too low.");
-  assert.equal(describe({ kind: "setup not taken", ticker: "U", why: "something new" }), "U broke out, but something new.");
-  assert.match(describe({ kind: "close", trade: "2026-12-21-U-B", qty: 27, fill: 54, reason: "Time 3:51", why: "15:45 overnight check failed (not in profit): flat by 15:51" }), /^Sold 27 U at \$54.00: it was not in profit at the 3:45 PM check/);
-  assert.match(describe({ kind: "closed", trade: "2026-12-21-U-B", reason: "Stop", by: "broker" }), /it fell to its stop/);
-});
-
 test("watched stocks: held and traded names first, no level without scan data", () => {
   const w = watchRows(["A", "B"], [{ ticker: "B" }], {}, { A: { why: "catalyst trap: offering" } }, {}, [{ symbol: "C" }]);
   assert.deepEqual(w.map((x) => x.ticker), ["C", "B", "A"]);
   assert.equal(w[2].level, null);
-  assert.equal(w[2].skipped.trap, true);
+  assert.equal(w[2].trap, true);
 });
 
 test("page script parses", async () => {
