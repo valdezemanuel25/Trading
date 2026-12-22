@@ -86,6 +86,11 @@ async function alpaca(path, env, f, base = ALPACA_PAPER) {
   return r.json();
 }
 
+// Every read gives up after a few seconds, so one slow service costs its own part of the page, not the whole page.
+const READ_TIMEOUT_MS = 6000;
+const timed = (f, ms) => (url, init = {}) => f(url, { ...init, signal: AbortSignal.timeout(ms) });
+// events.jsonl can be read half-written: skip a broken line, keep the rest.
+const jsonLines = (t) => (t || "").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
 const settle = async (p) => { try { return { ok: true, v: await p }; } catch (e) { return { ok: false, error: e.message }; } };
 const num = (x) => (x === null || x === undefined || x === "" ? null : Number(x));
 
@@ -125,7 +130,8 @@ export function watchRows(final, trades, finalRows, skipped, bars, positions) {
 }
 
 // One JSON document with everything the page shows, and nothing more.
-export async function buildStatus(env, now = new Date(), f = fetch) {
+export async function buildStatus(env, now = new Date(), fetchImpl = fetch, timeoutMs = READ_TIMEOUT_MS) {
+  const f = timed(fetchImpl, timeoutMs);
   const ny = nyClock(now);
   const [dirs, root, book, acct, pos, orders] = await Promise.all([
     settle(ghList("runs/tjl-bot", env, f)),
@@ -141,7 +147,7 @@ export async function buildStatus(env, now = new Date(), f = fetch) {
   const [day, events, morning] = session
     ? await Promise.all([
       settle(ghFile(`${dd}/day.json`, env, f).then((t) => (t ? JSON.parse(t) : null))),
-      settle(ghFile(`${dd}/events.jsonl`, env, f).then((t) => (t || "").split("\n").filter(Boolean).map((l) => JSON.parse(l)))),
+      settle(ghFile(`${dd}/events.jsonl`, env, f).then(jsonLines)),
       settle(ghFile(`${dd}/morning.json`, env, f).then((t) => (t ? JSON.parse(t) : null))),
     ])
     : [{ ok: true, v: null }, { ok: true, v: [] }, { ok: true, v: null }];
@@ -171,12 +177,13 @@ export async function buildStatus(env, now = new Date(), f = fetch) {
     day: day.ok && day.v ? { halted: day.v.halted || null, plan_done: !!day.v.plan_done, eod_done: !!day.v.eod_done, final: day.v.final || [], last_tick: day.v.last_tick || null } : null,
     trades: trades.map((t) => ({ id: t.id, ticker: t.ticker, status: t.status, fill: t.fill ?? null, stop: t.stop_now ?? null, target: ((t.targets || []).find((x) => !x.done) || {}).price ?? null,
       entry_min: t.date === session ? etMinutes(t.entry_time) : null, exit_px: t.exit_px ?? null, exit_min: t.status === "closed" ? etMinutes(t.exit_time || t.closed_at) : null, pnl: t.pnl ?? null })),
-    test: { trades: closed.length, net: closed.reduce((x, t) => x + num(t.pnl), 0) },
+    test: !book.ok ? null : { trades: closed.length, net: closed.reduce((x, t) => x + num(t.pnl), 0) },
     market_closed: (events.ok ? events.v : []).some((e) => e.kind === "closed" && !e.trade),
     next_run: nextRun(now),
     limits: LIMITS,
     sources: {
-      state: dirs.ok && root.ok ? { ok: true } : { ok: false, error: dirs.error || root.error },
+      state: dirs.ok && root.ok && day.ok && events.ok ? { ok: true } : { ok: false, error: dirs.error || root.error || day.error || events.error },
+      stops: orders.ok ? { ok: true } : { ok: false, error: orders.error },   // not read is not the same as missing
       broker: acct.ok && pos.ok ? { ok: true } : { ok: false, error: acct.error || pos.error },
       prices: bars.ok ? { ok: true } : { ok: false, error: bars.error },
     },

@@ -106,7 +106,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (fl.flatten) return ['down', 'Selling everything', 'The close-all switch is on.', held];
     if (live() && d.halted) return ['down', 'Stopped for today', 'A safety limit was hit. ' + next(), held.concat(traded)];
     if (!src.broker.ok) return ['warn', 'Can\'t reach the paper account', 'Trying again every minute. Your stops still work.', []];
-    var naked = pos.filter(function (p) { return p.stop == null; });
+    var naked = !src.stops.ok ? [] : pos.filter(function (p) { return p.stop == null; });
     if (naked.length && open) return ['down', symbols(naked) + ' has no stop', 'The bot should fix this within a minute. If not, sell it in the Alpaca app.', held];
     if (fl.halt) return ['warn', 'Paused', pos.length ? 'Still holding ' + symbols(pos) + '. No new buys.' : 'No new buys until you press Resume.', held];
     var left = (d.final || []).filter(function (x) { return traded.indexOf(x) < 0 && !(S.watch || []).some(function (w) { return w.ticker === x && w.trap; }); });
@@ -141,7 +141,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (m.sold) lines.push({ v: t.fill, k: 'Bought', c: 'var(--soft)', dash: 1 }, { v: t.exit_px, k: 'Sold' });
     else if (m.p || t) {
       if (t && t.target) lines.push({ v: t.target, k: 'Target', c: 'var(--up)' });
-      var st = m.p ? m.p.stop : t.stop;   // the broker's stop: a missing one is never drawn
+      var st = m.p && S.sources.stops.ok ? m.p.stop : t && t.stop;   // the broker's stop: a missing one is never drawn
        if (st) lines.push({ v: st, k: 'Stop', c: 'var(--down)' });
     } else if (w.level) lines.push({ v: w.level, k: 'Buys above', c: 'var(--soft)', dash: 1 });
     lines = lines.filter(function (l) { return l.v; });
@@ -198,7 +198,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function drawFacts() {
     var r = S.account ? (live() ? S.account.day_pnl : 0) : null, T = S.test, k = tradesToday().length;
     function f(l, v, c) { return '<div><dt>' + l + '</dt><dd class="' + (c || '') + '">' + v + '</dd></div>'; }
-    $('facts').innerHTML = f('Today', signed(r), tone(r)) + f('All trades', signed(T.net), tone(T.net)) + f('Trades so far', T.trades + ' of ' + Math.max(T.trades, S.limits.test_trades));
+    $('facts').innerHTML = f('Today', signed(r), tone(r)) + f('All trades', T ? signed(T.net) : '?', T ? tone(T.net) : '') + f('Trades so far', T ? T.trades + ' of ' + Math.max(T.trades, S.limits.test_trades) : '?');
   }
 
   function render() {
@@ -221,7 +221,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   $('dlg-no').addEventListener('click', function () { dlg.close(); });
   $('dlg-ok').addEventListener('click', function () {
     var ok = $('dlg-ok'), id = doing; ok.disabled = true; ok.textContent = 'Sending\u2026';
-    fetch('/api/' + id, { method: 'POST', headers: { 'X-Console': '1' } })
+    fetch('/api/' + id, { method: 'POST', headers: { 'X-Console': '1' }, signal: AbortSignal.timeout(40000) })
       .then(function (r) { return r.json().catch(function () { return { ok: false, message: 'No clear answer (HTTP ' + r.status + '). Reload before trying again.' }; }); })
       .catch(function () { return { ok: false, message: 'No connection. Reload before trying again.' }; })
       .then(function (j) {
@@ -232,7 +232,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   });
 
   function load() {
-    fetch('/api/status', { cache: 'no-store', credentials: 'same-origin' })
+    fetch('/api/status', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
       .catch(function (e) {

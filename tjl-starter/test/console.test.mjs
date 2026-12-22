@@ -112,6 +112,23 @@ test("status: a failed price feed only costs the charts", async () => {
   assert.equal(s.watch[0].level, 180.2);
 });
 
+test("status: a source that never answers, a failed stop read or a half-written log never becomes a false alarm", async (t) => {
+  const alive = setInterval(() => {}, 20); t.after(() => clearInterval(alive));   // Node does not wait for AbortSignal.timeout alone
+  const env = { GITHUB_TOKEN: "t", ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" }, now = new Date("2026-12-01T15:30:00Z");
+  const base = fakeWorld();
+  const hang = (part) => (url, init) => (url.includes(part) ? new Promise((_, no) => init.signal.addEventListener("abort", () => no(new Error("timed out")))) : base(url, init));
+  const slow = await buildStatus(env, now, hang("/v2/stocks/bars"), 50);
+  assert.equal(slow.sources.prices.ok, false);
+  assert.equal(slow.positions.length, 1);
+  const orders = await buildStatus(env, now, hang("/v2/orders"), 50);
+  assert.equal(orders.sources.stops.ok, false);           // the page then doesn't say "no stop"
+  assert.equal((await buildStatus(env, now, hang("day.json"), 50)).sources.state.ok, false);
+  assert.equal((await buildStatus(env, now, hang("book.json"), 50)).test, null);
+  const cut = await buildStatus(env, now, (url, init) => (url.includes("events.jsonl") ? new Response('{"ts":"x","kind":"closed"}\n{"ts":"2026-1') : base(url, init)));
+  assert.equal(cut.market_closed, true);
+  assert.equal(cut.sources.state.ok, true);
+});
+
 test("watched stocks: held and traded names first, no level without scan data", () => {
   const w = watchRows(["A", "B"], [{ ticker: "B" }], {}, { A: { why: "catalyst trap: offering" } }, {}, [{ symbol: "C" }]);
   assert.deepEqual(w.map((x) => x.ticker), ["C", "B", "A"]);
