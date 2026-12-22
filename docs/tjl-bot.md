@@ -151,6 +151,9 @@ every minute.
 - **Locked by default:** every console route needs Cloudflare Access. Without the Access settings below the page
   answers "Console locked"; a missing or invalid Access token gets 401. Buttons also need the page's own request header
   and same-site origin. `/check` and `/slot` stay open and never start anything.
+- **On an iPhone:** open the page in Safari, sign in, then Share > Add to Home Screen. It opens full screen as "TJL Bot"
+  and may ask you to sign in once more. The icon is `tjl-starter/icon/apple-touch-icon.png`, loaded from this public repo
+  because Access covers the Worker's own paths. The page refreshes when the app is reopened.
 
 ### One-time setup (only you can do these)
 1. **GitHub token:** edit the fine-grained token `tjl-starter` (GitHub Settings > Developer settings > Fine-grained
