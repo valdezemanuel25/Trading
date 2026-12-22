@@ -16,6 +16,9 @@ on:
       vix_max:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
         default: ""
+      feed:
+        description: "replay mode: iex = version B's volume check sees data 16 min late, as live; sip = no delay (comparison)"
+        default: iex
       dest:
         description: "replay mode: subfolder of runs/tjl-backtest/ for the results (empty = the usual place)"
         default: ""
@@ -131,6 +134,8 @@ jobs:
         if: inputs.vix_max != ''
         run: curl -fsSL -o vix.csv https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv && head -2 vix.csv && tail -1 vix.csv
       - name: Replay
+        env:
+          TJL_FEED: ${{ inputs.feed || 'iex' }}
         run: |
           extra=""; [ -n "${{ inputs.vix_max }}" ] && extra="--vix vix.csv --vix-max ${{ inputs.vix_max }}"
           python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json --trigger "${{ inputs.trigger || 'pmh' }}" $extra
