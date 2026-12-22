@@ -3,7 +3,7 @@
  "orders": 0,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [
   "HPQ",
   "MRNA"
@@ -25,7 +25,53 @@
  "skipped": {},
  "notes": [],
  "spy": "Sideways",
- "last_tick": "2026-12-22T16:06:09-05:00",
+ "last_tick": "2026-12-22T16:11:42-05:00",
  "recheck_at": 575,
- "rechecks": 2
+ "rechecks": 2,
+ "watch": {
+  "GILD": {
+   "kind": "filtered",
+   "why": "daily screen: ADR20 < 3% (close 155.66 vs 200d 144.12, ADR20 2.4%)",
+   "gap": 0.034,
+   "pm_rvol": 40.69,
+   "group": "Health",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "USAR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 5.20 vs 200d 16.47, ADR20 10.2%)",
+   "gap": 0.0308,
+   "pm_rvol": 4.57,
+   "group": "Space/quantum/other",
+   "risk": 125.0,
+   "A": {
+    "time": "10:00",
+    "entry": 5.48,
+    "stop": 5.19,
+    "r": 0.696,
+    "usd": 87.04,
+    "mfe_r": 1.59,
+    "mae_r": -0.48,
+    "exit": "Carry (marked 15:50)",
+    "exit_time": "15:50",
+    "rvol": 4.57,
+    "volume_ok": true
+   },
+   "B": {
+    "time": "10:05",
+    "entry": 5.56,
+    "stop": 5.14,
+    "r": 0.373,
+    "usd": 46.57,
+    "mfe_r": 0.9,
+    "mae_r": -0.52,
+    "exit": "Carry (marked 15:50)",
+    "exit_time": "15:50",
+    "rvol": 1.62,
+    "volume_ok": false
+   }
+  }
+ }
 }
