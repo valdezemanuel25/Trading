@@ -1,5 +1,5 @@
-// The console page served at / (behind Cloudflare Access). Edit here; it reads everything from /api/status.
-// Written as String.raw so backslashes stay as they are; the page must not contain backticks or "${".
+// The console page served at / (behind Cloudflare Access). Only interpolate static source here.
+import { SHADOW_CSS, SHADOW_SCRIPT } from "./shadow-view.js";
 export const PAGE = String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -99,6 +99,7 @@ dialog::backdrop{background:#060a0eb3}
 dialog h2{font-size:24px;font-weight:700;line-height:1.2}
 dialog p{margin-top:8px;color:var(--soft)}
 dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+${SHADOW_CSS}
 </style>
 </head>
 <body>
@@ -111,8 +112,13 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   </main>
   <main class="list" id="trades" hidden></main>
   <main class="list" id="monitored" hidden></main>
+  <main id="shadow" hidden>
+    <h1>Shadow strategies</h1>
+    <p id="shadow-state" role="status">Loading simulations…</p>
+    <div id="shadow-body"></div>
+  </main>
 </div>
-<nav class="menu" id="menu" aria-label="Pages"><div><i id="pill"><span></span></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button></div></nav>
+<nav class="menu" id="menu" aria-label="Pages"><div><i id="pill"><span></span></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button><button data-tab="shadow" aria-label="Shadow strategies">Shadow</button></div></nav>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p id="dlg-p"></p><div><button class="btn solid" id="dlg-ok"></button><button class="btn" id="dlg-no">Cancel</button></div></dialog>
 
 <script>
@@ -248,7 +254,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function render() {
     var x = now(), halt = S.flags.halt, p = $('pause');
     set('say', x[1]); $('say').className = x[0]; set('say2', x[2]); $('start').hidden = !x[4];
-    p.hidden = !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
+    p.hidden = tab === 'shadow' || !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
     $('menu').querySelector('[data-tab=home]').className = x[0] ? 'alert' : '';   // a problem on Home shows from the other tabs too
     if (tab === 'home') { drawPlots(x[3]); drawFacts(); }
   }
@@ -281,7 +287,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function dayText(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); }
   function page(id, title, sub, body) { $(id).innerHTML = '<h1>' + title + '</h1><p>' + sub + '</p>' + body; }
   function drawList() {
-    if (tab === 'home') return;
+    if (tab === 'home' || tab === 'shadow') return;
     var name = tab === 'trades' ? 'Trades' : 'Monitored';
     if (!H) { page(tab, name, histBad ? 'Could not load. Trying again every minute.' : 'Loading', ''); return; }
     if (tab === 'trades') {
@@ -318,7 +324,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (!r || !r.bars.length) { box.innerHTML = ''; key.textContent = c.busy && !c.v ? 'Loading the chart' : c.bad && !c.v ? 'Could not load the chart. Trying again every minute.' : 'No prices for this chart yet.'; return; }
     var W = box.clientWidth, H = innerWidth < 820 ? 230 : 260, top = 14, bot = 22, end = W - 88, labs = [];
     var X = function (min) { return 6 + (min - 480) / 480 * (end - 6); };
-    var vals = [r.watch, r.buy].filter(Boolean); r.bars.forEach(function (b) { vals.push(b[1], b[3]); });
+    var old = r.old_high, sold = r.sellers, vals = [r.watch, r.buy, old && old.price].filter(Boolean); r.bars.forEach(function (b) { vals.push(b[1], b[3]); });
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.06 || hi * 0.01; lo -= pad; hi += pad;
     var Y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); };
     var level = function (v, a, b, name, c) {
@@ -329,17 +335,20 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     var first = r.bars.filter(function (b) { return b[0] + 5 <= r.at; }).pop() || r.bars[0];
     var marks = [{ m: r.at, v: r.price || first[2], f: 'var(--soft)', t: 'Put on watch at ' + mine(r.at) + (r.gap ? ', up ' + (r.gap * 100).toFixed(1) + '% from yesterday' : '') }];
     if (r.broke_at) marks.push({ m: r.broke_at, v: r.buy, f: 'var(--warn)', t: 'Crossed the buy line at ' + mine(r.broke_at) });
-    else if (r.near) marks.push({ m: r.near.at + 2.5, v: r.near.price, f: 'var(--warn)', t: 'Closest around ' + mine(r.near.at) + ', ' + usd(r.buy - r.near.price) + ' under the buy line' });
+    else if (r.near && !(sold && sold.at === r.near.at)) marks.push({ m: r.near.at + 2.5, v: r.near.price, f: 'var(--warn)', t: 'Closest once it could buy: ' + mine(r.near.at) + ', ' + usd(r.buy - r.near.price) + ' under the buy line' });
+    if (sold) marks.push({ m: sold.at + 2.5, v: sold.price, f: 'var(--down)', t: 'Sellers took over around ' + mine(sold.at) + ' at ' + usd(sold.price) + (r.near && r.near.at === sold.at ? ', ' + usd(r.buy - sold.price) + ' under the buy line' : '') + ', then down ' + (-sold.fall * 100).toFixed(1) + '% by ' + mine(sold.low_at) });
+    marks.sort(function (a, b) { return a.m - b.m; });
+    if (old) marks.push({ line: 1, f: 'var(--down)', t: 'It also turned down at ' + usd(old.price) + ' on ' + dayText(old.date).replace(/^\w+, /, '') });
     var o = '<svg height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(el.dataset.t + ' price that day. ' + marks.map(function (k) { return k.t; }).join('. ')) + '">';
     [[480, 'start'], [600, 'middle'], [960, 'end']].forEach(function (t) { o += '<text x="' + X(t[0]) + '" y="' + (H - 2) + '" text-anchor="' + t[1] + '">' + mine(t[0]).replace(/ .M/, '') + '</text>'; });
     // thin strokes are each bar's low to high: the buy line is set by a high, which the line of closes never shows
     o += '<path stroke="#fff" stroke-opacity=".35" stroke-width="1.5" d="' + r.bars.map(function (b) { return 'M' + X(b[0] + 2.5).toFixed(1) + ' ' + Y(b[1]).toFixed(1) + 'V' + Y(b[3]).toFixed(1); }).join('') + '"/>';
     o += '<polyline fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + r.bars.map(function (b) { return X(b[0] + 5).toFixed(1) + ',' + Y(b[2]).toFixed(1); }).join(' ') + '"/>';
-    o += level(r.watch, X(480), end, 'Watch line', 'var(--soft)') + level(r.buy, X(r.from), X(930), 'Buy line', 'var(--up)');
-    marks.forEach(function (k) { o += dot(X(k.m), Y(k.v), k.f, 7); });
+    o += level(r.watch, X(480), end, 'Watch line', 'var(--soft)') + level(r.buy, X(r.from), X(930), 'Buy line', 'var(--up)') + (old ? level(old.price, X(480), end, 'Old high', 'var(--down)') : '');
+    marks.forEach(function (k) { if (!k.line) o += dot(X(k.m), Y(k.v), k.f, 7); });
     PM[el.dataset.k] = { bars: r.bars.map(function (b) { return [b[0] + 5, b[2]]; }), X: X, Y: Y, end: end, H: H };
     box.innerHTML = o + sideLabels(labs, end + 12, H) + '<g class="cross"></g></svg>';
-    key.innerHTML = marks.map(function (k) { return '<p><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="' + k.f + '"/></svg>' + k.t + '</p>'; }).join('');
+    key.innerHTML = marks.map(function (k) { return '<p><svg width="14" height="14" aria-hidden="true">' + (k.line ? '<path d="M2 7h11" stroke="' + k.f + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 5"/>' : '<circle cx="7" cy="7" r="6" fill="' + k.f + '"/>') + '</svg>' + k.t + '</p>'; }).join('');
   }
   $('monitored').addEventListener('toggle', function (e) {   // toggle does not bubble, so listen on the way down
     var el = e.target; if (!el.isConnected || !el.dataset.k || !!shown[el.dataset.k] === el.open) return;
@@ -359,6 +368,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   }
   $('monitored').addEventListener('click', function (e) { if (e.target.id === 'older') loadOlder(); });
 
+  ${SHADOW_SCRIPT}
   // ---- menu ----
   function slide() { var b = $('menu').querySelector('[aria-current]'), i = $('pill'); i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
   $('menu').addEventListener('click', function (e) {
@@ -366,9 +376,11 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (b.dataset.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
     tab = b.dataset.tab;
     $('menu').querySelectorAll('button').forEach(function (x) { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-    ['home', 'trades', 'monitored'].forEach(function (id) { $(id).hidden = id !== tab; });
+    ['home', 'trades', 'monitored', 'shadow'].forEach(function (id) { $(id).hidden = id !== tab; });
+    $('pause').hidden = tab === 'shadow' || !S || !S.sources.state.ok;
     $('menu').classList.add('on'); slide(); scrollTo(0, 0);
-    if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
+    if (tab === 'shadow') loadShadow();
+    else if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
   });
   slide(); if (document.fonts) document.fonts.ready.then(slide);
   import('/glass.js').then(function (g) {
@@ -377,7 +389,8 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   }).catch(function (e) { console.error(e); });   // the CSS glass stays
 
   function load() {
-    if (tab !== 'home') loadHist();
+    if (tab === 'shadow') loadShadow();
+    else if (tab !== 'home') loadHist();
     get('/api/status')
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
       .catch(function (e) {

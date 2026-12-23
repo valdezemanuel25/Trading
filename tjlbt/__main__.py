@@ -40,16 +40,16 @@ def load_all(root):
     return {s: b for s, b in daily.items() if b}, {s: b for s, b in intra.items() if b}
 
 
-def replay(a):
+def replay(a, cls=Replay):
     daily, intra = load_all(a.data)
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
     caps = caps.get("caps", caps)
     vix = None
-    if a.vix:
+    if getattr(a, "vix", None):
         from . import vix as V
         vix = V.load(a.vix)
-    rp = Replay(daily, intra, caps, trigger_mode=a.trigger, vix=vix, vix_max=a.vix_max)
+    rp = cls(daily, intra, caps, trigger_mode=getattr(a, "trigger", "pmh"), vix=vix, vix_max=getattr(a, "vix_max", None))
     d = dt.date.fromisoformat(a.start)
     end = dt.date.fromisoformat(a.end)
     from tjl import sessions
@@ -85,6 +85,28 @@ def cmd_run(a):
         json.dump(summ, f, indent=1, default=str)
     with open(os.path.join(a.out, "report.md"), "w") as f:
         f.write(md + "\n")
+    print(md)
+
+
+def cmd_levels(a):
+    """tjlbt/levels.py on every stock-day the morning rules ranked."""
+    from . import levels
+    rows = []
+
+    class Watch(Replay):
+        def _intraday(self, day, ms, final, hist, rec):
+            for t in set(ms["ranked"]) | set(final):
+                r = t in self.intra and levels.study_day(self.intra[t].on(day), [b for b in self.daily[t] if b["date"] < day])
+                if r:
+                    rows.append({"date": day, "ticker": t, **r})
+
+    replay(a, Watch)
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "levels.jsonl"), "w") as f:
+        f.writelines(json.dumps(r, default=str) + "\n" for r in rows)
+    md = levels.report(rows, a.start, a.end)
+    with open(os.path.join(a.out, "levels.md"), "w") as f:
+        f.write(md)
     print(md)
 
 
@@ -129,9 +151,12 @@ def main(argv=None):
     u = sub.add_parser("universe", help="rank US stocks by dollar volume, for the stock list (tjlbt/universe.py)")
     u.add_argument("--out", required=True)
     u.add_argument("--top", type=int, default=800)
+    lv = sub.add_parser("levels", help="old highs above the buy line, one fixed check (tjlbt/levels.py)")
+    for x in ("--data", "--start", "--end", "--out"):
+        lv.add_argument(x, required=True)
     a = p.parse_args(argv)
     {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare,
-     "confirmcompare": cmd_confirmcompare, "universe": cmd_universe}[a.cmd](a)
+     "confirmcompare": cmd_confirmcompare, "universe": cmd_universe, "levels": cmd_levels}[a.cmd](a)
 
 
 def cmd_vixcompare(a):

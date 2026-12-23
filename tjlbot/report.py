@@ -169,8 +169,8 @@ def beat_gaps(events):
     Noon counts as the last beat, so a job that died at 10:30 shows a gap to 12:00. After noon an idle day
     legitimately has no job. [(from, to, minutes)]"""
     plan = next((e for e in events if e["kind"] == "plan"), None)
-    if not plan:
-        return []   # no scan: problems() already says so
+    if not plan or "half day" in str(plan.get("why", "")):
+        return []   # no scan: problems() already says so; a half day has no trades, so the job ends after the plan
     beats = [_hm(e["ts"]) for e in events if e["kind"] == "heartbeat" and _hm(plan["ts"]) <= _hm(e["ts"]) < 12 * 60]
     pts = sorted(set([_hm(plan["ts"])] + beats + [12 * 60]))
     fmt = lambda m: f"{m // 60}:{m % 60:02d}"   # noqa: E731

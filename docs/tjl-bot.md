@@ -150,7 +150,10 @@ every minute.
   `console.js`). **Watch line** = 3% above yesterday's close, or yesterday's high if that is higher; the other scan rules
   (volume, the daily screen) have no line. **Buy line** = the bot's trigger from 10:00 ET, or from when the stock was added:
   the premarket high or the day's high before that, or the exact level the bot logged when it saw a breakout. Dots mark
-  when it was put on watch and where it crossed the buy line or came closest. Prices are Alpaca's full-market bars, 16
+  when it was put on watch and where it crossed the buy line or came closest. The red dot is the day's high
+  in market hours when the price then fell 2% or more (`sellersTook`). A red **Old high** line appears when an earlier daily
+  swing high (last 126 sessions) sits from the buy line to 1.5% above it (`oldHigh`). Both are information only: the bot
+  does not use them, and they are not live orders, because the free feeds carry no order book. Prices are Alpaca's full-market bars, 16
   minutes late on the free plan. Both tabs load from `/api/history`, 15 sessions at a time. An amber dot on Home means Home shows a problem.
   The menu's glass is GlassSurface from React Bits, kept in `tjl-starter/public/glass.js` and served as a plain file. If it
   can't load or the browser has no WebGL, the menu keeps a simpler CSS glass. `public/` is served without the Worker's own
@@ -163,6 +166,8 @@ every minute.
   the bot** (shown only when the scan is missing or the bot went quiet) starts the workflow like the scheduler does. A running bot sees `HALT` within about a minute: between its
   10-minute state pushes it fetches the branch every `FLAG_CHECK_SECONDS` (60) and copies only `HALT` / `FLATTEN`
   (`tjlbot/sync.py`). Commit messages say "console: pause new trades" / "console: resume new trades", never who.
+- **Shadow:** the simulated B, B14 and B18 portfolios from Trading-Research, read only (`tjl-starter/src/shadow.js`,
+  setup in `tjl-starter/SHADOW-HANDOFF.md`). It needs its own Worker secret `SHADOW_RESEARCH_TOKEN`.
 - **Close all positions:** not in the console yet (decision pending). Use the Alpaca app, or a `FLATTEN` file.
 - **Locked by default:** every console route needs Cloudflare Access. Without the Access settings below the page
   answers "Console locked"; a missing or invalid Access token gets 401. Buttons also need the page's own request header
