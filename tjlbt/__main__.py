@@ -40,15 +40,16 @@ def load_all(root):
     return {s: b for s, b in daily.items() if b}, {s: b for s, b in intra.items() if b}
 
 
-def replay(a, mode, daily, intra):
+def replay(a, cls=Replay, loaded=None, mode=None):
+    daily, intra = loaded or load_all(a.data)
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
     caps = caps.get("caps", caps)
     vix = None
-    if a.vix:
+    if getattr(a, "vix", None):
         from . import vix as V
         vix = V.load(a.vix)
-    rp = Replay(daily, intra, caps, trigger_mode=mode, vix=vix, vix_max=a.vix_max)
+    rp = cls(daily, intra, caps, trigger_mode=mode or "pmh", vix=vix, vix_max=getattr(a, "vix_max", None))
     d = dt.date.fromisoformat(a.start)
     end = dt.date.fromisoformat(a.end)
     from tjl import sessions
@@ -72,7 +73,7 @@ def cmd_run(a):
     daily, intra = load_all(a.data)
     for mode in a.trigger:
         out = os.path.join(a.out, mode) if len(a.trigger) > 1 else a.out
-        write_run(a, replay(a, mode, daily, intra), intra, out)
+        write_run(a, replay(a, loaded=(daily, intra), mode=mode), intra, out)
 
 
 def write_run(a, rp, intra, out):
@@ -91,6 +92,31 @@ def write_run(a, rp, intra, out):
         json.dump(summ, f, indent=1, default=str)
     with open(os.path.join(out, "report.md"), "w") as f:
         f.write(md + "\n")
+    print(md)
+
+
+def cmd_levels(a):
+    """tjlbt/levels.py on every stock-day the morning rules ranked, then the replay with and without waiting for the old high."""
+    from . import levels
+    rows = []
+
+    class Watch(Replay):
+        def _intraday(self, day, ms, final, hist, rec):
+            for t in set(ms["ranked"]) | set(final):
+                r = t in self.intra and levels.study_day(self.intra[t].on(day), [b for b in self.daily[t] if b["date"] < day])
+                if r:
+                    rows.append({"date": day, "ticker": t, **r})
+            super()._intraday(day, ms, final, hist, rec)
+
+    loaded = load_all(a.data)      # once: two copies do not fit in a runner's memory
+    base = replay(a, Watch, loaded)
+    base.intra = None
+    test = replay(a, loaded=loaded, mode="oldhigh")
+    os.makedirs(a.out, exist_ok=True)
+    stats.write_csv(os.path.join(a.out, "oldhigh_trades.csv"), test.trades)
+    md = levels.report(rows, a.start, a.end) + "\n" + levels.compare(base.trades, test.trades, a.start, a.end)
+    with open(os.path.join(a.out, "levels.md"), "w") as f:
+        f.write(md)
     print(md)
 
 
@@ -143,9 +169,12 @@ def main(argv=None):
     u = sub.add_parser("universe", help="rank US stocks by dollar volume, for the stock list (tjlbt/universe.py)")
     u.add_argument("--out", required=True)
     u.add_argument("--top", type=int, default=800)
+    lv = sub.add_parser("levels", help="old highs above the buy line, one fixed check (tjlbt/levels.py)")
+    for x in ("--data", "--start", "--end", "--out"):
+        lv.add_argument(x, required=True)
     a = p.parse_args(argv)
     {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare,
-     "confirmcompare": cmd_confirmcompare, "universe": cmd_universe,
+     "confirmcompare": cmd_confirmcompare, "universe": cmd_universe, "levels": cmd_levels,
      "shortcompare": cmd_shortcompare, "shortcheck": cmd_shortcheck}[a.cmd](a)
 
 

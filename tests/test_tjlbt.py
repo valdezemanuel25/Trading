@@ -379,3 +379,43 @@ def test_fetch_waits_out_the_rate_limit(monkeypatch):
 
     monkeypatch.setattr(data.time, "sleep", naps.append)
     assert data._bars(Api(), ["X"], "5Min", "a", "b", lambda s: None) == {"X": []} and naps == [60]
+
+
+def test_levels_old_high_and_turned_away():
+    from tjlbt import levels
+    days = _days(dt.date(2026, 6, 10), 12)
+    d = days[-1]
+    daily = _daily(days[:-1], 90, 0)
+    daily[4]["high"], daily[7]["high"] = 101.0, 103.0        # 101 is within 1.5% of the line, 103 is not
+    b5 = [_bar(d, 9, 0, 98, 99, 97, 98, 1)]
+    for m in range(570, 960, 5):
+        px = 99.7 if m < 605 else 98.0                       # comes within 0.5% at 10:00, closes 2% lower at 10:05
+        b5.append(_bar(d, m // 60, m % 60, px, 100.0 if m == 570 else px, px, px, 1))
+    r = levels.study_day(b5, daily)
+    assert (r["line"], r["old_high"], r["broke"], r["turned"]) == (100.0, 101.0, False, 0.0)
+    assert r["high_early"] and round(r["fall"], 4) == -0.02
+    up = [dict(b, high=101.0) if b["t"].hour == 11 else b for b in b5]
+    r2 = levels.study_day(up, daily)
+    assert r2["broke"] and r2["turn_broke"] and r2["after_break"] < 0
+    md = levels.report([dict(r), dict(r2)], "a", "b")
+    assert "| Broke the buy line | 50% of 2 | 50% of 2 | none |" in md
+
+
+def test_oldhigh_variant_waits_for_the_old_high():
+    from tjlbt import levels
+    test_day, tick, daily, intra = _gap_setup()
+    base = Replay(daily, intra, {tick: 2e12})
+    base.run_day(test_day)
+    t0 = base.trades[0]
+    assert t0["old_high"] is None
+    daily[tick][-20]["high"] = old = t0["level"] * 1.01
+    runs = []
+    for mode in ("pmh", "oldhigh"):
+        rp = Replay(daily, intra, {tick: 2e12}, trigger_mode=mode)
+        rp.run_day(test_day)
+        runs.append(rp.trades)
+    (same,), (late,) = runs
+    assert same["entry"] == t0["entry"] and same["old_high"] == old        # only labelled
+    assert late["level"] == old and late["entry"] >= round(old, 4) and late["entry_time"] > same["entry_time"]
+    md = levels.compare(*runs, "a", "b")
+    assert "Wait for the old high | 1 |" in md

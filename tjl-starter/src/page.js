@@ -1,5 +1,5 @@
-// The console page served at / (behind Cloudflare Access). Edit here; it reads everything from /api/status.
-// Written as String.raw so backslashes stay as they are; the page must not contain backticks or "${".
+// The console page served at / (behind Cloudflare Access). Only interpolate static source here.
+import { SHADOW_CSS, SHADOW_SCRIPT } from "./shadow-view.js";
 export const PAGE = String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -69,6 +69,17 @@ h1{font-size:clamp(34px,7vw,60px);line-height:1.05;font-weight:700;font-stretch:
 .list li span+span{text-align:right}
 .list li .wide{grid-column:1/-1}
 .list .btn{margin-top:24px}
+.list details{max-width:680px;border-bottom:1px solid var(--line)}
+.list details:last-of-type{border:0}
+.list summary{position:relative;list-style:none;cursor:pointer;padding:15px 34px 15px 0;-webkit-tap-highlight-color:transparent}
+.list summary::-webkit-details-marker{display:none}
+.list summary::after{content:"";position:absolute;right:6px;top:25px;width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.list details[open] summary::after{top:30px;transform:rotate(-135deg)}
+.list summary b{display:block;font-size:22px;font-weight:700;font-stretch:118%;line-height:1.25}
+.list summary span{color:var(--soft);font-size:16px}
+.key{padding:10px 0 22px;color:var(--soft);font-size:16px}
+.key p{display:grid;grid-template-columns:14px 1fr;gap:10px;align-items:baseline}
+.key svg{align-self:center}
 /* Glass menu, a sliding pill (user's picks: Framer's FloatingPillNavigation for the shape, React Bits' GlassSurface for the
    glass). /glass.js draws the real glass and then sets .gl; until then, or if it can't, this CSS is the glass. */
 .menu{position:fixed;z-index:2;left:50%;bottom:max(14px,calc(env(safe-area-inset-bottom,0px) - 6px));transform:translateX(-50%);border-radius:999px;background:linear-gradient(#ffffff24,#ffffff0f),#1d2733a6;-webkit-backdrop-filter:blur(9px) saturate(1.6);backdrop-filter:blur(9px) saturate(1.6);box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff47,0 12px 36px #0009}
@@ -88,6 +99,7 @@ dialog::backdrop{background:#060a0eb3}
 dialog h2{font-size:24px;font-weight:700;line-height:1.2}
 dialog p{margin-top:8px;color:var(--soft)}
 dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+${SHADOW_CSS}
 </style>
 </head>
 <body>
@@ -100,8 +112,13 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   </main>
   <main class="list" id="trades" hidden></main>
   <main class="list" id="monitored" hidden></main>
+  <main id="shadow" hidden>
+    <h1>Shadow strategies</h1>
+    <p id="shadow-state" role="status">Loading simulations…</p>
+    <div id="shadow-body"></div>
+  </main>
 </div>
-<nav class="menu" id="menu" aria-label="Pages"><div><i id="pill"><span></span></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button></div></nav>
+<nav class="menu" id="menu" aria-label="Pages"><div><i id="pill"><span></span></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button><button data-tab="shadow" aria-label="Shadow strategies">Shadow</button></div></nav>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p id="dlg-p"></p><div><button class="btn solid" id="dlg-ok"></button><button class="btn" id="dlg-no">Cancel</button></div></dialog>
 
 <script>
@@ -193,13 +210,15 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
       if (m.sold) { if (t.entry_min) o += dot(X(t.entry_min), Y(t.fill), '#fff', 6); if (t.exit_min) o += dot(X(Math.min(t.exit_min, 960)), Y(t.exit_px), t.pnl >= 0 ? 'var(--up)' : 'var(--down)', 7); }
       else { o += '<circle class="pulse" cx="' + q[0] + '" cy="' + q[1] + '" r="7" fill="var(--up)"/>' + dot(q[0], q[1], 'var(--up)', 7); labs.push({ y: q[1], a: 'Now', b: usd(m.px) }); }
     } else o += '<text x="' + ((W - right) / 2) + '" y="' + (H / 2 - 22) + '" text-anchor="middle">' + (S.sources.prices.ok ? 'Prices start at ' + mine(570) : 'Prices unavailable right now') + '</text>';
-    // two-line labels on the right, pushed apart so they never overlap
+    o += sideLabels(labs, W - right + 12, H);
+    PM[w.ticker] = { bars: m.bars, X: X, Y: Y, end: W - right, H: H };
+    return o + '<g class="cross"></g></svg>';
+  }
+  function sideLabels(labs, x, H) {   // two-line labels on the right, pushed apart so they never overlap
     labs.sort(function (a, b) { return a.y - b.y; });
     labs.forEach(function (l, i) { l.p = Math.max(l.y, i ? labs[i - 1].p + 36 : 12); });
     for (var i = labs.length - 1, lim = H - 18; i >= 0; i--) { if (labs[i].p > lim) labs[i].p = lim; lim = labs[i].p - 36; }
-    labs.forEach(function (l) { o += '<text x="' + (W - right + 12) + '" y="' + (l.p - 2) + '">' + l.a + '</text><text class="v" x="' + (W - right + 12) + '" y="' + (l.p + 15) + '">' + l.b + '</text>'; });
-    PM[w.ticker] = { bars: m.bars, X: X, Y: Y, end: W - right, H: H };
-    return o + '<g class="cross"></g></svg>';
+    return labs.map(function (l) { return '<text x="' + x + '" y="' + (l.p - 2) + '">' + l.a + '</text><text class="v" x="' + x + '" y="' + (l.p + 15) + '">' + l.b + '</text>'; }).join('');
   }
   function dot(x, y, f, r) { return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + f + '" stroke="var(--rim)" stroke-width="3"/>'; }
   function side(m) {   // the one number beside the ticker
@@ -215,7 +234,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     var H = ms.length > 1 ? (innerWidth < 820 ? 152 : 230) : innerWidth < 820 ? 230 : 280;
     box.querySelectorAll('.plot').forEach(function (el, i) { el.innerHTML = drawPlot(ms[i], el.clientWidth, H); });
   }
-  $('plots').addEventListener('pointermove', function (e) {
+  document.addEventListener('pointermove', function (e) {
     var el = e.target.closest('.plot'); if (!el) return;
     var o = PM[el.dataset.t], x = e.clientX - el.getBoundingClientRect().left; if (!o || !o.bars.length || x > o.end) { untip(el); return; }
     var b = o.bars.reduce(function (a, c) { return Math.abs(o.X(c[0]) - x) < Math.abs(o.X(a[0]) - x) ? c : a; }), bx = o.X(b[0]);
@@ -223,7 +242,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     var t = el.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; el.append(t); }
     t.textContent = mine(b[0]) + '  ' + usd(b[1]); t.style.left = Math.max(66, Math.min(el.clientWidth - 66, bx)) + 'px';
   });
-  $('plots').addEventListener('pointerout', function (e) { var el = e.target.closest('.plot'); if (el && !el.contains(e.relatedTarget)) untip(el); });
+  document.addEventListener('pointerout', function (e) { var el = e.target.closest('.plot'); if (el && !el.contains(e.relatedTarget)) untip(el); });
   function untip(el) { var t = el.querySelector('.tip'), c = el.querySelector('.cross'); if (t) t.remove(); if (c) c.innerHTML = ''; }
 
   function drawFacts() {
@@ -235,7 +254,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function render() {
     var x = now(), halt = S.flags.halt, p = $('pause');
     set('say', x[1]); $('say').className = x[0]; set('say2', x[2]); $('start').hidden = !x[4];
-    p.hidden = !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
+    p.hidden = tab === 'shadow' || !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
     $('menu').querySelector('[data-tab=home]').className = x[0] ? 'alert' : '';   // a problem on Home shows from the other tabs too
     if (tab === 'home') { drawPlots(x[3]); drawFacts(); }
   }
@@ -268,7 +287,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function dayText(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); }
   function page(id, title, sub, body) { $(id).innerHTML = '<h1>' + title + '</h1><p>' + sub + '</p>' + body; }
   function drawList() {
-    if (tab === 'home') return;
+    if (tab === 'home' || tab === 'shadow') return;
     var name = tab === 'trades' ? 'Trades' : 'Monitored';
     if (!H) { page(tab, name, histBad ? 'Could not load. Trying again every minute.' : 'Loading', ''); return; }
     if (tab === 'trades') {
@@ -280,10 +299,61 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
       return;
     }
     var days = H.days.concat(older);
-    page(tab, name, days.length ? 'Watched but never bought.' : 'Nothing yet.', days.map(function (d) {
-      return '<h2>' + (S && d.date === S.today ? 'Today' : dayText(d.date)) + '</h2><ul>' + d.names.map(function (n) { return '<li><b>' + esc(n.ticker) + '</b><span class="wide">' + esc(n.why) + '</span></li>'; }).join('') + '</ul>';
+    if (days.length && !newest) { newest = days[0].date; days[0].names.forEach(function (n) { shown[newest + n.ticker] = true; }); }   // the latest day starts open
+    page(tab, name, days.length ? 'Watched but never bought. Tap a stock for its chart.' : 'Nothing yet.', days.map(function (d) {
+      return '<h2>' + (S && d.date === S.today ? 'Today' : dayText(d.date)) + '</h2>' + d.names.map(function (n) {
+        var k = d.date + n.ticker;
+        return '<details data-k="' + esc(k) + '" data-d="' + d.date + '" data-t="' + esc(n.ticker) + '"' + (shown[k] ? ' open' : '') + '><summary><b>' + esc(n.ticker) + '</b><span>' + esc(n.why) + '</span></summary><div class="plot" data-t="' + esc(k) + '"></div><div class="key"></div></details>';
+      }).join('');
     }).join('') + (H.unread ? '<h2>Some days could not be read. Trying again every minute.</h2>' : '') + (more ? '<button class="btn" id="older"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Loading' : 'Show older') + '</button>' : ''));
+    $('monitored').querySelectorAll('details[open]').forEach(drawWatched);
   }
+
+  // One watched stock: the line that put it on watch, the line it had to break, and where it broke it or came closest.
+  var charts = {}, shown = {}, newest = null;
+  function needCharts(d) {
+    var c = charts[d], old = c ? Date.now() - c.at : 0;
+    if (c && (c.busy || old < 50000 || (c.v && !(S && d === S.today)))) return;   // a finished day never changes
+    charts[d] = c = { v: c && c.v, at: Date.now(), busy: true };
+    get('/api/charts?date=' + d).then(function (j) { c.v = j; c.bad = false; }).catch(function (e) { console.error(e); c.bad = true; })
+      .then(function () { c.busy = false; $('monitored').querySelectorAll('details[open][data-d="' + d + '"]').forEach(drawWatched); });
+  }
+  function drawWatched(el) {
+    var d = el.dataset.d, c, r, box = el.querySelector('.plot'), key = el.querySelector('.key');
+    needCharts(d); c = charts[d]; r = c.v && c.v[el.dataset.t];
+    if (!r || !r.bars.length) { box.innerHTML = ''; key.textContent = c.busy && !c.v ? 'Loading the chart' : c.bad && !c.v ? 'Could not load the chart. Trying again every minute.' : 'No prices for this chart yet.'; return; }
+    var W = box.clientWidth, H = innerWidth < 820 ? 230 : 260, top = 14, bot = 22, end = W - 88, labs = [];
+    var X = function (min) { return 6 + (min - 480) / 480 * (end - 6); };
+    var old = r.old_high, sold = r.sellers, vals = [r.watch, r.buy, old && old.price].filter(Boolean); r.bars.forEach(function (b) { vals.push(b[1], b[3]); });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.06 || hi * 0.01; lo -= pad; hi += pad;
+    var Y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); };
+    var level = function (v, a, b, name, c) {
+      if (!v) return '';
+      labs.push({ y: Y(v), a: name, b: usd(v) });
+      return '<line x1="' + a + '" x2="' + b + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 8"/>';
+    };
+    var first = r.bars.filter(function (b) { return b[0] + 5 <= r.at; }).pop() || r.bars[0];
+    var marks = [{ m: r.at, v: r.price || first[2], f: 'var(--soft)', t: 'Put on watch at ' + mine(r.at) + (r.gap ? ', up ' + (r.gap * 100).toFixed(1) + '% from yesterday' : '') }];
+    if (r.broke_at) marks.push({ m: r.broke_at, v: r.buy, f: 'var(--warn)', t: 'Crossed the buy line at ' + mine(r.broke_at) });
+    else if (r.near && !(sold && sold.at === r.near.at)) marks.push({ m: r.near.at + 2.5, v: r.near.price, f: 'var(--warn)', t: 'Closest once it could buy: ' + mine(r.near.at) + ', ' + usd(r.buy - r.near.price) + ' under the buy line' });
+    if (sold) marks.push({ m: sold.at + 2.5, v: sold.price, f: 'var(--down)', t: 'Sellers took over around ' + mine(sold.at) + ' at ' + usd(sold.price) + (r.near && r.near.at === sold.at ? ', ' + usd(r.buy - sold.price) + ' under the buy line' : '') + ', then down ' + (-sold.fall * 100).toFixed(1) + '% by ' + mine(sold.low_at) });
+    marks.sort(function (a, b) { return a.m - b.m; });
+    if (old) marks.push({ line: 1, f: 'var(--down)', t: 'It also turned down at ' + usd(old.price) + ' on ' + dayText(old.date).replace(/^\w+, /, '') });
+    var o = '<svg height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(el.dataset.t + ' price that day. ' + marks.map(function (k) { return k.t; }).join('. ')) + '">';
+    [[480, 'start'], [600, 'middle'], [960, 'end']].forEach(function (t) { o += '<text x="' + X(t[0]) + '" y="' + (H - 2) + '" text-anchor="' + t[1] + '">' + mine(t[0]).replace(/ .M/, '') + '</text>'; });
+    // thin strokes are each bar's low to high: the buy line is set by a high, which the line of closes never shows
+    o += '<path stroke="#fff" stroke-opacity=".35" stroke-width="1.5" d="' + r.bars.map(function (b) { return 'M' + X(b[0] + 2.5).toFixed(1) + ' ' + Y(b[1]).toFixed(1) + 'V' + Y(b[3]).toFixed(1); }).join('') + '"/>';
+    o += '<polyline fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + r.bars.map(function (b) { return X(b[0] + 5).toFixed(1) + ',' + Y(b[2]).toFixed(1); }).join(' ') + '"/>';
+    o += level(r.watch, X(480), end, 'Watch line', 'var(--soft)') + level(r.buy, X(r.from), X(930), 'Buy line', 'var(--up)') + (old ? level(old.price, X(480), end, 'Old high', 'var(--down)') : '');
+    marks.forEach(function (k) { if (!k.line) o += dot(X(k.m), Y(k.v), k.f, 7); });
+    PM[el.dataset.k] = { bars: r.bars.map(function (b) { return [b[0] + 5, b[2]]; }), X: X, Y: Y, end: end, H: H };
+    box.innerHTML = o + sideLabels(labs, end + 12, H) + '<g class="cross"></g></svg>';
+    key.innerHTML = marks.map(function (k) { return '<p><svg width="14" height="14" aria-hidden="true">' + (k.line ? '<path d="M2 7h11" stroke="' + k.f + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 5"/>' : '<circle cx="7" cy="7" r="6" fill="' + k.f + '"/>') + '</svg>' + k.t + '</p>'; }).join('');
+  }
+  $('monitored').addEventListener('toggle', function (e) {   // toggle does not bubble, so listen on the way down
+    var el = e.target; if (!el.isConnected || !el.dataset.k || !!shown[el.dataset.k] === el.open) return;
+    shown[el.dataset.k] = el.open; if (el.open) drawWatched(el);
+  }, true);
   function get(url) {
     return fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(40000) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -298,6 +368,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   }
   $('monitored').addEventListener('click', function (e) { if (e.target.id === 'older') loadOlder(); });
 
+  ${SHADOW_SCRIPT}
   // ---- menu ----
   function slide() { var b = $('menu').querySelector('[aria-current]'), i = $('pill'); i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
   $('menu').addEventListener('click', function (e) {
@@ -305,9 +376,11 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (b.dataset.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
     tab = b.dataset.tab;
     $('menu').querySelectorAll('button').forEach(function (x) { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-    ['home', 'trades', 'monitored'].forEach(function (id) { $(id).hidden = id !== tab; });
+    ['home', 'trades', 'monitored', 'shadow'].forEach(function (id) { $(id).hidden = id !== tab; });
+    $('pause').hidden = tab === 'shadow' || !S || !S.sources.state.ok;
     $('menu').classList.add('on'); slide(); scrollTo(0, 0);
-    if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
+    if (tab === 'shadow') loadShadow();
+    else if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
   });
   slide(); if (document.fonts) document.fonts.ready.then(slide);
   import('/glass.js').then(function (g) {
@@ -316,7 +389,8 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   }).catch(function (e) { console.error(e); });   // the CSS glass stays
 
   function load() {
-    if (tab !== 'home') loadHist();
+    if (tab === 'shadow') loadShadow();
+    else if (tab !== 'home') loadHist();
     get('/api/status')
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
       .catch(function (e) {
@@ -326,7 +400,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
         $('say2').innerHTML = 'The bot is not affected. <a href="/">Reload to sign in again</a>';
       });
   }
-  var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { slide(); if (S) render(); }, 120); });
+  var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { slide(); if (S) render(); drawList(); }, 120); });
   load(); setInterval(load, 60000);
   // iOS freezes timers while the home-screen app is in the background: refresh as soon as it is opened again.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });

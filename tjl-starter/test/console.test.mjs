@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { handle } from "../src/index.js";
-import { verifyAccess, buildStatus, buildHistory, whyNot, act, watchNames, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
+import { verifyAccess, buildStatus, buildHistory, buildCharts, chartRow, oldHigh, sellersTook, whyNot, act, watchNames, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
 
 const TEAM = "desk.cloudflareaccess.com";
 const AUD = "aud-123";
@@ -265,6 +265,60 @@ test("history: one unreadable day is counted, not fatal; an unreadable book is a
   assert.equal((await at("?before=../../x", signed)).status, 400);
 });
 
+test("watched stock chart: the watch line, the buy line, and where it broke or came closest", () => {
+  const row = { prior_close: 100, pdh: 101, pmh: 104, gap: 0.04 };
+  const bars = [[565, 109, 100, 99], [570, 106, 105, 100], [595, 105, 104, 103], [600, 105.5, 105, 104], [700, 105.8, 105, 104], [930, 107, 106, 105]];
+  const quiet = chartRow(row, undefined, bars);
+  assert.equal(quiet.watch, 103);
+  assert.deepEqual([quiet.at, quiet.buy, quiet.from, quiet.broke_at], [555, 106, 600, null]);   // the high before 10:00, not a premarket or later one
+  assert.deepEqual(quiet.near, { at: 700, price: 105.8 });   // after 15:30 it no longer buys
+  const late = chartRow({ ...row, pdh: 103.5, recheck: { time: "10:32", price: 105, level: 105.9 } }, undefined, bars);
+  assert.deepEqual([late.watch, late.at, late.from, late.buy], [103.5, 632, 632, 106]);
+  const broke = chartRow(row, { why: "B: RVOL >= 2.0", time: "10:43", st: { trigger_level: 105.2 } }, bars);
+  assert.deepEqual([broke.buy, broke.broke_at, broke.near], [105.2, 643, null]);   // the line the bot wrote down
+  assert.equal(chartRow(row, { why: "catalyst trap: offering" }, bars).buy, null);
+  assert.equal(chartRow(row, undefined, [[570, 106, 105, 100], [610, 108, 107, 105]]).near, null);   // crossed, e.g. while paused
+  assert.equal(chartRow(row, undefined, []).buy, 104);
+});
+
+test("sellers: the old high just above the buy line, and the day's turn", () => {
+  const d = [90, 95, 101, 95, 94, 100.5, 94, 93, 103, 90, 90, 99.9, 90, 90, 100.2].map((h, i) => [`d${i}`, h]);
+  assert.deepEqual(oldHigh(d, 100), ["d5", 100.5]);   // the lowest one; not under the line, over 1.5% away, or the newest day
+  assert.equal(oldHigh(d, 104), null);
+  assert.equal(oldHigh([], 100), null);
+  const bars = [[565, 120, 100, 99], [570, 100, 99, 98], [575, 102, 99, 98], [580, 99, 98, 97], [585, 98, 97, 95.88], [590, 99, 98, 97]];
+  const s = sellersTook(bars);
+  assert.deepEqual([s.at, s.price, s.low_at, s.fall.toFixed(3)], [575, 102, 585, "-0.060"]);   // premarket does not count
+  assert.equal(sellersTook(bars.slice(0, 3)), null);
+  assert.equal(sellersTook([[570, 100, 99, 98], [575, 99.5, 99, 98.5]]), null);   // under 2% is noise
+  assert.deepEqual(chartRow({ prior_close: 95, pdh: 95, pmh: 100 }, undefined, [], 0.03, d).old_high, { date: "d5", price: 100.5 });
+});
+
+test("charts: one day's stocks on full-market prices, never asked for the last 15 minutes; the route is locked", async () => {
+  const asked = [], morning = { gap_min: 0.03, final_rows: { A: { prior_close: 10, pdh: 10, pmh: 10.5, gap: 0.05 } }, all_rows: {} };
+  const f = async (url) => {
+    const u = new URL(url);
+    if (u.origin === ALPACA_DATA) { asked.push(u.searchParams); return Response.json({ bars: { A: [{ t: "2026-12-01T12:55:00Z", h: 9, l: 9, c: 9 }, { t: "2026-12-01T13:00:00Z", h: 10.4, l: 10.1, c: 10.2 }] } }); }
+    const p = u.pathname.split("/contents/")[1];
+    return p.endsWith("2026-12-01/day.json") ? Response.json({ final: ["A"], skipped: {} }) : p.endsWith("2026-12-01/morning.json") ? Response.json(morning) : new Response("", { status: 404 });
+  };
+  const env = { ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" };
+  const live = await buildCharts(env, "2026-12-01", new Date("2026-12-01T15:30:00Z"), f);
+  assert.deepEqual(live.A.bars, [[480, 10.4, 10.2, 10.1]]);   // from 8:00 ET
+  assert.equal(asked[0].get("feed"), "sip");
+  assert.equal(asked[0].get("end"), "2026-12-01T15:13:30.000Z");
+  assert.deepEqual((await buildCharts(env, "2026-12-01", new Date("2026-12-01T12:10:00Z"), f)).A.bars, []);
+  assert.equal(asked.filter((q) => q.get("timeframe") === "5Min").length, 1);
+  assert.equal(asked.find((q) => q.get("timeframe") === "1Day").get("end"), "2026-12-01T00:00:00Z");   // only days before
+  assert.deepEqual(await buildCharts(env, "2026-11-30", new Date("2026-12-01T15:30:00Z"), f), {});
+  const at = async (q, headers = {}) => (await handle(new Request("https://tjl.example.workers.dev/api/charts" + q, { headers }), { ...ENV, ...env }, async (u) => (u.includes("cloudflareaccess") ? certs(u) : f(u)))).status;
+  const signed = { "Cf-Access-Jwt-Assertion": await jwt({}) };
+  assert.equal(await at("?date=2026-12-01"), 401);
+  assert.equal(await at("?date=2026-12-01", signed), 200);
+  assert.equal(await at("?date=../x", signed), 400);
+  assert.equal(await at("", signed), 400);
+});
+
 test("menu glass: the page loads it, it parses, and it can't reach any outside service", async () => {
   const { readFileSync, readdirSync } = await import("node:fs");
   const dir = new URL("../public/", import.meta.url);
@@ -272,4 +326,33 @@ test("menu glass: the page loads it, it parses, and it can't reach any outside s
   const src = readFileSync(new URL("glass.js", dir), "utf8");
   assert.equal(typeof (await import("../public/glass.js")).glass, "function");
   assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|\beval\(|new Function|\bimport\(|localStorage|sessionStorage|document\.cookie|indexedDB|postMessage/);
+});
+
+test("shadow endpoint requires Access, never reuses control credentials, and only accepts GET", async () => {
+  const url = "https://tjl.example.workers.dev/api/shadow";
+  const headers = { "Cf-Access-Jwt-Assertion": await jwt({}) };
+  const env = { ...ENV, GITHUB_TOKEN: "controls-only", SHADOW_RESEARCH_TOKEN: "shadow-only" };
+  const reads = [];
+  const fake = async (url, opts) => {
+    if (url.includes("cloudflareaccess")) return certs(url);
+    reads.push([url, opts]);
+    return Response.json({protocol: "forward-b-1", days: {"2026-12-22": {}}, snapshots: {}});
+  };
+  const get = new Request(url, { headers });
+  assert.equal((await handle(new Request(url), env, fake)).status, 401);
+  assert.equal((await handle(new Request(url, { method: "POST", headers }), env, fake)).status, 404);
+  assert.equal((await handle(get, { ...env, SHADOW_RESEARCH_TOKEN: "" }, fake)).status, 503);
+  assert.equal(reads.length, 0);
+  const r = await handle(get, env, fake);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal((await r.json()).scores.length, 3);
+  assert.equal(reads.length, 2);   // the ledger and today's live file
+  for (const [, o] of reads) assert.equal(o.headers.Authorization, "Bearer shadow-only");
+  const failure = await handle(get, env, async u => {
+    if (u.includes("cloudflareaccess")) return certs(u);
+    throw new Error("private details");
+  });
+  assert.equal(failure.status, 502);
+  assert.doesNotMatch(await failure.text(), /private details/);
 });
