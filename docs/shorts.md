@@ -40,7 +40,7 @@ Definitions are in `tjlbt/shortside.py`; tables in `runs/tjl-backtest/pmlshort/c
 
 Three of seven won, +$243 in total, almost all from BB and CRWD on one day. These seven were picked because they never
 broke out, which is only known at the end of the day. MRNA 12-17 and TWST come from the replay; the other five were
-worked out by hand with the same rule on Webull 5-minute bars, because the replay had picked other names on those days
+run separately through the same rule code on Webull 5-minute bars, because the replay had picked other names on those days
 (it does not copy the live 9:30-12:00 re-check). Each is taken alone, without the 2-trade cap or daily budget.
 
 The replay's own rejection shorts for 12-09 to 12-22: 7 trades, 2 won, -$221 (`runs/tjl-backtest/shorts-dec/`).
