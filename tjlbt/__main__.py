@@ -40,8 +40,8 @@ def load_all(root):
     return {s: b for s, b in daily.items() if b}, {s: b for s, b in intra.items() if b}
 
 
-def replay(a, cls=Replay):
-    daily, intra = load_all(a.data)
+def replay(a, cls=Replay, loaded=None):
+    daily, intra = loaded or load_all(a.data)
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
     caps = caps.get("caps", caps)
@@ -89,7 +89,7 @@ def cmd_run(a):
 
 
 def cmd_levels(a):
-    """tjlbt/levels.py on every stock-day the morning rules ranked."""
+    """tjlbt/levels.py on every stock-day the morning rules ranked, then the replay with and without waiting for the old high."""
     from . import levels
     rows = []
 
@@ -99,12 +99,16 @@ def cmd_levels(a):
                 r = t in self.intra and levels.study_day(self.intra[t].on(day), [b for b in self.daily[t] if b["date"] < day])
                 if r:
                     rows.append({"date": day, "ticker": t, **r})
+            super()._intraday(day, ms, final, hist, rec)
 
-    replay(a, Watch)
+    loaded = load_all(a.data)      # once: two copies do not fit in a runner's memory
+    base, _ = replay(a, Watch, loaded)
+    base.intra = None
+    a.trigger = "oldhigh"
+    test, _ = replay(a, loaded=loaded)
     os.makedirs(a.out, exist_ok=True)
-    with open(os.path.join(a.out, "levels.jsonl"), "w") as f:
-        f.writelines(json.dumps(r, default=str) + "\n" for r in rows)
-    md = levels.report(rows, a.start, a.end)
+    stats.write_csv(os.path.join(a.out, "oldhigh_trades.csv"), test.trades)
+    md = levels.report(rows, a.start, a.end) + "\n" + levels.compare(base.trades, test.trades, a.start, a.end)
     with open(os.path.join(a.out, "levels.md"), "w") as f:
         f.write(md)
     print(md)

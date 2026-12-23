@@ -12,6 +12,8 @@ from statistics import mean, stdev
 from tjl import indicators
 from tjl.webull import minutes_et
 
+from .stats import HEAD, _row, summary
+
 NEAR, BACK = 0.015, 126
 
 
@@ -68,3 +70,25 @@ def report(rows, start, end):
             ("Turned away: broke the line later anyway", lambda g: pct([r["turn_broke"] for r in g if r["turned"] is not None]))]:
         out.append(f"| {name} | " + " | ".join(f(g) for g in groups) + " |")
     return "\n".join(out) + "\n\n+/- is two standard errors: a move smaller than that is not distinguishable from zero.\n"
+
+
+def compare(base, test, start, end):
+    """The bot's rules vs waiting for the old high (replay trigger_mode "oldhigh"), and the bot's own trades by old high."""
+    a, b = {(t["date"], t["ticker"]): t for t in base}, {(t["date"], t["ticker"]): t for t in test}
+    out = [f"# Wait for the old high, vs the bot's rules (replay, {start} to {end})", "",
+           "One comparison, no other settings tried. When an old daily high sits up to 1.5% above the buy line, the buy "
+           "waits until price breaks that old high too. Everything else is the bot's rules.", "", HEAD[0], HEAD[1],
+           _row("Bot's rules", summary(base)), _row("Wait for the old high", summary(test)), "",
+           "## The bot's own trades, by what was above the buy line", "", HEAD[0], HEAD[1],
+           _row("Old high just above (a skip rule drops these)", summary([t for t in base if t["old_high"]])),
+           _row("None just above", summary([t for t in base if not t["old_high"]])), "",
+           "## What waiting changed", "", HEAD[0], HEAD[1],
+           _row("Dropped", summary([t for k, t in a.items() if k not in b])),
+           _row("Added", summary([t for k, t in b.items() if k not in a])),
+           _row("Other entry, bot's rules", summary([t for k, t in a.items() if k in b and b[k]["entry"] != t["entry"]])),
+           _row("Other entry, waiting", summary([t for k, t in b.items() if k in a and a[k]["entry"] != t["entry"]])), "",
+           "## By year", "", HEAD[0], HEAD[1]]
+    for y in sorted({t["date"][:4] for t in base + test}):
+        out.append(_row(f"{y} bot's rules", summary([t for t in base if t["date"][:4] == y])))
+        out.append(_row(f"{y} waiting", summary([t for t in test if t["date"][:4] == y])))
+    return "\n".join(out) + "\n"
