@@ -100,10 +100,11 @@ def main(argv=None):
     r.add_argument("--start", required=True)
     r.add_argument("--end", required=True)
     r.add_argument("--out", required=True)
-    r.add_argument("--trigger", default="pmh", choices=["pmh", "or15", "confirm", "confirmwick"],
+    r.add_argument("--trigger", default="pmh", choices=["pmh", "or15", "confirm", "confirmwick", "novolume"],
                    help="pmh = the bot's rules; or15 = 15-min opening range high as the trigger, A from 9:45; "
                         "confirm = confirm-or-reverse on the candle after the breakout (long or short); "
-                        "confirmwick = the same, short stop at the next candle's high")
+                        "confirmwick = the same, short stop at the next candle's high; "
+                        "novolume = the bot's rules without the volume condition")
     r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
     r.add_argument("--vix", help="Cboe VIX_History.csv (tjlbt/vix.py)")
     r.add_argument("--vix-max", type=float, help="with --vix: skip days whose prior VIX close is above this")
