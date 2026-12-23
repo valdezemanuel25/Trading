@@ -29,8 +29,8 @@ import csv
 import math
 
 from tjl import config as C
-from tjl import morning, shadow, trigger
-from tjl.indicators import vwap_series
+from tjl import morning, trigger
+from tjl import rejection as tjl_rejection
 from tjl.webull import minutes_et
 from tjlbot import settings as S
 
@@ -112,21 +112,12 @@ def ssr_on(row, hist, before, entry):
 
 def rejection(day, row, b5, hist, m):
     """The last completed bar (start m - 5) closes below VWAP with the buy line unbroken since 10:00, or None."""
-    pre = [b for b in b5 if b["session"] == "PRE"]
-    before = [b for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) < m]
-    if not pre or not before or minutes_et(before[-1]["t"]) != m - 5 or not row.get("tradable"):
+    sig = tjl_rejection.signal(b5, m) if row.get("tradable") else None
+    if not sig:
         return None
-    line = max(b["high"] for b in pre)
-    for b in before:
-        if b["high"] > line:
-            if minutes_et(b["t"]) >= C.WINDOW["A"][0]:
-                return None                    # it did break out while the bot could buy
-            line = b["high"]
-    entry = before[-1]["close"]
-    if entry >= vwap_series(before)[-1] or entry >= line:
-        return None
+    entry, line = sig["entry"], sig["line"]
     return {"m": m, "level": line, "entry": entry, "stops": {"A": line}, "eligible": ["A"], "rvol_b": None,
-            "sim_from": m, "ssr": ssr_on(row, hist, before, entry)}
+            "sim_from": m, "ssr": ssr_on(row, hist, sig["before"], entry)}
 
 
 def enter(day, t, row, st, b5, risk_cap, risk_outside, ab_last):
@@ -139,13 +130,9 @@ def enter(day, t, row, st, b5, risk_cap, risk_outside, ab_last):
     qty = math.floor(min(risk / (per / entry), S.NOTIONAL_CAP) / entry)
     if qty <= 0:
         return None
-    # a short is a long on -price: the exit rules only compare prices and average them
-    neg = [{**b, "open": -b["open"], "high": -b["low"], "low": -b["high"], "close": -b["close"]} for b in b5]
 
     def sim(w):
-        s = shadow.simulate(neg, day, st.get("sim_from", m + 5), -entry, -st["stops"][w], w)
-        fee = C.FEE_ROUND_TRIP_EST / ((st["stops"][w] - entry) / entry)
-        return s, fee
+        return tjl_rejection.simulate(b5, day, st.get("sim_from", m + 5), entry, st["stops"][w], w)
 
     s, fee = sim(v)
     other = {}

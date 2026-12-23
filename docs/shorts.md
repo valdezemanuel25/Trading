@@ -1,7 +1,22 @@
 # Shorts: what was tested, and what the bot would need
 
 Asked for by the user on 2026-12-22: test a short setup, find out which Alpaca account shorting needs, and tie it into
-one two-way plan (buy the breakout, short the rejection). **The live bot is unchanged and still long only.**
+one two-way plan (buy the breakout, short the rejection). **The bot is still long only.** On 2026-12-23 the user chose
+"Track shorts, no orders": the bot logs the rejection short after the close (next section).
+
+## Tracking on new days (no orders)
+
+- **What:** `tjlbot/shortwatch.py`, called by the end-of-day report. For each name on the bot's final list it looks for
+  the rejection short (`tjl/rejection.py`, the same code the replay uses) on the day's 5-minute bars and simulates it.
+  A name added by the 9:30-12:00 re-check counts from the first full candle after it joined.
+- **Where:** on `tjl-state`, `runs/tjl-bot/short-log.jsonl` (one line per watched name) and `short-summary.md` (totals,
+  with 10:00 entries apart from later ones), plus a line in `report.md` and in the weekly summary.
+- **From:** 2026-12-28. Earlier days were already looked at, so they don't count. Half days are skipped.
+- **Missed days:** a day whose report ran early or not at all is filled in by the next report, up to 14 days back.
+- **Decision:** the user reviews at about 30 shorts. At the replay's mix only about 10 of those are the later entries
+  that looked better, so 30 may not settle that question. No rule changes before then.
+- **Limits:** each short stands alone (no 2-trade cap, no daily budget), and Rule 201 is not checked (14 of the replay's
+  637 rejection shorts were under it).
 
 ## Tests (replay 2024-02-01 to 2026-12-08, one fixed definition each, 0.15% round-trip cost)
 

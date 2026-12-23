@@ -11,7 +11,7 @@ import os
 
 from tjl import sessions
 
-from . import report
+from . import report, shortwatch
 
 DIR = "weekly"
 
@@ -92,6 +92,9 @@ def build(root, day):
     gone = [d for d in iso if d not in logged]
     if gone:
         out.append(f"No missed-trades log for: {', '.join(gone)} (the 16:37 task writes it).")
+
+    # ---- rejection shorts (log only)
+    out += ["", "## Rejection shorts tracked (no orders)", shortwatch.line(shortwatch.read(root), iso)]
 
     # ---- problems
     out += ["", "## Problems"]
