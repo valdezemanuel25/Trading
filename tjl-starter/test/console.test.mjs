@@ -313,3 +313,32 @@ test("menu glass: the page loads it, it parses, and it can't reach any outside s
   assert.equal(typeof (await import("../public/glass.js")).glass, "function");
   assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|\beval\(|new Function|\bimport\(|localStorage|sessionStorage|document\.cookie|indexedDB|postMessage/);
 });
+
+test("shadow endpoint requires Access, never reuses control credentials, and only accepts GET", async () => {
+  const url = "https://tjl.example.workers.dev/api/shadow";
+  const headers = { "Cf-Access-Jwt-Assertion": await jwt({}) };
+  const env = { ...ENV, GITHUB_TOKEN: "controls-only", SHADOW_RESEARCH_TOKEN: "shadow-only" };
+  const reads = [];
+  const fake = async (url, opts) => {
+    if (url.includes("cloudflareaccess")) return certs(url);
+    reads.push([url, opts]);
+    return Response.json({protocol: "forward-b-1", days: {"2026-12-22": {}}, snapshots: {}});
+  };
+  const get = new Request(url, { headers });
+  assert.equal((await handle(new Request(url), env, fake)).status, 401);
+  assert.equal((await handle(new Request(url, { method: "POST", headers }), env, fake)).status, 404);
+  assert.equal((await handle(get, { ...env, SHADOW_RESEARCH_TOKEN: "" }, fake)).status, 503);
+  assert.equal(reads.length, 0);
+  const r = await handle(get, env, fake);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal((await r.json()).scores.length, 3);
+  assert.equal(reads.length, 1);
+  assert.equal(reads[0][1].headers.Authorization, "Bearer shadow-only");
+  const failure = await handle(get, env, async u => {
+    if (u.includes("cloudflareaccess")) return certs(u);
+    throw new Error("private details");
+  });
+  assert.equal(failure.status, 502);
+  assert.doesNotMatch(await failure.text(), /private details/);
+});
