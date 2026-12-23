@@ -1065,3 +1065,91 @@ def test_load_caps_state_wins_per_ticker(tmp_path):
     caps = load_caps(str(tmp_path))
     assert caps["NVDA"] == 1.0e12 and caps["ZZZZ"] == 5e9
     assert caps["JPM"] > 1e11                                      # not in the state file: repo snapshot
+
+
+# ---------- rejection shorts, log only (user 2026-12-23) ----------
+def _short_day(day, end="15:55"):
+    """PM high 104, top 103.8 before 10:00, then a slide: closes below VWAP at the 9:55 bar."""
+    hh, mm = map(int, end.split(":"))
+    n = (hh * 60 + mm - 570) // 5 + 1
+    rth = [(102.5, 103.8, 103.5)] * 5 + [(max(90, 102 - i * 0.1) - 0.2, max(90, 102 - i * 0.1) + 0.2,
+                                          max(90, 102 - i * 0.1)) for i in range(n - 5)]
+    return series(day, "09:00", [(102, 104, 103)] * 6, "PRE") + series(day, "09:30", rth, "RTH")
+
+
+def _short_state(tmp_path, monkeypatch, day, bars, row=None):
+    from tjlbot import shortwatch as W
+    monkeypatch.setattr(W, "FIRST_DAY", day)
+    dd = os.path.join(tmp_path, day.isoformat())
+    os.makedirs(dd, exist_ok=True)
+    spy = {"above200": True, "state": "Trend up"}
+    json.dump({"final": ["MU", "TRAP"], "spy": spy, "all_rows": {"MU": row or {}}},
+              open(os.path.join(dd, "morning.json"), "w"))
+    json.dump({"final": ["MU"]}, open(os.path.join(dd, "day.json"), "w"))
+
+    class Mk:
+        calls = 0
+
+        def _sip_end(self, want):
+            return want
+
+        def _get(self, names, tf, start, end):
+            Mk.calls += 1
+            assert names == ["MU"]                          # a trapped name is not watched
+            return {"MU": bars}
+    return W, Mk()
+
+
+def test_short_log_writes_one_line_per_watched_name_and_never_twice(tmp_path, monkeypatch):
+    W, mk = _short_state(tmp_path, monkeypatch, DAY, _short_day(DAY))
+    txt = W.update(str(tmp_path), DAY, mk)
+    x, = W.read(str(tmp_path))
+    s = x["short"]
+    assert (s["time"], s["stop"]) == ("10:00", 104.0) and s["entry"] < 103 and s["r"] > 0
+    assert s["usd"] == pytest.approx(s["r"] * 250, abs=0.2)
+    assert "MU" in txt and "So far 1 of 30" in txt
+    W.update(str(tmp_path), DAY, mk)
+    assert len(W.read(str(tmp_path))) == 1 and mk.calls == 1
+    assert "| Entered at 10:00 ET | 1 |" in open(os.path.join(tmp_path, W.SUMMARY)).read()
+
+
+def test_short_log_waits_for_complete_bars_and_picks_the_day_up_later(tmp_path, monkeypatch):
+    W, mk = _short_state(tmp_path, monkeypatch, DAY, _short_day(DAY, "14:00"))     # the report ran at 14:15
+    assert W.update(str(tmp_path), DAY, mk) is None and W.read(str(tmp_path)) == []
+    W, mk = _short_state(tmp_path, monkeypatch, DAY, _short_day(DAY))
+    W.update(str(tmp_path), DAY + dt.timedelta(days=1), mk)
+    assert [x["date"] for x in W.read(str(tmp_path))] == [DAY.isoformat()]
+
+
+def test_short_log_counts_a_late_added_name_only_from_when_it_joined(tmp_path, monkeypatch):
+    W, mk = _short_state(tmp_path, monkeypatch, DAY, _short_day(DAY), {"recheck": {"time": "10:32"}})
+    W.update(str(tmp_path), DAY, mk)
+    assert W.read(str(tmp_path))[0]["short"]["time"] == "10:35"
+
+
+def test_short_log_ignores_days_before_it_started(tmp_path, monkeypatch):
+    W, mk = _short_state(tmp_path, monkeypatch, DAY, _short_day(DAY))
+    monkeypatch.setattr(W, "FIRST_DAY", DAY + dt.timedelta(days=1))
+    assert W.update(str(tmp_path), DAY + dt.timedelta(days=1), mk) is None and mk.calls == 0
+
+
+def test_a_failing_short_log_does_not_cost_the_report_or_send_orders(tmp_path, monkeypatch):
+    from tjlbot import shortwatch
+    bot, api, mk, clk = _watch_bot(tmp_path)
+
+    def broken(*a):
+        raise RuntimeError("data down")
+    monkeypatch.setattr(shortwatch, "update", broken)
+    bot.eod()
+    assert os.path.exists(os.path.join(bot.dd, "report.md")) and bot.daily["eod_done"] and not api.submitted
+    assert any(e["kind"] == "error" and e["where"] == "eod short log" for e in _events(bot))
+
+
+def test_eod_report_shows_the_tracked_short(tmp_path, monkeypatch):
+    bot, api, mk, clk = _watch_bot(tmp_path)
+    bot.save()
+    from tjlbot import shortwatch
+    monkeypatch.setattr(shortwatch, "update", lambda *a: "MU at 10:00 ET +0.40R")
+    bot.eod()
+    assert "**Shorts tracked, no orders:** MU at 10:00 ET +0.40R" in open(os.path.join(bot.dd, "report.md")).read()
+    assert not api.submitted

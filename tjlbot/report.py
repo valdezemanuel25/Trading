@@ -258,6 +258,8 @@ def markdown(bot, touched, sims):
         rs = [t["pnl"] / t["risk_actual"] for t in closed]
         out += ["", f"**Test so far:** {len(rs)}/{30} closed trades, expectancy {sum(rs) / len(rs):+.2f}R, "
                 f"win {sum(r > 0 for r in rs) / len(rs) * 100:.0f}%, net ${sum(t['pnl'] for t in closed):+,.2f}."]
+    if d.get("short_log"):
+        out.append(f"\n**Shorts tracked, no orders:** {d['short_log']}")
     out.append(f"\n{run_check(bot, day_events(bot))}")
     out.append(f"\nOrders sent today: {d['orders']}. Full log: events.jsonl.")
     return "\n".join(out)

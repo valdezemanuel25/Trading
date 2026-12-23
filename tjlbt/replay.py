@@ -21,7 +21,7 @@ from tjl import config as C
 from tjl.webull import minutes_et
 from tjlbot import settings as S
 
-from . import levels
+from . import levels, shortside
 
 # NYSE calendar before 2026 (tjl/sessions.py covers 2026-2027 only). Added here, not in the live code.
 HOLIDAYS = {
@@ -101,8 +101,10 @@ class Replay:
         candle, the entry candle (2026-12-17, the user's stop idea from PANW 12-16). Longs unchanged.
         trigger_mode "oldhigh": one comparison variant (2026-12-22, the user asked for stronger key levels): the bot's
         rules, but with an old daily high up to 1.5% above the buy line (tjlbt/levels.py) the buy waits until price
-        breaks that old high too, and enters there."""
-        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "oldhigh"):
+        breaks that old high too, and enters there.
+        trigger_mode "pmlshort": the bot's rules mirrored into a short (2026-12-22, tjlbt/shortside.py).
+        trigger_mode "reject" / "twoway": short a watched name rejected at its buy line, alone / with the bot's buys."""
+        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "oldhigh", "pmlshort", "reject", "twoway"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
@@ -136,7 +138,8 @@ class Replay:
         if ac["session"] != prior.isoformat():
             rec["notes"].append(f"no daily bars for {prior}")
             return rec
-        step1 = ac["step1_pass"]
+        short = self.trigger_mode == "pmlshort"
+        step1 = shortside.candidates(ac) if short else ac["step1_pass"]
         pre, hist = {}, {}
         for t in step1:
             if t not in self.intra:
@@ -149,7 +152,11 @@ class Replay:
             if rth:
                 lv = ac["all"][t]["levels"]
                 lv["pdh"], lv["pdl"] = max(b["high"] for b in rth), min(b["low"] for b in rth)
-        ms = morning.run(ac, {}, pre, day, now=S.PM_DATA_TO)
+        if short:
+            final, rows = shortside.morning_scan(ac, pre, day, _m(S.PM_DATA_TO))
+            ms = {"final": final, "all_rows": rows, "spy": ac["spy"]}
+        else:
+            ms = morning.run(ac, {}, pre, day, now=S.PM_DATA_TO)
         final = list(ms["final"])
         rec.update(final=list(final), spy=ms["spy"]["state"], above200=ms["spy"]["above200"],
                    step1=len(step1))
@@ -176,7 +183,13 @@ class Replay:
                 open_now = [x for x in today if any(tt > at for _, _, tt in x["legs_out"])]
                 if len(open_now) >= S.MAX_OPEN_POSITIONS:
                     continue
-                if confirm:
+                if self.trigger_mode == "pmlshort":
+                    st = shortside.breakdown(day, rows[t], b5, hist.get(t, []), m, cur)
+                elif self.trigger_mode in ("reject", "twoway"):
+                    st = shortside.rejection(day, rows[t], b5, hist.get(t, []), m)
+                    if not st and self.trigger_mode == "twoway":
+                        st = self._trigger(day, t, rows[t], b5, hist.get(t, []), m, cur, ms["spy"])
+                elif confirm:
                     st = self._confirm(day, t, rows[t], b5, hist.get(t, []), m, cur, rec)
                 else:
                     st = self._trigger(day, t, rows[t], b5, hist.get(t, []), m, cur, ms["spy"])
@@ -191,7 +204,8 @@ class Replay:
                 if budget < S.MIN_RISK:
                     rec["notes"].append(f"{t} {m // 60}:{m % 60:02d}: budget ${budget:.0f} < ${S.MIN_RISK}")
                     continue
-                enter = self._enter_confirm if confirm else self._enter
+                enter = (self._enter_short if "ssr" in st
+                         else self._enter_confirm if confirm else self._enter)
                 tr = enter(day, t, rows[t], st, b5, min(budget, C.RISK_APLUS), ms["spy"])
                 if tr:
                     today.append(tr)
@@ -300,6 +314,13 @@ class Replay:
                 "pm_rvol": row.get("pm_rvol"), "rvol_b": st["rvol_b"], "other_version_r": {},
                 "legs_out": [(1 / 3, px, tt) for _k, px, _why, tt in exits], "price_at": price_at,
                 "level": st["level"], "entry_min": em, "stops_all": {}}
+
+    def _enter_short(self, day, t, row, st, b5, risk_cap, spy):
+        tr = shortside.enter(day, t, row, st, b5, risk_cap, shortside.risk_for(spy) if self.trigger_mode == "pmlshort"
+                             else C.risk_for("Normal", spy), self.ab_last)
+        if tr and tr["shadow"]:
+            self.ab_last = tr["version"]
+        return tr
 
     def _enter(self, day, t, row, st, b5, risk_cap, spy):
         real, shadow_v = trigger.choose(st["eligible"], self.ab_last)

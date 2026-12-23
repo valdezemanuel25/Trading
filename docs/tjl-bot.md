@@ -258,6 +258,9 @@ version B's volume rule and the premarket RVOL. Since 2026-12-10 (user-approved 
 Notion rows, a `report.md` table or a `watch` event: the missed-trades log (`missed.md`, `missed-summary.md`) is the one
 place for these results, to be judged after 20-30 trading days, not on one.
 
+**Rejection shorts, log only** (user, 2026-12-23): from 2026-12-28 the end-of-day report also logs the short the bot
+would have had on each flagged name that turned away from its buy line. It places no order; see `docs/shorts.md`.
+
 `report.md` starts with **Problems today** when there are any: errors, order errors, stops missing or adopted,
 unplanned carries, kills, stops resized, a line saying when no 9:15 plan was made (the morning job didn't run or
 crashed) and any heartbeat gap over 20 minutes between the 9:15 scan and noon (a job always runs then), so a broken day

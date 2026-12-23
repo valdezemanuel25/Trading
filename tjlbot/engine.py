@@ -20,7 +20,7 @@ from tjl import after_close, manage, morning, sessions, shadow, trigger
 from tjl import config as C
 from tjl.webull import ET, minutes_et
 
-from . import alerts, catalyst, risk, report, weekly
+from . import alerts, catalyst, risk, report, shortwatch, weekly
 from . import settings as S
 from .broker import AlpacaError
 from .market import et
@@ -849,6 +849,10 @@ class Bot:
             self.daily["watch"] = self.watch(touched)
         except Exception as e:   # noqa: BLE001  the watch-only study must never cost the day's report
             self.event("error", where="eod watch", error=repr(e), trace=traceback.format_exc(limit=3)[-600:])
+        try:
+            self.daily["short_log"] = shortwatch.update(self.root, self.day, self.mk)   # log only, never an order
+        except Exception as e:   # noqa: BLE001
+            self.event("error", where="eod short log", error=repr(e), trace=traceback.format_exc(limit=3)[-600:])
         rows = report.notion_rows(self, touched, sims)
         _save(os.path.join(self.dd, "notion_rows.json"), rows)
         with open(os.path.join(self.dd, "report.md"), "w") as f:
