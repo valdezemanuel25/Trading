@@ -102,6 +102,9 @@ class Replay:
         trade says whether the bot's volume rule passed at the breakout."""
         if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "novolume"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
+        self.min_rvol_b = C.RVOL_B
+        self.exit_options = {}
+        self.wait_close = False
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
         patch_calendar()
@@ -198,6 +201,19 @@ class Replay:
 
     def _trigger(self, day, t, row, b5, hist, m, cur, spy):
         """Breakout on bar `cur` (start minute m) and the versions whose conditions pass, or None."""
+        if self.wait_close:
+            # Evaluate the prior completed breakout using only information available then.
+            signal = next((b for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) == m - 5), None)
+            if not signal or m - 5 < self.a_start:
+                return None
+            st = self._breakout(day, t, row, b5, hist, m - 5, signal, spy)
+            if not st or signal["close"] <= st["level"]:
+                return None
+            eligible = [v for v in st["eligible"] if st["stops"][v] < cur["open"]]
+            return dict(st, m=m, entry=cur["open"], eligible=eligible) if eligible else None
+        return self._breakout(day, t, row, b5, hist, m, cur, spy)
+
+    def _breakout(self, day, t, row, b5, hist, m, cur, spy):
         pre = [b for b in b5 if b["session"] == "PRE"]
         rth_before = [b for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) < m]
         if not pre:
@@ -217,7 +233,7 @@ class Replay:
         cutoff = m - S.SIP_DELAY_MIN - 1
         rvol_b, _n = trigger.intraday_rvol(hist, day, cutoff, b5) if hist else (None, 0)
         conds = {"A": self.a_start <= m <= C.WINDOW["A"][1] and bool(row.get("a_rvol_ok")),
-                 "B": C.WINDOW["B"][0] <= m <= C.WINDOW["B"][1] and rvol_b is not None and rvol_b >= C.RVOL_B}
+                 "B": C.WINDOW["B"][0] <= m <= C.WINDOW["B"][1] and rvol_b is not None and rvol_b >= self.min_rvol_b}
         if not row.get("tradable", row.get("core")):
             return None
         eligible = [v for v in ("A", "B") if conds[v] and stops[v] < entry]
@@ -311,7 +327,8 @@ class Replay:
 
     def _sim(self, day, t, row, st, b5, v, shadow_v, qty, entry, stop, risk, outside):
         cur_m = st["m"]
-        sim = shadow.simulate(b5, day, cur_m + 5, entry, stop, v)
+        start = cur_m if self.wait_close else cur_m + 5
+        sim = shadow.simulate(b5, day, start, entry, stop, v, **self.exit_options)
         fee = shadow.fee_r(entry, stop)
         risk_actual = qty * (entry - stop)
         legs_out = [(1 / 3, px, tt) for _k, px, _why, tt in sim["exits"]]
@@ -319,7 +336,7 @@ class Replay:
         other = {}
         for w in ("A", "B"):
             if w != v and st["stops"][w] < entry:
-                s2 = shadow.simulate(b5, day, cur_m + 5, entry, st["stops"][w], w)
+                s2 = shadow.simulate(b5, day, start, entry, st["stops"][w], w, **self.exit_options)
                 other[w] = round(s2["r_gross"] - shadow.fee_r(entry, st["stops"][w]), 3)
         if shadow_v:
             self.ab_last = v       # alternation advances on paired days only (engine.enter)

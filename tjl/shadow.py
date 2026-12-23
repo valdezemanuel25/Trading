@@ -13,7 +13,7 @@ from .indicators import ema_series
 from .webull import minutes_et
 
 
-def simulate(bars, day, entry_min, entry, stop, version):
+def simulate(bars, day, entry_min, entry, stop, version, *, first_pct=None, breakeven_pct=None):
     day_bars = [b for b in bars if b["date"] == day]
     closes = [b["close"] for b in day_bars]
     e21 = ema_series(closes, 21)
@@ -45,10 +45,14 @@ def simulate(bars, day, entry_min, entry, stop, version):
                     exits.append((k, cur_stop, reason, b["t"]))
             break
         targets = [(0, 1.0), (1, 2.0)] if version == "A" else [(0, 0.75)]
+        if first_pct is not None:
+            targets[0] = (0, entry * first_pct / one_r)
         for k, rm in targets:
             if open_[k] and b["high"] >= entry + rm * one_r:
                 open_[k] = False
                 exits.append((k, entry + rm * one_r, f"Partial +{rm}R", b["t"]))
+        if breakeven_pct is not None and b["high"] >= entry + entry * breakeven_pct:
+            cur_stop = max(cur_stop, entry)  # active from the next bar, leave B trailing logic intact
         if version == "A":
             if not open_[0] and not open_[1] and open_[2] and e21[i] and b["close"] < e21[i]:
                 open_[2] = False

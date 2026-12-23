@@ -292,3 +292,33 @@ def test_levels_old_high_and_turned_away():
     assert r2["broke"] and r2["turn_broke"] and r2["after_break"] < 0
     md = levels.report([dict(r), dict(r2)], "a", "b")
     assert "| Broke the buy line | 50% of 2 | 50% of 2 | none |" in md
+
+
+def test_five_scenarios():
+    from tjlbt.five import Suite
+    day, tick, daily, intra = _gap_setup()
+    suite = Suite(daily, intra, {tick: 2e12})
+    suite.run_day(day)
+    assert len(suite.cases) == 6
+    assert all(len(c.trades) == 1 for c in suite.cases.values())
+    assert suite.trades[0]["entry_time"] == "10:00"
+    assert suite.cases["close5"].trades[0]["entry_time"] == "10:05"
+    for b in intra[tick]:
+        if b["date"] == day:
+            b["volume"] = 2000 if b["session"] == "PRE" else 30000
+    suite = Suite(daily, intra, {tick: 2e12})
+    suite.run_day(day)
+    assert [n for n, c in suite.cases.items() if c.trades] == ["volume15"]
+    assert suite.cases["volume15"].trades[0]["version"] == "B"
+
+
+def test_five_exits():
+    from tjl.shadow import simulate
+    from tjlbt.five import Suite
+    cases = Suite({}, {}, {}).cases
+    day = dt.date(2025, 6, 10)
+    bars = [_bar(day, 10, 5, 100, 101, 99, 101, 100), _bar(day, 10, 10, 101, 101, 98, 99, 100)]
+    for version in ("A", "B"):
+        for name, price in [("baseline", 99), ("partial05", 100.5), ("partial10", 101), ("breakeven10", 100)]:
+            sim = simulate(bars, day, 605, 100, 95, version, **cases[name].exit_options)
+            assert sim["exits"][0][1] == price
