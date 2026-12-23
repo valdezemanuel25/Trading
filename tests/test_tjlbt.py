@@ -280,3 +280,23 @@ def test_levels_old_high_and_turned_away():
     assert r2["broke"] and r2["turn_broke"] and r2["after_break"] < 0
     md = levels.report([dict(r), dict(r2)], "a", "b")
     assert "| Broke the buy line | 50% of 2 | 50% of 2 | none |" in md
+
+
+def test_oldhigh_variant_waits_for_the_old_high():
+    from tjlbt import levels
+    test_day, tick, daily, intra = _gap_setup()
+    base = Replay(daily, intra, {tick: 2e12})
+    base.run_day(test_day)
+    t0 = base.trades[0]
+    assert t0["old_high"] is None
+    daily[tick][-20]["high"] = old = t0["level"] * 1.01
+    runs = []
+    for mode in ("pmh", "oldhigh"):
+        rp = Replay(daily, intra, {tick: 2e12}, trigger_mode=mode)
+        rp.run_day(test_day)
+        runs.append(rp.trades)
+    (same,), (late,) = runs
+    assert same["entry"] == t0["entry"] and same["old_high"] == old        # only labelled
+    assert late["level"] == old and late["entry"] >= round(old, 4) and late["entry_time"] > same["entry_time"]
+    md = levels.compare(*runs, "a", "b")
+    assert "Wait for the old high | 1 |" in md

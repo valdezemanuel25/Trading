@@ -21,6 +21,8 @@ from tjl import config as C
 from tjl.webull import minutes_et
 from tjlbot import settings as S
 
+from . import levels
+
 # NYSE calendar before 2026 (tjl/sessions.py covers 2026-2027 only). Added here, not in the live code.
 HOLIDAYS = {
     "2023-01-02", "2023-01-16", "2023-02-20", "2023-04-07", "2023-05-29", "2023-06-19", "2023-07-04", "2023-09-04",
@@ -96,8 +98,11 @@ class Replay:
         the 21 EMA, flat at 15:50). Short: stop at the breakout candle's high, the same exits mirrored. Sizing as the
         bot's (risk / per-share risk, $25k notional cap, daily budget); trade caps as the bot's.
         trigger_mode "confirmwick": the same, but the short's stop is the high (wick) of the candle after the breakout
-        candle, the entry candle (2026-12-17, the user's stop idea from PANW 12-16). Longs unchanged."""
-        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick"):
+        candle, the entry candle (2026-12-17, the user's stop idea from PANW 12-16). Longs unchanged.
+        trigger_mode "oldhigh": one comparison variant (2026-12-22, the user asked for stronger key levels): the bot's
+        rules, but with an old daily high up to 1.5% above the buy line (tjlbt/levels.py) the buy waits until price
+        breaks that old high too, and enters there."""
+        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "oldhigh"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
@@ -208,6 +213,11 @@ class Replay:
         level = max([pmh] + [b["high"] for b in rth_before])
         if cur["high"] <= level:
             return None
+        old = levels.old_high([b for b in self.daily[t] if b["date"] < day], level)
+        if self.trigger_mode == "oldhigh" and old:
+            level = old
+            if cur["high"] <= level:
+                return None
         entry = max(level, cur["open"])
         lod = min([b["low"] for b in rth_before] + [cur["open"]])
         stops = {"A": min(pmh * 0.99, lod), "B": lod * 0.99}
@@ -221,7 +231,7 @@ class Replay:
         if not eligible:
             return None
         return {"m": m, "level": level, "entry": entry, "stops": stops, "eligible": eligible, "pmh": pmh, "rvol_b": rvol_b,
-                "lod": lod}
+                "lod": lod, "old_high": old}
 
     def _confirm(self, day, t, row, b5, hist, m, cur, rec):
         """confirm variant: bar `cur` (start minute m) is the candle after a breakout candle (start m - 5)?
@@ -325,7 +335,7 @@ class Replay:
 
         tr = {"id": f"{day}-{t}-{v}", "date": day.isoformat(), "ticker": t, "version": v, "shadow": shadow_v,
               "grade": "Normal",
-              "outside_spy_rule": outside, "entry_time": f"{cur_m // 60:02d}:{cur_m % 60:02d}",
+              "outside_spy_rule": outside, "old_high": st["old_high"], "entry_time": f"{cur_m // 60:02d}:{cur_m % 60:02d}",
               "entry_t": next(b["t"] for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) == cur_m),
               "entry": round(entry, 4), "stop": round(stop, 4), "qty": qty, "risk_planned": round(risk, 2),
               "risk_actual": round(risk_actual, 2), "r_gross": round(sim["r_gross"], 3), "fee_r": round(fee, 3),
