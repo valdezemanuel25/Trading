@@ -14,6 +14,7 @@
 
 import { verifyAccess, buildStatus, buildHistory, buildCharts, act } from "./console.js";
 import { PAGE } from "./page.js";
+import { readShadow } from "./shadow.js";
 import { backstop, backstopDue, BACKSTOP_ET, CLOSE_WINDOW_MIN } from "./backstop.js";
 import { scanCheck } from "./scancheck.js";
 
@@ -167,6 +168,15 @@ export async function handle(request, env, fetchImpl = fetch) {
     return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
   if (request.method === "GET" && url.pathname === "/api/status") return json(await cachedStatus(env, fetchImpl));
+  if (request.method === "GET" && url.pathname === "/api/shadow") {
+    if (!env.SHADOW_RESEARCH_TOKEN) return json({ message: "Shadow source not connected" }, 503);
+    try {
+      return json(await readShadow(env.SHADOW_RESEARCH_TOKEN, fetchImpl, new Date(), { id: env.ALPACA_KEY_ID, secret: env.ALPACA_SECRET_KEY }));
+    } catch {
+      // Never relay upstream response bodies, errors or credentials to the browser.
+      return json({ message: "Shadow results unavailable" }, 502);
+    }
+  }
   if (request.method === "GET" && url.pathname === "/api/history") {
     const before = url.searchParams.get("before");
     if (before && !/^\d{4}-\d{2}-\d{2}$/.test(before)) return json({ message: "Bad date" }, 400);
