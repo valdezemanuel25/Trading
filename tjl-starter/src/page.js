@@ -1,5 +1,5 @@
-// The console page served at / (behind Cloudflare Access). Edit here; it reads everything from /api/status.
-// Written as String.raw so backslashes stay as they are; the page must not contain backticks or "${".
+// The console page served at / (behind Cloudflare Access). Only interpolate static source here.
+import { SHADOW_CSS, SHADOW_SCRIPT } from "./shadow-view.js";
 export const PAGE = String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -88,6 +88,7 @@ dialog::backdrop{background:#060a0eb3}
 dialog h2{font-size:24px;font-weight:700;line-height:1.2}
 dialog p{margin-top:8px;color:var(--soft)}
 dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+${SHADOW_CSS}
 </style>
 </head>
 <body>
@@ -100,8 +101,13 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   </main>
   <main class="list" id="trades" hidden></main>
   <main class="list" id="monitored" hidden></main>
+  <main id="shadow" hidden>
+    <h1>Shadow strategies</h1>
+    <p id="shadow-state" role="status">Loading simulations…</p>
+    <div id="shadow-body"></div>
+  </main>
 </div>
-<nav class="menu" id="menu" aria-label="Pages"><div><i id="pill"><span></span></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button></div></nav>
+<nav class="menu" id="menu" aria-label="Pages"><div><i id="pill"><span></span></i><button data-tab="home" aria-current="page">Home</button><button data-tab="trades">Trades</button><button data-tab="monitored">Monitored</button><button data-tab="shadow" aria-label="Shadow strategies">Shadow</button></div></nav>
 <dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t"></h2><p id="dlg-p"></p><div><button class="btn solid" id="dlg-ok"></button><button class="btn" id="dlg-no">Cancel</button></div></dialog>
 
 <script>
@@ -235,7 +241,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function render() {
     var x = now(), halt = S.flags.halt, p = $('pause');
     set('say', x[1]); $('say').className = x[0]; set('say2', x[2]); $('start').hidden = !x[4];
-    p.hidden = !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
+    p.hidden = tab === 'shadow' || !S.sources.state.ok; p.textContent = halt ? 'Resume' : 'Pause'; p.dataset.do = halt ? 'resume' : 'pause'; p.className = 'btn' + (halt ? ' solid' : '');
     $('menu').querySelector('[data-tab=home]').className = x[0] ? 'alert' : '';   // a problem on Home shows from the other tabs too
     if (tab === 'home') { drawPlots(x[3]); drawFacts(); }
   }
@@ -268,7 +274,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   function dayText(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); }
   function page(id, title, sub, body) { $(id).innerHTML = '<h1>' + title + '</h1><p>' + sub + '</p>' + body; }
   function drawList() {
-    if (tab === 'home') return;
+    if (tab === 'home' || tab === 'shadow') return;
     var name = tab === 'trades' ? 'Trades' : 'Monitored';
     if (!H) { page(tab, name, histBad ? 'Could not load. Trying again every minute.' : 'Loading', ''); return; }
     if (tab === 'trades') {
@@ -298,6 +304,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   }
   $('monitored').addEventListener('click', function (e) { if (e.target.id === 'older') loadOlder(); });
 
+  ${SHADOW_SCRIPT}
   // ---- menu ----
   function slide() { var b = $('menu').querySelector('[aria-current]'), i = $('pill'); i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)'; }
   $('menu').addEventListener('click', function (e) {
@@ -305,9 +312,11 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (b.dataset.tab === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
     tab = b.dataset.tab;
     $('menu').querySelectorAll('button').forEach(function (x) { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-    ['home', 'trades', 'monitored'].forEach(function (id) { $(id).hidden = id !== tab; });
+    ['home', 'trades', 'monitored', 'shadow'].forEach(function (id) { $(id).hidden = id !== tab; });
+    $('pause').hidden = tab === 'shadow' || !S || !S.sources.state.ok;
     $('menu').classList.add('on'); slide(); scrollTo(0, 0);
-    if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
+    if (tab === 'shadow') loadShadow();
+    else if (tab === 'home') { if (S) render(); } else { drawList(); loadHist(); }
   });
   slide(); if (document.fonts) document.fonts.ready.then(slide);
   import('/glass.js').then(function (g) {
@@ -316,7 +325,8 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   }).catch(function (e) { console.error(e); });   // the CSS glass stays
 
   function load() {
-    if (tab !== 'home') loadHist();
+    if (tab === 'shadow') loadShadow();
+    else if (tab !== 'home') loadHist();
     get('/api/status')
       .then(function (j) { S = j; lastOk = Date.now(); render(); })
       .catch(function (e) {
