@@ -1,0 +1,3 @@
+id,date,ticker,version,shadow,outside_spy_rule,entry_time,entry,stop,qty,risk_planned,risk_actual,r_gross,fee_r,r,pnl,mfe_r,mae_r,exit_reason,exit_time,gap,pm_rvol,rvol_b,other_version_r,side,vol_ok,ssr
+2026-12-10-CIEN-A-S,2026-12-10,CIEN,A,,True,10:00,241.2,258.93,7,125.0,124.11,0.504,0.02,0.484,60.05,0.78,-0.05,Time 3:51,15:50,-0.06149479659413437,22.18843366365922,3.6324593791237354,{'B': 0.422},short,,False
+2026-12-22-LRCX-A-S,2026-12-22,LRCX,A,,True,12:25,175.51,179.51,31,125.0,124.0,-1.0,0.066,-1.066,-132.16,0.01,-1.02,Stop,13:45,-0.0744519437032386,1.626063260695607,1.0473289305605182,{'B': -0.651},short,,False

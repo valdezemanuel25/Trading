@@ -1,0 +1,23 @@
+{
+ "summary": {
+  "n": 7,
+  "days_traded": 4,
+  "wins": 2,
+  "win_rate": 0.2857142857142857,
+  "avg_win": 71.185,
+  "avg_loss": -72.66,
+  "avg_win_r": 0.626,
+  "avg_loss_r": -0.603,
+  "expectancy_r": -0.25185714285714284,
+  "total": -220.92999999999998,
+  "total_r": -1.763,
+  "profit_factor": 0.3918799889898156,
+  "max_dd": 295.97999999999996,
+  "dd_from": "2026-12-11",
+  "dd_to": "2026-12-21",
+  "max_losing_streak": 2,
+  "median_r": -0.275
+ },
+ "days": 10,
+ "errors": 0
+}
