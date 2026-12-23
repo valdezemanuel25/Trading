@@ -260,3 +260,53 @@ def test_fetch_gets_only_new_symbols(tmp_path):
     api.asked.clear()
     data.fetch(api, root, ["OLD", "NEW", "NEW2"], "1Day", "2024-01-01", "2024-01-31", log=lambda *_: None)
     assert api.asked == []                     # NEW2 had no bars that month; it is still marked done
+
+
+def _gap_down_setup():
+    """The gap-and-go day upside down: a falling stock gaps 5% down and keeps breaking its premarket low."""
+    test_day, tick, daily, intra = _gap_setup()
+    days = [b["date"] for b in daily[tick]]
+    daily[tick] = _daily(days, 200, -0.003)
+    closes = {d: daily[tick][i]["close"] for i, d in enumerate(days[1:] + [test_day])}
+    bars = _intraday(sorted({b["date"] for b in intra[tick]}), closes, test_day)
+    for b in bars:            # reflect each day around its prior close
+        x = 2 * closes[b["date"]]
+        b.update(open=x - b["open"], high=x - b["low"], low=x - b["high"], close=x - b["close"])
+    return test_day, tick, daily, {tick: bars}
+
+
+def test_pmlshort_shorts_the_break_of_the_premarket_low():
+    test_day, tick, daily, intra = _gap_down_setup()
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="pmlshort")
+    rec = rp.run_day(test_day)
+    assert rec["final"] == [tick], rec
+    t, = rp.trades
+    pml = min(b["low"] for b in intra[tick] if b["date"] == test_day and b["session"] == "PRE")
+    assert t["side"] == "short" and t["entry_time"] == "10:00" and t["entry"] <= round(pml, 4)
+    assert t["stop"] > t["entry"] and t["r"] > 0 and t["pnl"] > 0 and t["ssr"] is False
+    assert t["outside_spy_rule"] is True and t["risk_planned"] == C.RISK_NORMAL / 2     # SPY strong: half risk
+    # an exit below the entry is a gain: the legs add up to the reported gross R
+    gross = sum(leg * (t["entry"] - px) for leg, px, _ in t["legs_out"]) / (t["stop"] - t["entry"])
+    assert abs(gross - t["r_gross"]) < 0.01
+
+
+def test_pmlshort_rally_hits_the_stop_and_loses():
+    test_day, tick, daily, intra = _gap_down_setup()
+    today = [b for b in intra[tick] if b["date"] == test_day and b["session"] == "RTH"]
+    for b in today:
+        if b["t"].hour * 60 + b["t"].minute >= 10 * 60 + 5:
+            p = today[0]["open"] * 1.03
+            b.update(open=p, high=p * 1.001, low=p * 0.999, close=p)
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="pmlshort")
+    rp.run_day(test_day)
+    t, = rp.trades
+    assert t["exit_reason"] == "Stop" and t["r"] < -1 and t["pnl"] < 0
+
+
+def test_pmlshort_ignores_gap_ups_and_bot_rules_ignore_gap_downs():
+    test_day, tick, daily, intra = _gap_setup()
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="pmlshort")
+    assert rp.run_day(test_day)["final"] == [] and rp.trades == []
+    test_day, tick, daily, intra = _gap_down_setup()
+    rp = Replay(daily, intra, {tick: 2e12})
+    assert rp.run_day(test_day)["final"] == [] and rp.trades == []

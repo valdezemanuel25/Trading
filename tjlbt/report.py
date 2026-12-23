@@ -43,7 +43,9 @@ def report(rp, start, end, intra, book=None):
     days = [d for d in rp.days if "error" not in d]
     errs = [d for d in rp.days if "error" in d]
     with_names = [d for d in days if d.get("final")]
-    out = [f"# Trend Join Long: replay of the bot's current rules, {start} to {end}", ""]
+    short = rp.trigger_mode == "pmlshort"
+    title = "Mirrored short (tjlbt/shortside.py), not the bot's rules" if short else "replay of the bot's current rules"
+    out = [f"# Trend Join {'Short' if short else 'Long'}: {title}, {start} to {end}", ""]
     if not s["n"]:
         out.append(f"No trades in {len(days)} replayed days.")
         return "\n".join(out), {"summary": s}
@@ -79,7 +81,7 @@ def report(rp, start, end, intra, book=None):
                    f"for the version taken ({len(pairs)} trades).")
     if errs:
         out.append(f"Days that failed to replay: {len(errs)} (first: {errs[0]['date']}: {errs[0]['error']}).")
-    if book:
+    if book and not short:
         cmp_ = paper_vs_replay(rp, book)
         if cmp_:
             out += ["", "## Bot paper trades vs replay on the same days", "", *cmp_]
