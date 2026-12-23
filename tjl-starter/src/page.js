@@ -318,7 +318,7 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     if (!r || !r.bars.length) { box.innerHTML = ''; key.textContent = c.busy && !c.v ? 'Loading the chart' : c.bad && !c.v ? 'Could not load the chart. Trying again every minute.' : 'No prices for this chart yet.'; return; }
     var W = box.clientWidth, H = innerWidth < 820 ? 230 : 260, top = 14, bot = 22, end = W - 88, labs = [];
     var X = function (min) { return 6 + (min - 480) / 480 * (end - 6); };
-    var vals = [r.watch, r.buy].filter(Boolean); r.bars.forEach(function (b) { vals.push(b[1], b[3]); });
+    var old = r.old_high, sold = r.sellers, vals = [r.watch, r.buy, old && old.price].filter(Boolean); r.bars.forEach(function (b) { vals.push(b[1], b[3]); });
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.06 || hi * 0.01; lo -= pad; hi += pad;
     var Y = function (v) { return top + (hi - v) / (hi - lo) * (H - top - bot); };
     var level = function (v, a, b, name, c) {
@@ -329,17 +329,20 @@ dialog div{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     var first = r.bars.filter(function (b) { return b[0] + 5 <= r.at; }).pop() || r.bars[0];
     var marks = [{ m: r.at, v: r.price || first[2], f: 'var(--soft)', t: 'Put on watch at ' + mine(r.at) + (r.gap ? ', up ' + (r.gap * 100).toFixed(1) + '% from yesterday' : '') }];
     if (r.broke_at) marks.push({ m: r.broke_at, v: r.buy, f: 'var(--warn)', t: 'Crossed the buy line at ' + mine(r.broke_at) });
-    else if (r.near) marks.push({ m: r.near.at + 2.5, v: r.near.price, f: 'var(--warn)', t: 'Closest around ' + mine(r.near.at) + ', ' + usd(r.buy - r.near.price) + ' under the buy line' });
+    else if (r.near && !(sold && sold.at === r.near.at)) marks.push({ m: r.near.at + 2.5, v: r.near.price, f: 'var(--warn)', t: 'Closest once it could buy: ' + mine(r.near.at) + ', ' + usd(r.buy - r.near.price) + ' under the buy line' });
+    if (sold) marks.push({ m: sold.at + 2.5, v: sold.price, f: 'var(--down)', t: 'Sellers took over around ' + mine(sold.at) + ' at ' + usd(sold.price) + (r.near && r.near.at === sold.at ? ', ' + usd(r.buy - sold.price) + ' under the buy line' : '') + ', then down ' + (-sold.fall * 100).toFixed(1) + '% by ' + mine(sold.low_at) });
+    marks.sort(function (a, b) { return a.m - b.m; });
+    if (old) marks.push({ line: 1, f: 'var(--down)', t: 'It also turned down at ' + usd(old.price) + ' on ' + dayText(old.date).replace(/^\w+, /, '') });
     var o = '<svg height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(el.dataset.t + ' price that day. ' + marks.map(function (k) { return k.t; }).join('. ')) + '">';
     [[480, 'start'], [600, 'middle'], [960, 'end']].forEach(function (t) { o += '<text x="' + X(t[0]) + '" y="' + (H - 2) + '" text-anchor="' + t[1] + '">' + mine(t[0]).replace(/ .M/, '') + '</text>'; });
     // thin strokes are each bar's low to high: the buy line is set by a high, which the line of closes never shows
     o += '<path stroke="#fff" stroke-opacity=".35" stroke-width="1.5" d="' + r.bars.map(function (b) { return 'M' + X(b[0] + 2.5).toFixed(1) + ' ' + Y(b[1]).toFixed(1) + 'V' + Y(b[3]).toFixed(1); }).join('') + '"/>';
     o += '<polyline fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + r.bars.map(function (b) { return X(b[0] + 5).toFixed(1) + ',' + Y(b[2]).toFixed(1); }).join(' ') + '"/>';
-    o += level(r.watch, X(480), end, 'Watch line', 'var(--soft)') + level(r.buy, X(r.from), X(930), 'Buy line', 'var(--up)');
-    marks.forEach(function (k) { o += dot(X(k.m), Y(k.v), k.f, 7); });
+    o += level(r.watch, X(480), end, 'Watch line', 'var(--soft)') + level(r.buy, X(r.from), X(930), 'Buy line', 'var(--up)') + (old ? level(old.price, X(480), end, 'Old high', 'var(--down)') : '');
+    marks.forEach(function (k) { if (!k.line) o += dot(X(k.m), Y(k.v), k.f, 7); });
     PM[el.dataset.k] = { bars: r.bars.map(function (b) { return [b[0] + 5, b[2]]; }), X: X, Y: Y, end: end, H: H };
     box.innerHTML = o + sideLabels(labs, end + 12, H) + '<g class="cross"></g></svg>';
-    key.innerHTML = marks.map(function (k) { return '<p><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="' + k.f + '"/></svg>' + k.t + '</p>'; }).join('');
+    key.innerHTML = marks.map(function (k) { return '<p><svg width="14" height="14" aria-hidden="true">' + (k.line ? '<path d="M2 7h11" stroke="' + k.f + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 5"/>' : '<circle cx="7" cy="7" r="6" fill="' + k.f + '"/>') + '</svg>' + k.t + '</p>'; }).join('');
   }
   $('monitored').addEventListener('toggle', function (e) {   // toggle does not bubble, so listen on the way down
     var el = e.target; if (!el.isConnected || !el.dataset.k || !!shown[el.dataset.k] === el.open) return;
