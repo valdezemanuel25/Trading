@@ -647,6 +647,8 @@ def test_report_run_check_line_and_heartbeat_gaps(tmp_path):
     line = report.run_check(bot, ev)
     assert "9:15 scan at 09:15" in line and "heartbeats 6" in line and "10:00-11:00" in line
     assert "MISSING" in report.run_check(bot, [])
+    half = [{"ts": ts("09:15"), "kind": "plan", "final": [], "why": "half day: no new trades"}]
+    assert report.beat_gaps(half) == [] and not report.problems(half)   # Dec 24: the job ends after the plan
 
 
 def test_close_cancels_every_order_for_the_ticker(tmp_path):
