@@ -171,7 +171,7 @@ export async function handle(request, env, fetchImpl = fetch) {
   if (request.method === "GET" && url.pathname === "/api/shadow") {
     if (!env.SHADOW_RESEARCH_TOKEN) return json({ message: "Shadow source not connected" }, 503);
     try {
-      return json(await readShadow(env.SHADOW_RESEARCH_TOKEN, fetchImpl));
+      return json(await readShadow(env.SHADOW_RESEARCH_TOKEN, fetchImpl, new Date(), { id: env.ALPACA_KEY_ID, secret: env.ALPACA_SECRET_KEY }));
     } catch {
       // Never relay upstream response bodies, errors or credentials to the browser.
       return json({ message: "Shadow results unavailable" }, 502);

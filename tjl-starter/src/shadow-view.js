@@ -30,6 +30,11 @@ export const SHADOW_CSS = String.raw`
 #shadow .legs{display:grid;gap:0 26px}
 #shadow .leg{margin-top:12px}
 #shadow .leg+.leg{padding-top:12px;border-top:1px dashed var(--line)}
+#shadow .now{margin-bottom:34px}
+#shadow .now .session{margin-top:8px}
+#shadow .now ul{list-style:none;margin:8px 0 0;padding:0;font-size:15px;color:var(--soft)}
+#shadow .now li{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+#shadow .now li span:last-child{color:var(--ink);white-space:nowrap}
 #shadow details{margin-top:18px;color:var(--soft);font-size:16px}
 #shadow summary{cursor:pointer;color:var(--ink);padding:9px 0}
 #shadow details p{margin:5px 0 12px}
@@ -98,10 +103,39 @@ export const SHADOW_SCRIPT = String.raw`
           '</article>';
       }).join('') + '</div>';
   }
+  // Today as it develops: signals come from full-market bars about 20 minutes late, open prices from live IEX trades.
+  function shadowNow(v) {
+    function at(m) { return shadowTime(v, m); }
+    function hm(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+    var late = (Date.now() - Date.parse(v.updated)) / 60000 > 15 && v.cutoff < 960 && v.watchlist.length > 0;
+    var html = '<section class="now"><div class="session"><h2>Today, live test</h2></div><p>Signals through ' + at(hm(v.cutoff)) +
+      (v.cutoff < 960 ? ' · about 20 minutes behind' : '') + ' · Not in the results</p>' +
+      (late ? '<p class="warn">No update since ' + new Date(v.updated).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) + '</p>' :
+        v.problem ? '<p class="warn">The last look failed. Showing the one before.</p>' : '');
+    if (!v.watchlist.length) return html + '<p>No stocks passed the morning screen.</p></section>';
+    html += '<p>Watching ' + v.watchlist.map(function (w) {
+      return esc(w.ticker) + ' (high ' + shadowPrice(w.high) + (w.rvol == null ? '' : ', volume ' + w.rvol.toFixed(1) + 'x') + ')';
+    }).join(' and ') + '</p><div class="legs">' + v.portfolios.map(function (p) {
+      return '<article><h3>' + esc(p.version) + '</h3>' + (p.trades.map(function (t) {
+        var net = t.realized + t.open - t.cost;
+        return '<div class="leg"><div class="head"><b>' + esc(t.ticker) + '</b><strong>' + shadowPnl(net) + '</strong></div>' +
+          (t.qtyOpen > 0 ? '<p>' + Math.round(t.qtyOpen) + ' of ' + t.qty + ' shares open · ' + (t.now ? shadowPrice(t.now) + ' live IEX' : shadowPrice(t.last) + ' delayed') +
+            '</p><p>Stop ' + shadowPrice(t.stopNow == null ? t.stop : t.stopNow) + '</p><p>Closed ' + signed(t.realized) + ' · Open ' + signed(t.open) + ' · Costs ' + usd(t.cost) + '</p>' : '<p>Closed</p>') +
+          '<ul>' + t.events.map(function (e) {
+            return '<li><span>' + at(e.time) + ' ' + esc(e.what.replace('Carry (marked 15:50)', 'Closing mark').replace('Time 3:51', 'Time exit')) + '</span><span>' + shadowPrice(e.price) + '</span></li>';
+          }).join('') + '</ul></div>';
+      }).join('') || '<p>No entry yet</p>') + '</article>';
+    }).join('') + '</div>';
+    if (v.decisions.length) html += '<details id="shadow-why"' + ($('shadow-why') && $('shadow-why').open ? ' open' : '') + '><summary>Why each breakout was taken or passed</summary>' +
+      v.decisions.slice().reverse().map(function (d) {
+        return '<p><b>' + at(d.time) + ' ' + esc(d.ticker) + '</b><br>' + d.why.map(function (w, i) { return v.portfolios[i].version + ': ' + esc(w); }).join('<br>') + '</p>';
+      }).join('') + '</details>';
+    return html + '</section>';
+  }
   function drawShadow() {
     var j = shadowData, latest = j.sessions[0], selected = activeShadow();
     var open = $('shadow-rules') && $('shadow-rules').open;
-    var html = shadowTable(j);
+    var html = (j.live ? shadowNow(j.live) : '') + shadowTable(j);
     if (latest) {
       html += '<div class="session"><h2>Session</h2><select id="shadow-picker" aria-label="Shadow session">' +
         j.sessions.map(function (d, i) { return '<option value="' + d.date + '"' + (d === selected ? ' selected' : '') + '>' +
@@ -126,14 +160,15 @@ export const SHADOW_SCRIPT = String.raw`
     get('/api/shadow').then(function (j) {
       var changed = JSON.stringify(j) !== JSON.stringify(shadowData);
       shadowData = j;
-      if (changed) drawShadow();
+      if (changed || j.live) drawShadow();
       var latest = j.sessions[0];
       var stamp = latest ? '\nLast observation ' + new Date(latest.observed).toLocaleString('en-US',
         { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '';
-      var stale = latest && Date.now() - Date.parse(latest.observed) > 36 * 3600000;
+      var stale = j.unscored.length > 0;
       $('shadow-state').className = stale ? 'warn' : '';
       set('shadow-state', 'Simulation only · No orders' + (j.completed ? ' · ' + j.completed + ' full session' +
-        (j.completed === 1 ? '' : 's') : '') + stamp + (stale ? ' · More than 36 hours old' : ''));
+        (j.completed === 1 ? '' : 's') : '') + stamp + (stale ? '\nNot scored yet: ' + j.unscored.map(shadowDay).join(' and ') : '') +
+        (j.liveFailed ? '\nThe live test could not be read' : ''));
     }).catch(function (err) {
       $('shadow-state').className = 'warn';
       set('shadow-state', shadowData ? 'Update failed. Showing the last loaded simulation.' :

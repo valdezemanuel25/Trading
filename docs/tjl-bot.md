@@ -163,6 +163,8 @@ every minute.
   the bot** (shown only when the scan is missing or the bot went quiet) starts the workflow like the scheduler does. A running bot sees `HALT` within about a minute: between its
   10-minute state pushes it fetches the branch every `FLAG_CHECK_SECONDS` (60) and copies only `HALT` / `FLATTEN`
   (`tjlbot/sync.py`). Commit messages say "console: pause new trades" / "console: resume new trades", never who.
+- **Shadow:** the simulated B, B14 and B18 portfolios from Trading-Research, read only (`tjl-starter/src/shadow.js`,
+  setup in `tjl-starter/SHADOW-HANDOFF.md`). It needs its own Worker secret `SHADOW_RESEARCH_TOKEN`.
 - **Close all positions:** not in the console yet (decision pending). Use the Alpaca app, or a `FLATTEN` file.
 - **Locked by default:** every console route needs Cloudflare Access. Without the Access settings below the page
   answers "Console locked"; a missing or invalid Access token gets 401. Buttons also need the page's own request header

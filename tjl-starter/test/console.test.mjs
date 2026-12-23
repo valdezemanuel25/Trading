@@ -333,8 +333,8 @@ test("shadow endpoint requires Access, never reuses control credentials, and onl
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.equal((await r.json()).scores.length, 3);
-  assert.equal(reads.length, 1);
-  assert.equal(reads[0][1].headers.Authorization, "Bearer shadow-only");
+  assert.equal(reads.length, 2);   // the ledger and today's live file
+  for (const [, o] of reads) assert.equal(o.headers.Authorization, "Bearer shadow-only");
   const failure = await handle(get, env, async u => {
     if (u.includes("cloudflareaccess")) return certs(u);
     throw new Error("private details");

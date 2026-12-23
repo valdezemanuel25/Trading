@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readShadow, summarizeShadow } from "../src/shadow.js";
+import { readFileSync } from "node:fs";
+import { HOLIDAYS, readShadow, summarizeLive, summarizeShadow } from "../src/shadow.js";
 import { PAGE } from "../src/page.js";
 
 const start = "2026-12-23";
@@ -55,22 +56,82 @@ test("reject malformed reports instead of showing zero or double counting", () =
   }
 });
 
-test("one fixed, scoped GET and no following redirects or returning upstream errors", async () => {
-  let calls = 0;
-  const j = await readShadow("test-only", async (url, opts) => {
-    calls++;
+const LEDGER = "/repos/valdezemanuel25/Trading-Research/contents/runs/tjl-backtest/summary.json";
+const LIVEFILE = "/repos/valdezemanuel25/Trading-Research/contents/live.json";
+const NOW = new Date("2026-12-28T18:30:00Z"); // 13:30 New York
+const live = () => ({ protocol: "shadow-live-1", date: "2026-12-28", cutoff: 790, updated: "2026-12-28T13:28:00-05:00", problem: null, checks: [{ date: "2026-12-23", differences: [] }],
+  watchlist: [{ ticker: "TEST", last: 43, high: 44, rvol: 2.4 }], secret: "private",
+  portfolios: { B: [{ ticker: "TEST", entry_time: "10:05", entry: 42, stop: 40, stop_now: 42, qty: 30, qty_open: 20, last: 43, realized: 15, open_pnl: 20, cost: 1.89, risk: 60,
+    events: [{ time: "10:05", what: "Entered", price: 42, qty: 30 }, { time: "10:40", what: "Stop to breakeven", price: 42, qty: null }] }], B14: [], B18: [] },
+  decisions: [{ ticker: "TEST", time: "10:05", level: 42, rvol: 2.4, why: { B: "Entered", B14: "SPY not above open", B18: "SPY not above open or VWAP" } }] });
+
+// GitHub and Alpaca, as a Worker sees them: redirect "error" is refused at this Worker's compatibility date.
+function world({ book = empty(), today = live(), price = 45, at = "2026-12-28T18:29:30Z", log = [] } = {}) {
+  return async (url, opts = {}) => {
+    if (!["follow", "manual", undefined].includes(opts.redirect)) throw new TypeError("Invalid redirect value");
     const u = new URL(url);
-    assert.equal(u.origin, "https://api.github.com");
-    assert.equal(u.pathname, "/repos/valdezemanuel25/Trading-Research/contents/runs/tjl-backtest/summary.json");
-    assert.equal(u.searchParams.get("ref"), "research/shadow-b-b14-b18");
-    assert.equal(opts.method, "GET");
-    assert.equal(opts.redirect, "error");
-    assert.equal(opts.headers.Authorization, "Bearer test-only");
-    return Response.json(empty());
-  });
+    log.push([u, opts]);
+    if (u.origin === "https://data.alpaca.markets") return price ? Response.json({ trades: { TEST: { p: price, t: at } } }) : new Response("", { status: 500 });
+    const j = u.pathname === LEDGER ? book : u.pathname === LIVEFILE ? today : assert.fail(url);
+    return j ? Response.json(j) : new Response("", { status: 404 });
+  };
+}
+
+test("fixed, scoped GETs that work on Cloudflare, never follow redirects and never return upstream errors", async () => {
+  const log = [];
+  const j = await readShadow("test-only", world({ today: null, log }), NOW, { id: "k", secret: "s" });
   assert.equal(j.completed, 0);
-  assert.equal(calls, 1);
-  await assert.rejects(readShadow("test-only", async () => new Response("private", {status: 403})), /source unavailable/);
+  assert.equal(j.live, null);
+  assert.equal(j.liveFailed, false);
+  assert.deepEqual(log.map(([u]) => [u.origin, u.pathname, u.searchParams.get("ref")]), [
+    ["https://api.github.com", LEDGER, "research/shadow-b-b14-b18"], ["https://api.github.com", LIVEFILE, "research/shadow-live"]]);
+  for (const [, o] of log) {
+    assert.equal(o.method, "GET");
+    assert.equal(o.redirect, "manual");
+    assert.equal(o.headers.Authorization, "Bearer test-only");
+  }
+  for (const status of [403, 302]) await assert.rejects(readShadow("test-only", async () => new Response("private", { status })), /source unavailable/);
+});
+
+test("live trades are marked at the IEX price, stay out of the score and fall back to the delayed price", async () => {
+  const log = [];
+  let j = await readShadow("t", world({ log }), NOW, { id: "k", secret: "s" });
+  const t = j.live.portfolios[0].trades[0];
+  assert.deepEqual([t.now, t.open, t.realized], [45, 60, 15]);
+  assert.equal(j.scores[0].count, 0);
+  assert.doesNotMatch(JSON.stringify(j), /private/);
+  const [u, o] = log.at(-1);
+  assert.equal(u.searchParams.get("symbols") + u.searchParams.get("feed"), "TESTiex");
+  assert.equal(o.headers.Authorization, undefined);
+  for (const opts of [{ price: 0 }, { at: "2026-12-28T17:00:00Z" }]) {
+    j = await readShadow("t", world(opts), NOW, { id: "k", secret: "s" });
+    assert.deepEqual([j.live.portfolios[0].trades[0].now, j.live.portfolios[0].trades[0].open], [undefined, 20]);
+  }
+});
+
+test("a bad or old live file never hides the official results", async () => {
+  const bad = live();
+  bad.portfolios.B[0].ticker = "<b>";
+  assert.throws(() => summarizeLive(bad));
+  let j = await readShadow("t", world({ today: bad }), NOW);
+  assert.deepEqual([j.live, j.liveFailed, j.scores.length], [null, true, 3]);
+  j = await readShadow("t", world(), new Date("2026-12-29T18:30:00Z"));
+  assert.deepEqual([j.live, j.liveFailed], [null, false]);
+});
+
+test("missing sessions are named once their result is due; weekends, holidays and short days are not", () => {
+  const book = empty(), at = (iso) => summarizeShadow(book, new Date(iso)).unscored;
+  assert.deepEqual(at("2026-12-23T23:00:00Z"), []);              // 18:00 New York, not due yet
+  assert.deepEqual(at("2026-12-24T01:00:00Z"), ["2026-12-23"]);
+  book.days["2026-12-23"] = day("2026-12-23", []);
+  book.days["2026-12-24"] = { phase: "short", trades: [] };
+  assert.deepEqual(at("2026-12-28T15:00:00Z"), []);
+  assert.deepEqual(at("2026-12-30T02:00:00Z"), ["2026-12-28", "2026-12-29"]);
+});
+
+test("the holiday list matches the bot's calendar", () => {
+  const py = readFileSync(new URL("../../tjl/sessions.py", import.meta.url), "utf8").split("HOLIDAYS = {")[1].split("}")[0];
+  assert.deepEqual(HOLIDAYS, py.match(/\d{4}-\d\d-\d\d/g));
 });
 
 test("the page contains a separate shadow panel and compiles", () => {
