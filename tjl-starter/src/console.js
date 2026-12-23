@@ -257,9 +257,36 @@ const hhmm = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : nu
 const BUY_FROM = 600, BUY_TO = 930;   // tjl/config.py WINDOW: buys 10:00-15:30 ET
 const chartCache = new Map();
 
+// Where sellers stopped the stock before: its lowest daily swing high (last 126 sessions) from the buy line to 1.5% above.
+// Same rule as tjlbt/levels.py. daily = [[date, high], ...] before the day, oldest first. Information only, the bot
+// does not use it. Resting orders themselves are not in the free price feeds, so an old high stands in for them.
+export function oldHigh(daily, line) {
+  const b = daily.slice(-126);
+  const hits = b.filter(([, h], i) => i >= 2 && i < b.length - 2 && h >= line && h <= line * 1.015 &&
+    h > b[i - 1][1] && h > b[i - 2][1] && h >= b[i + 1][1] && h >= b[i + 2][1]);
+  return hits.length ? hits.reduce((a, x) => (x[1] < a[1] ? x : a)) : null;
+}
+
+// The day's high in market hours and the lowest price after it: where buyers gave up and sellers took over. Null for a drop under 2%.
+export function sellersTook(bars) {
+  const day = bars.filter(([m]) => m >= 570);
+  if (!day.length) return null;
+  const top = day.reduce((a, b) => (b[1] > a[1] ? b : a)), after = day.filter(([m]) => m > top[0]);
+  if (!after.length) return null;
+  const low = after.reduce((a, b) => (b[3] < a[3] ? b : a)), fall = low[3] / top[1] - 1;
+  return fall > -0.02 ? null : { at: top[0], price: top[1], low_at: low[0], fall };
+}
+
+async function dailyHighs(symbols, day, env, f) {
+  const start = new Date(Date.parse(`${day}T00:00:00Z`) - 190 * 86400000).toISOString().slice(0, 10);
+  const q = new URLSearchParams({ symbols: symbols.join(","), timeframe: "1Day", start, end: `${day}T00:00:00Z`, feed: "sip", adjustment: "split", limit: "10000" });
+  const bars = (await alpaca(`/v2/stocks/bars?${q}`, env, f, ALPACA_DATA)).bars || {};
+  return Object.fromEntries(Object.entries(bars).map(([s, list]) => [s, (list || []).map((b) => [b.t.slice(0, 10), num(b.h)]).filter(([d]) => d < day)]));
+}
+
 // Why the stock was put on watch and what it had to do next. r = its morning.json row, sk = its day.json "skipped" row,
-// bars = full-market bars. Minutes are New York minutes of the day.
-export function chartRow(r, sk, bars, gapMin = 0.03) {
+// bars = full-market bars, daily = its earlier daily highs. Minutes are New York minutes of the day.
+export function chartRow(r, sk, bars, gapMin = 0.03, daily = []) {
   const rc = r.recheck || {}, at = hhmm(rc.time) ?? 555;   // 9:15 = the morning plan
   const from = Math.max(BUY_FROM, at);
   // Same buy line as tjl/trigger.py: the highest price before buying could start. Without a breakout it stays there
@@ -268,7 +295,10 @@ export function chartRow(r, sk, bars, gapMin = 0.03) {
   const before = bars.filter(([m]) => m >= 570 && m + 5 <= from).map((b) => b[1]);
   const buy = isTrap(sk) || !r.pmh ? null : broke || Math.max(r.pmh, rc.level || 0, ...before);
   const near = buy && !sk ? bars.filter(([m]) => m >= from && m < BUY_TO).reduce((a, b) => (!a || b[1] > a[1] ? b : a), null) : null;
+  const old = buy ? oldHigh(daily, buy) : null;
   return {
+    old_high: old ? { date: old[0], price: old[1] } : null,
+    sellers: sellersTook(bars),
     watch: r.prior_close ? Math.max(r.prior_close * (1 + gapMin), r.pdh || 0) : null,   // up 3% and above yesterday's high
     at, price: rc.price ?? null, gap: r.gap ?? null, buy, from,
     broke_at: broke ? hhmm(sk.time) : null,
@@ -285,9 +315,9 @@ export async function buildCharts(env, date, now = new Date(), fetchImpl = fetch
   const rows = { ...((m && m.all_rows) || {}), ...((m && m.final_rows) || {}) }, skipped = (d && d.skipped) || {};
   const names = [...new Set([...((d && d.final) || []), ...Object.keys(skipped)])].filter((t) => rows[t]);
   if (!names.length) return {};
-  const bars = await sessionBars(names, date, now, env, f, true);
-  const out = Object.fromEntries(names.map((t) => [t, chartRow(rows[t], skipped[t], bars[t] || [], m.gap_min)]));
-  if (date < nyClock(now).day && names.every((t) => out[t].bars.length)) chartCache.set(date, out);
+  const [bars, daily] = await Promise.all([sessionBars(names, date, now, env, f, true), settle(dailyHighs(names, date, env, f))]);
+  const out = Object.fromEntries(names.map((t) => [t, chartRow(rows[t], skipped[t], bars[t] || [], m.gap_min, (daily.v || {})[t])]));
+  if (date < nyClock(now).day && daily.ok && names.every((t) => out[t].bars.length)) chartCache.set(date, out);
   return out;
 }
 

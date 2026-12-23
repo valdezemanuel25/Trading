@@ -260,3 +260,23 @@ def test_fetch_gets_only_new_symbols(tmp_path):
     api.asked.clear()
     data.fetch(api, root, ["OLD", "NEW", "NEW2"], "1Day", "2024-01-01", "2024-01-31", log=lambda *_: None)
     assert api.asked == []                     # NEW2 had no bars that month; it is still marked done
+
+
+def test_levels_old_high_and_turned_away():
+    from tjlbt import levels
+    days = _days(dt.date(2026, 6, 10), 12)
+    d = days[-1]
+    daily = _daily(days[:-1], 90, 0)
+    daily[4]["high"], daily[7]["high"] = 101.0, 103.0        # 101 is within 1.5% of the line, 103 is not
+    b5 = [_bar(d, 9, 0, 98, 99, 97, 98, 1)]
+    for m in range(570, 960, 5):
+        px = 99.7 if m < 605 else 98.0                       # comes within 0.5% at 10:00, closes 2% lower at 10:05
+        b5.append(_bar(d, m // 60, m % 60, px, 100.0 if m == 570 else px, px, px, 1))
+    r = levels.study_day(b5, daily)
+    assert (r["line"], r["old_high"], r["broke"], r["turned"]) == (100.0, 101.0, False, 0.0)
+    assert r["high_early"] and round(r["fall"], 4) == -0.02
+    up = [dict(b, high=101.0) if b["t"].hour == 11 else b for b in b5]
+    r2 = levels.study_day(up, daily)
+    assert r2["broke"] and r2["turn_broke"] and r2["after_break"] < 0
+    md = levels.report([dict(r), dict(r2)], "a", "b")
+    assert "| Broke the buy line | 50% of 2 | 50% of 2 | none |" in md

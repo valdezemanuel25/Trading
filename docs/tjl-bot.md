@@ -150,7 +150,10 @@ every minute.
   `console.js`). **Watch line** = 3% above yesterday's close, or yesterday's high if that is higher; the other scan rules
   (volume, the daily screen) have no line. **Buy line** = the bot's trigger from 10:00 ET, or from when the stock was added:
   the premarket high or the day's high before that, or the exact level the bot logged when it saw a breakout. Dots mark
-  when it was put on watch and where it crossed the buy line or came closest. Prices are Alpaca's full-market bars, 16
+  when it was put on watch and where it crossed the buy line or came closest. The red dot is the day's high
+  in market hours when the price then fell 2% or more (`sellersTook`). A red **Old high** line appears when an earlier daily
+  swing high (last 126 sessions) sits from the buy line to 1.5% above it (`oldHigh`). Both are information only: the bot
+  does not use them, and they are not live orders, because the free feeds carry no order book. Prices are Alpaca's full-market bars, 16
   minutes late on the free plan. Both tabs load from `/api/history`, 15 sessions at a time. An amber dot on Home means Home shows a problem.
   The menu's glass is GlassSurface from React Bits, kept in `tjl-starter/public/glass.js` and served as a plain file. If it
   can't load or the browser has no WebGL, the menu keeps a simpler CSS glass. `public/` is served without the Worker's own
