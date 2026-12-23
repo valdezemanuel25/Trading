@@ -146,7 +146,12 @@ every minute.
 - **Bottom menu (2026-12-22):** **Home** is the screen above. **Trades** lists every filled trade from `book.json`.
   **Monitored** lists every stock that was on the bot's shortlist (`day.json` `final`, at most 2 a day, plus names dropped
   for their news) and never bought, with a few words on why (`whyNot` in `console.js`). The rest of the 311-stock scan is
-  not listed. Both tabs load from `/api/history`, 15 sessions at a time. An amber dot on Home means Home shows a problem.
+  not listed. Each stock opens a chart of that day (the latest day starts open), from `/api/charts?date=` (`chartRow` in
+  `console.js`). **Watch line** = 3% above yesterday's close, or yesterday's high if that is higher; the other scan rules
+  (volume, the daily screen) have no line. **Buy line** = the bot's trigger from 10:00 ET, or from when the stock was added:
+  the premarket high or the day's high before that, or the exact level the bot logged when it saw a breakout. Dots mark
+  when it was put on watch and where it crossed the buy line or came closest. Prices are Alpaca's full-market bars, 16
+  minutes late on the free plan. Both tabs load from `/api/history`, 15 sessions at a time. An amber dot on Home means Home shows a problem.
   The menu's glass is GlassSurface from React Bits, kept in `tjl-starter/public/glass.js` and served as a plain file. If it
   can't load or the browser has no WebGL, the menu keeps a simpler CSS glass. `public/` is served without the Worker's own
   sign-in check, so nothing else goes there.

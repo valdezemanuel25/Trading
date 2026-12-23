@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { handle } from "../src/index.js";
-import { verifyAccess, buildStatus, buildHistory, whyNot, act, watchNames, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
+import { verifyAccess, buildStatus, buildHistory, buildCharts, chartRow, whyNot, act, watchNames, watchRows, ALPACA_PAPER, ALPACA_DATA } from "../src/console.js";
 
 const TEAM = "desk.cloudflareaccess.com";
 const AUD = "aud-123";
@@ -263,6 +263,46 @@ test("history: one unreadable day is counted, not fatal; an unreadable book is a
   assert.equal((await at("")).status, 401);
   assert.equal((await at("", signed)).status, 200);
   assert.equal((await at("?before=../../x", signed)).status, 400);
+});
+
+test("watched stock chart: the watch line, the buy line, and where it broke or came closest", () => {
+  const row = { prior_close: 100, pdh: 101, pmh: 104, gap: 0.04 };
+  const bars = [[565, 109, 100, 99], [570, 106, 105, 100], [595, 105, 104, 103], [600, 105.5, 105, 104], [700, 105.8, 105, 104], [930, 107, 106, 105]];
+  const quiet = chartRow(row, undefined, bars);
+  assert.equal(quiet.watch, 103);
+  assert.deepEqual([quiet.at, quiet.buy, quiet.from, quiet.broke_at], [555, 106, 600, null]);   // the high before 10:00, not a premarket or later one
+  assert.deepEqual(quiet.near, { at: 700, price: 105.8 });   // after 15:30 it no longer buys
+  const late = chartRow({ ...row, pdh: 103.5, recheck: { time: "10:32", price: 105, level: 105.9 } }, undefined, bars);
+  assert.deepEqual([late.watch, late.at, late.from, late.buy], [103.5, 632, 632, 106]);
+  const broke = chartRow(row, { why: "B: RVOL >= 2.0", time: "10:43", st: { trigger_level: 105.2 } }, bars);
+  assert.deepEqual([broke.buy, broke.broke_at, broke.near], [105.2, 643, null]);   // the line the bot wrote down
+  assert.equal(chartRow(row, { why: "catalyst trap: offering" }, bars).buy, null);
+  assert.equal(chartRow(row, undefined, [[570, 106, 105, 100], [610, 108, 107, 105]]).near, null);   // crossed, e.g. while paused
+  assert.equal(chartRow(row, undefined, []).buy, 104);
+});
+
+test("charts: one day's stocks on full-market prices, never asked for the last 15 minutes; the route is locked", async () => {
+  const asked = [], morning = { gap_min: 0.03, final_rows: { A: { prior_close: 10, pdh: 10, pmh: 10.5, gap: 0.05 } }, all_rows: {} };
+  const f = async (url) => {
+    const u = new URL(url);
+    if (u.origin === ALPACA_DATA) { asked.push(u.searchParams); return Response.json({ bars: { A: [{ t: "2026-12-01T12:55:00Z", h: 9, l: 9, c: 9 }, { t: "2026-12-01T13:00:00Z", h: 10.4, l: 10.1, c: 10.2 }] } }); }
+    const p = u.pathname.split("/contents/")[1];
+    return p.endsWith("2026-12-01/day.json") ? Response.json({ final: ["A"], skipped: {} }) : p.endsWith("2026-12-01/morning.json") ? Response.json(morning) : new Response("", { status: 404 });
+  };
+  const env = { ALPACA_KEY_ID: "kid", ALPACA_SECRET_KEY: "sec" };
+  const live = await buildCharts(env, "2026-12-01", new Date("2026-12-01T15:30:00Z"), f);
+  assert.deepEqual(live.A.bars, [[480, 10.4, 10.2, 10.1]]);   // from 8:00 ET
+  assert.equal(asked[0].get("feed"), "sip");
+  assert.equal(asked[0].get("end"), "2026-12-01T15:13:30.000Z");
+  assert.deepEqual((await buildCharts(env, "2026-12-01", new Date("2026-12-01T12:10:00Z"), f)).A.bars, []);
+  assert.equal(asked.length, 1);
+  assert.deepEqual(await buildCharts(env, "2026-11-30", new Date("2026-12-01T15:30:00Z"), f), {});
+  const at = async (q, headers = {}) => (await handle(new Request("https://tjl.example.workers.dev/api/charts" + q, { headers }), { ...ENV, ...env }, async (u) => (u.includes("cloudflareaccess") ? certs(u) : f(u)))).status;
+  const signed = { "Cf-Access-Jwt-Assertion": await jwt({}) };
+  assert.equal(await at("?date=2026-12-01"), 401);
+  assert.equal(await at("?date=2026-12-01", signed), 200);
+  assert.equal(await at("?date=../x", signed), 400);
+  assert.equal(await at("", signed), 400);
 });
 
 test("menu glass: the page loads it, it parses, and it can't reach any outside service", async () => {

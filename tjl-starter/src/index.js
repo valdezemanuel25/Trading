@@ -12,7 +12,7 @@
 // and the Cloudflare Access settings ACCESS_TEAM_DOMAIN / ACCESS_AUD (docs/tjl-bot.md, "Live console").
 // The 15:52 ET close-all backstop (src/backstop.js) uses the same Alpaca paper keys to sell; BACKSTOP_OFF=1 disables it.
 
-import { verifyAccess, buildStatus, buildHistory, act } from "./console.js";
+import { verifyAccess, buildStatus, buildHistory, buildCharts, act } from "./console.js";
 import { PAGE } from "./page.js";
 import { backstop, backstopDue, BACKSTOP_ET, CLOSE_WINDOW_MIN } from "./backstop.js";
 import { scanCheck } from "./scancheck.js";
@@ -172,6 +172,15 @@ export async function handle(request, env, fetchImpl = fetch) {
     if (before && !/^\d{4}-\d{2}-\d{2}$/.test(before)) return json({ message: "Bad date" }, 400);
     try {
       return json(await buildHistory(env, before, new Date(), fetchImpl));
+    } catch (e) {
+      return json({ message: e.message }, 502);
+    }
+  }
+  if (request.method === "GET" && url.pathname === "/api/charts") {
+    const date = url.searchParams.get("date") || "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ message: "Bad date" }, 400);
+    try {
+      return json(await buildCharts(env, date, new Date(), fetchImpl));
     } catch (e) {
       return json({ message: e.message }, 502);
     }
