@@ -26,6 +26,25 @@ Definitions are in `tjlbt/shortside.py`; tables in `runs/tjl-backtest/pmlshort/c
   fill above the best bid, so part of them could not have been filled as simulated.
 - Same biases as every replay here: today's stock list (names that did well since, which counts against shorts).
 
+## The seven "never broke out" stocks, 2026-12-14 to 12-22
+
+| Stock | Rejection short, at $125 risk |
+|---|---|
+| BB 12-14 | +$162 |
+| CRWD 12-14 | +$153 |
+| NET 12-16 | -$8 |
+| MRNA 12-17 | +$40 |
+| TWST 12-21 | -$48 |
+| HPQ 12-22 | -$53 |
+| MRNA 12-22 | -$2 |
+
+Three of seven won, +$243 in total, almost all from BB and CRWD on one day. These seven were picked because they never
+broke out, which is only known at the end of the day. MRNA 12-17 and TWST come from the replay; the other five were
+worked out by hand with the same rule on Webull 5-minute bars, because the replay had picked other names on those days
+(it does not copy the live 9:30-12:00 re-check). Each is taken alone, without the 2-trade cap or daily budget.
+
+The replay's own rejection shorts for 12-09 to 12-22: 7 trades, 2 won, -$221 (`runs/tjl-backtest/shorts-dec/`).
+
 ## Alpaca account
 
 No separate or different account. Read from the paper account on 2026-12-22 (`python -m tjlbt shortcheck`): margin
