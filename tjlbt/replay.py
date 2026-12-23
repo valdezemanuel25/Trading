@@ -99,8 +99,9 @@ class Replay:
         bot's (risk / per-share risk, $25k notional cap, daily budget); trade caps as the bot's.
         trigger_mode "confirmwick": the same, but the short's stop is the high (wick) of the candle after the breakout
         candle, the entry candle (2026-12-17, the user's stop idea from PANW 12-16). Longs unchanged.
-        trigger_mode "pmlshort": the bot's rules mirrored into a short (2026-12-22, tjlbt/shortside.py)."""
-        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "pmlshort"):
+        trigger_mode "pmlshort": the bot's rules mirrored into a short (2026-12-22, tjlbt/shortside.py).
+        trigger_mode "reject" / "twoway": short a watched name rejected at its buy line, alone / with the bot's buys."""
+        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "pmlshort", "reject", "twoway"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
@@ -181,6 +182,10 @@ class Replay:
                     continue
                 if self.trigger_mode == "pmlshort":
                     st = shortside.breakdown(day, rows[t], b5, hist.get(t, []), m, cur)
+                elif self.trigger_mode in ("reject", "twoway"):
+                    st = shortside.rejection(day, rows[t], b5, hist.get(t, []), m)
+                    if not st and self.trigger_mode == "twoway":
+                        st = self._trigger(day, t, rows[t], b5, hist.get(t, []), m, cur, ms["spy"])
                 elif confirm:
                     st = self._confirm(day, t, rows[t], b5, hist.get(t, []), m, cur, rec)
                 else:
@@ -196,7 +201,7 @@ class Replay:
                 if budget < S.MIN_RISK:
                     rec["notes"].append(f"{t} {m // 60}:{m % 60:02d}: budget ${budget:.0f} < ${S.MIN_RISK}")
                     continue
-                enter = (self._enter_short if self.trigger_mode == "pmlshort"
+                enter = (self._enter_short if "ssr" in st
                          else self._enter_confirm if confirm else self._enter)
                 tr = enter(day, t, rows[t], st, b5, min(budget, C.RISK_APLUS), ms["spy"])
                 if tr:
@@ -303,7 +308,8 @@ class Replay:
                 "level": st["level"], "entry_min": em, "stops_all": {}}
 
     def _enter_short(self, day, t, row, st, b5, risk_cap, spy):
-        tr = shortside.enter(day, t, row, st, b5, risk_cap, spy, self.ab_last)
+        tr = shortside.enter(day, t, row, st, b5, risk_cap, shortside.risk_for(spy) if self.trigger_mode == "pmlshort"
+                             else C.risk_for("Normal", spy), self.ab_last)
         if tr and tr["shadow"]:
             self.ab_last = tr["version"]
         return tr

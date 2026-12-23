@@ -1,6 +1,6 @@
-"""Mirrored short, one comparison variant (2026-12-22, the user's ask): replay trigger_mode "pmlshort".
+"""Short comparisons (2026-12-22, the user's ask). Two setups, one fixed definition each, no other settings tried.
 
-The bot's own rules turned upside down, no new thresholds:
+1. Mirrored short, replay trigger_mode "pmlshort". The bot's own rules turned upside down, no new thresholds:
   stock list  the bot's daily screen, but below the 200-day average instead of above it
   9:00        down 3%+ on the prior close, below the prior-day low, 20k+ premarket shares; at most 2 names, ranked by
               the mirrored boxes (cold sector, lower part of the 52-week range, not stretched below the 20-day), then
@@ -10,6 +10,15 @@ The bot's own rules turned upside down, no new thresholds:
   stop        A: max(premarket low x 1.01, high of day); B: high of day x 1.01
   exits       the bot's, mirrored; flat at the 15:50 open
   risk        full only when SPY is below its 200-day and not sideways, otherwise half (risk_for mirrored)
+2. Rejection at the buy line, trigger_mode "reject" (shorts only) and "twoway" (with the bot's own breakout buys):
+  stock list  the bot's own final names (gap-ups), at most 2 a day
+  signal      from 10:00 to 15:30: the first 5m candle that closes below the day's VWAP while the buy line (premarket
+              high or earlier high of day) has not been broken since 10:00, when the bot may first buy
+  entry       at that close; no volume rule
+  stop        the buy line itself: if the stock breaks out after all, the short is over
+  exits       version A's, mirrored (1/3 at 1R, 1/3 at 2R, the rest on a close above the 21 EMA); flat at 15:50
+  risk        the bot's risk_for(SPY), daily budget, 2 trades a day and one trade per name a day, shared by both sides
+
 `ssr` marks trades where the SEC short-sale rule (Rule 201: down 10%+ on the prior close, that day and the next) was on
 at the entry: a short may then only fill above the best bid, so a break-down entry like this one would often be missed.
 
@@ -21,6 +30,7 @@ import math
 
 from tjl import config as C
 from tjl import morning, shadow, trigger
+from tjl.indicators import vwap_series
 from tjl.webull import minutes_et
 from tjlbot import settings as S
 
@@ -100,10 +110,29 @@ def ssr_on(row, hist, before, entry):
     return min(b["low"] for b in rth if b["date"] == dates[-1]) <= base * (1 - SSR_DROP)
 
 
-def enter(day, t, row, st, b5, risk_cap, spy, ab_last):
+def rejection(day, row, b5, hist, m):
+    """The last completed bar (start m - 5) closes below VWAP with the buy line unbroken since 10:00, or None."""
+    pre = [b for b in b5 if b["session"] == "PRE"]
+    before = [b for b in b5 if b["session"] == "RTH" and minutes_et(b["t"]) < m]
+    if not pre or not before or minutes_et(before[-1]["t"]) != m - 5 or not row.get("tradable"):
+        return None
+    line = max(b["high"] for b in pre)
+    for b in before:
+        if b["high"] > line:
+            if minutes_et(b["t"]) >= C.WINDOW["A"][0]:
+                return None                    # it did break out while the bot could buy
+            line = b["high"]
+    entry = before[-1]["close"]
+    if entry >= vwap_series(before)[-1] or entry >= line:
+        return None
+    return {"m": m, "level": line, "entry": entry, "stops": {"A": line}, "eligible": ["A"], "rvol_b": None,
+            "sim_from": m, "ssr": ssr_on(row, hist, before, entry)}
+
+
+def enter(day, t, row, st, b5, risk_cap, risk_outside, ab_last):
     """The simulated short trade (same dict as Replay._sim's), or None when not even one share fits."""
     v, other_v = trigger.choose(st["eligible"], ab_last)
-    risk, outside = risk_for(spy)
+    risk, outside = risk_outside
     risk = min(risk, risk_cap)
     entry, stop, m = st["entry"], st["stops"][v], st["m"]
     per = stop - entry
@@ -114,14 +143,14 @@ def enter(day, t, row, st, b5, risk_cap, spy, ab_last):
     neg = [{**b, "open": -b["open"], "high": -b["low"], "low": -b["high"], "close": -b["close"]} for b in b5]
 
     def sim(w):
-        s = shadow.simulate(neg, day, m + 5, -entry, -st["stops"][w], w)
+        s = shadow.simulate(neg, day, st.get("sim_from", m + 5), -entry, -st["stops"][w], w)
         fee = C.FEE_ROUND_TRIP_EST / ((st["stops"][w] - entry) / entry)
         return s, fee
 
     s, fee = sim(v)
     other = {}
     for w in ("A", "B"):
-        if w != v and st["stops"][w] > entry:
+        if w != v and st["stops"].get(w, 0) > entry:
             s2, f2 = sim(w)
             other[w] = round(s2["r_gross"] - f2, 3)
     closes = {b["t"]: b["close"] for b in b5}
@@ -187,6 +216,33 @@ def compare(base_csv, test_csv, start, end, borrow=None):
     for t in test:
         ex.setdefault(t["exit_reason"], []).append(t["pnl"])
     out += ["", "## Short exits", "", "| Exit | Trades | Net $ |", "|---|---|---|"]
+    out += [f"| {k} | {len(v)} | ${sum(v):+,.0f} |" for k, v in sorted(ex.items())]
+    return "\n".join(out)
+
+
+def compare_twoway(base_csv, reject_csv, both_csv, start, end):
+    base, rej, both = _read(base_csv), _read(reject_csv), _read(both_csv)
+    longs = [t for t in both if t["side"] != "short"]
+    shorts = [t for t in both if t["side"] == "short"]
+    out = [f"# Two-way plan (buy the breakout, short the rejection) vs the bot's rules, replay {start} to {end}", "",
+           "One comparison, asked for on 2026-12-22. Same watched stocks as the bot. Rejection = from 10:00 ET, the "
+           "first 5-minute candle that closes below the day's VWAP while the buy line has not been broken since "
+           "10:00. Short at that close, stop at the buy line, version A's exits mirrored, flat at 15:50. The two-way "
+           "row shares the bot's 2 trades a day, one trade per stock a day and $500 daily budget. 0.15% round-trip "
+           "cost. Details in tjlbt/shortside.py. No other settings were tried.", "",
+           *HEAD, _row("Bot's rules (buys only)", summary(base)), _row("Rejection shorts only", summary(rej)),
+           _row("Two-way plan", summary(both)), _row("  its buys", summary(longs)),
+           _row("  its shorts", summary(shorts)), "", "## By year", "", *HEAD]
+    for y in sorted({t["date"][:4] for t in base + both}):
+        for name, g in (("bot's rules", base), ("shorts only", rej), ("two-way", both)):
+            out.append(_row(f"{y} {name}", summary([t for t in g if t["date"][:4] == y])))
+    out += ["", "## Rejection shorts by entry time", "", *HEAD]
+    for name, lo, hi in (("10:00", "10:00", "10:00"), ("10:05-11:00", "10:05", "11:00"), ("After 11:00", "11:05", "16:00")):
+        out.append(_row(name, summary([t for t in rej if lo <= t["entry_time"] <= hi])))
+    ex = {}
+    for t in rej:
+        ex.setdefault(t["exit_reason"], []).append(t["pnl"])
+    out += ["", "## Rejection short exits", "", "| Exit | Trades | Net $ |", "|---|---|---|"]
     out += [f"| {k} | {len(v)} | ${sum(v):+,.0f} |" for k, v in sorted(ex.items())]
     return "\n".join(out)
 

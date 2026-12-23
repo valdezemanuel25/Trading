@@ -11,7 +11,7 @@ on:
         description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py); universe = rank US stocks by dollar volume for the stock list (tjlbt/universe.py)"
         default: replay
       trigger:
-        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high; pmlshort = the rules mirrored into a short below the premarket low (comparisons)"
+        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high; shorts = the three short comparisons of tjlbt/shortside.py (comparisons)"
         default: pmh
       vix_max:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
@@ -24,7 +24,7 @@ on:
         default: ""
 
 concurrency:
-  group: tjl-backtest
+  group: tjl-backtest-${{ github.ref_name }}   # one slot per branch: a run on one branch must not cancel another's
   cancel-in-progress: true
 
 permissions:
@@ -114,7 +114,7 @@ jobs:
           python -m pip install -q pytest
           python -m pytest tests/ -q
       - name: Shorting check on the paper account (read-only)
-        if: inputs.trigger == 'pmlshort'
+        if: inputs.trigger == 'shorts'
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
@@ -137,6 +137,7 @@ jobs:
         if: inputs.vix_max != ''
         run: curl -fsSL -o vix.csv https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv && head -2 vix.csv && tail -1 vix.csv
       - name: Replay
+        if: inputs.trigger != 'shorts'
         run: |
           extra=""; [ -n "${{ inputs.vix_max }}" ] && extra="--vix vix.csv --vix-max ${{ inputs.vix_max }}"
           python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json --trigger "${{ inputs.trigger || 'pmh' }}" $extra
@@ -146,27 +147,35 @@ jobs:
       - name: Confirm-or-reverse comparison with the committed bot's-rules run
         if: inputs.trigger == 'confirm' || inputs.trigger == 'confirmwick'
         run: python -m tjlbt confirmcompare --base runs/tjl-backtest/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
-      - name: Mirrored-short comparison with the committed 311-name bot's-rules run
-        if: inputs.trigger == 'pmlshort'
+      - name: Short comparisons with the committed 311-name bot's-rules run
+        if: inputs.trigger == 'shorts'
         run: |
-          cp borrow.json out/
-          python -m tjlbt shortcompare --base runs/tjl-backtest/list311/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --borrow borrow.json --out out/compare.md
+          python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --trigger pmlshort reject twoway
+          cmp="python -m tjlbt shortcompare --base runs/tjl-backtest/list311/trades.csv --start $REPLAY_FROM --end $REPLAY_TO"
+          $cmp --test out/pmlshort/trades.csv --borrow borrow.json --out out/pmlshort/compare.md
+          $cmp --test out/reject/trades.csv --both out/twoway/trades.csv --out out/twoway/compare.md
+          cp borrow.json out/pmlshort/
       - uses: actions/upload-artifact@v4
         with:
           name: tjl-backtest
           path: out
       - name: Commit the results
         run: |
+          if [ "${{ inputs.trigger }}" = "shorts" ]; then
+            for t in pmlshort reject twoway; do
+              mkdir -p runs/tjl-backtest/$t
+              (cd out/$t && cp $(ls | grep -v days.jsonl) "$GITHUB_WORKSPACE/runs/tjl-backtest/$t/")
+            done
+          else
           dest=runs/tjl-backtest; [ "${{ inputs.trigger }}" = "or15" ] && dest=runs/tjl-backtest/or15
           [ "${{ inputs.trigger }}" = "confirm" ] && dest=runs/tjl-backtest/confirm
           [ "${{ inputs.trigger }}" = "confirmwick" ] && dest=runs/tjl-backtest/confirmwick
-          [ "${{ inputs.trigger }}" = "pmlshort" ] && dest=runs/tjl-backtest/pmlshort
           [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
           [ -n "${{ inputs.dest }}" ] && dest=runs/tjl-backtest/${{ inputs.dest }}
           mkdir -p "$dest"
           cp out/report.md out/trades.csv out/summary.json "$dest"/
           [ -f out/compare.md ] && cp out/compare.md "$dest"/
-          [ -f out/borrow.json ] && cp out/borrow.json "$dest"/
+          fi
           git config user.name "tjl-backtest"
           git config user.email "tjl-backtest@users.noreply.github.com"
           git add runs/tjl-backtest

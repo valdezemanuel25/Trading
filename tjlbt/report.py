@@ -43,9 +43,10 @@ def report(rp, start, end, intra, book=None):
     days = [d for d in rp.days if "error" not in d]
     errs = [d for d in rp.days if "error" in d]
     with_names = [d for d in days if d.get("final")]
-    short = rp.trigger_mode == "pmlshort"
-    title = "Mirrored short (tjlbt/shortside.py), not the bot's rules" if short else "replay of the bot's current rules"
-    out = [f"# Trend Join {'Short' if short else 'Long'}: {title}, {start} to {end}", ""]
+    short = rp.trigger_mode in ("pmlshort", "reject", "twoway")
+    title = (f"Short comparison {rp.trigger_mode} (tjlbt/shortside.py), not the bot's rules" if short
+             else "Trend Join Long: replay of the bot's current rules")
+    out = [f"# {title}, {start} to {end}", ""]
     if not s["n"]:
         out.append(f"No trades in {len(days)} replayed days.")
         return "\n".join(out), {"summary": s}

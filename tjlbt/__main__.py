@@ -40,8 +40,7 @@ def load_all(root):
     return {s: b for s, b in daily.items() if b}, {s: b for s, b in intra.items() if b}
 
 
-def replay(a):
-    daily, intra = load_all(a.data)
+def replay(a, mode, daily, intra):
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
     caps = caps.get("caps", caps)
@@ -49,7 +48,7 @@ def replay(a):
     if a.vix:
         from . import vix as V
         vix = V.load(a.vix)
-    rp = Replay(daily, intra, caps, trigger_mode=a.trigger, vix=vix, vix_max=a.vix_max)
+    rp = Replay(daily, intra, caps, trigger_mode=mode, vix=vix, vix_max=a.vix_max)
     d = dt.date.fromisoformat(a.start)
     end = dt.date.fromisoformat(a.end)
     from tjl import sessions
@@ -65,25 +64,32 @@ def replay(a):
         if n % 50 == 0:
             print(f"{d}: {len(rp.trades)} trades so far", file=sys.stderr)
         d = sessions.next_trading_day(d)
-    return rp, intra
+    return rp
 
 
 def cmd_run(a):
-    rp, intra = replay(a)
+    """Several --trigger modes share one load of the bars (they fill most of a runner's memory): one subfolder each."""
+    daily, intra = load_all(a.data)
+    for mode in a.trigger:
+        out = os.path.join(a.out, mode) if len(a.trigger) > 1 else a.out
+        write_run(a, replay(a, mode, daily, intra), intra, out)
+
+
+def write_run(a, rp, intra, out):
     book = None
     if a.book:
         with open(a.book) as f:
             book = json.load(f)
-    os.makedirs(a.out, exist_ok=True)
-    stats.write_csv(os.path.join(a.out, "trades.csv"), rp.trades)
-    with open(os.path.join(a.out, "days.jsonl"), "w") as f:
+    os.makedirs(out, exist_ok=True)
+    stats.write_csv(os.path.join(out, "trades.csv"), rp.trades)
+    with open(os.path.join(out, "days.jsonl"), "w") as f:
         for r in rp.days:
             f.write(json.dumps(r, default=str) + "\n")
     from .report import report
     md, summ = report(rp, a.start, a.end, intra, book)
-    with open(os.path.join(a.out, "summary.json"), "w") as f:
+    with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(summ, f, indent=1, default=str)
-    with open(os.path.join(a.out, "report.md"), "w") as f:
+    with open(os.path.join(out, "report.md"), "w") as f:
         f.write(md + "\n")
     print(md)
 
@@ -100,11 +106,12 @@ def main(argv=None):
     r.add_argument("--start", required=True)
     r.add_argument("--end", required=True)
     r.add_argument("--out", required=True)
-    r.add_argument("--trigger", default="pmh", choices=["pmh", "or15", "confirm", "confirmwick", "pmlshort"],
+    r.add_argument("--trigger", nargs="+", default=["pmh"], choices=["pmh", "or15", "confirm", "confirmwick", "pmlshort", "reject", "twoway"],
                    help="pmh = the bot's rules; or15 = 15-min opening range high as the trigger, A from 9:45; "
                         "confirm = confirm-or-reverse on the candle after the breakout (long or short); "
                         "confirmwick = the same, short stop at the next candle's high; pmlshort = the rules "
-                        "mirrored into a short below the premarket low (tjlbt/shortside.py)")
+                        "mirrored into a short below the premarket low; reject / twoway = short a rejection at the buy line, "
+                        "alone / with the bot's buys (tjlbt/shortside.py)")
     r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
     r.add_argument("--vix", help="Cboe VIX_History.csv (tjlbt/vix.py)")
     r.add_argument("--vix-max", type=float, help="with --vix: skip days whose prior VIX close is above this")
@@ -126,6 +133,7 @@ def main(argv=None):
     for k in ("--base", "--test", "--start", "--end", "--out"):
         sc.add_argument(k, required=True)
     sc.add_argument("--borrow", help="output of shortcheck")
+    sc.add_argument("--both", help="trades.csv of twoway: --test is then the reject run")
     k = sub.add_parser("shortcheck", help="may the paper account short, and which names can be borrowed (read-only)")
     k.add_argument("--out", required=True)
     d = sub.add_parser("day", help="one past day through the bot's own code (tjlbt/dayrun.py)")
@@ -163,7 +171,8 @@ def cmd_shortcompare(a):
     if a.borrow:
         with open(a.borrow) as f:
             borrow = json.load(f)
-    md = shortside.compare(a.base, a.test, a.start, a.end, borrow)
+    md = (shortside.compare_twoway(a.base, a.test, a.both, a.start, a.end) if a.both
+          else shortside.compare(a.base, a.test, a.start, a.end, borrow))
     with open(a.out, "w") as f:
         f.write(md + "\n")
     print(md)
