@@ -24,7 +24,7 @@ on:
         default: ""
 
 concurrency:
-  group: tjl-backtest
+  group: tjl-backtest-${{ github.ref_name }}   # one slot per branch: a run on one branch must not cancel another's
   cancel-in-progress: true
 
 permissions:
