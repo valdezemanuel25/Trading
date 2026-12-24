@@ -99,12 +99,16 @@ class Replay:
         bot's (risk / per-share risk, $25k notional cap, daily budget); trade caps as the bot's.
         trigger_mode "confirmwick": the same, but the short's stop is the high (wick) of the candle after the breakout
         candle, the entry candle (2026-12-17, the user's stop idea from PANW 12-16). Longs unchanged.
+        trigger_mode "novolume": one comparison variant (2026-12-22, the user asked if weak volume holds the bot back):
+        the bot's rules, but a breakout that fails both volume conditions is bought too, as version A. vol_ok on each
+        trade says whether the bot's volume rule passed at the breakout.
         trigger_mode "oldhigh": one comparison variant (2026-12-22, the user asked for stronger key levels): the bot's
         rules, but with an old daily high up to 1.5% above the buy line (tjlbt/levels.py) the buy waits until price
         breaks that old high too, and enters there.
         trigger_mode "pmlshort": the bot's rules mirrored into a short (2026-12-22, tjlbt/shortside.py).
         trigger_mode "reject" / "twoway": short a watched name rejected at its buy line, alone / with the bot's buys."""
-        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "oldhigh", "pmlshort", "reject", "twoway"):
+        if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "oldhigh", "pmlshort", "reject", "twoway",
+                                "novolume"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
@@ -242,10 +246,13 @@ class Replay:
         if not row.get("tradable", row.get("core")):
             return None
         eligible = [v for v in ("A", "B") if conds[v] and stops[v] < entry]
+        vol_ok = bool(eligible)
+        if not eligible and self.trigger_mode == "novolume" and stops["A"] < entry and not (conds["A"] or conds["B"]):
+            eligible = ["A"]
         if not eligible:
             return None
         return {"m": m, "level": level, "entry": entry, "stops": stops, "eligible": eligible, "pmh": pmh, "rvol_b": rvol_b,
-                "lod": lod, "old_high": old}
+                "lod": lod, "old_high": old, "vol_ok": vol_ok}
 
     def _confirm(self, day, t, row, b5, hist, m, cur, rec):
         """confirm variant: bar `cur` (start minute m) is the candle after a breakout candle (start m - 5)?
@@ -364,6 +371,7 @@ class Replay:
               "mae_r": round(sim["mae_r"], 2), "exit_reason": sim["final_reason"],
               "exit_time": sim["final_time"].strftime("%H:%M"), "status": "closed", "gap": row.get("gap"),
               "pm_rvol": row.get("pm_rvol"), "rvol_b": st["rvol_b"], "other_version_r": other,
+              "vol_ok": st["vol_ok"],
               "legs_out": legs_out, "price_at": price_at,
               "level": st["level"], "entry_min": cur_m, "stops_all": dict(st["stops"])}
         return tr

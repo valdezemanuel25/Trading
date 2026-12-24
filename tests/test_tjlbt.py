@@ -120,6 +120,18 @@ def test_or15_variant_uses_opening_range_high_from_945():
     assert all(x["entry_time"] >= "10:00" for x in rp2.trades)
 
 
+def test_novolume_variant_buys_what_the_volume_rule_blocks():
+    test_day, tick, daily, intra = _gap_setup()
+    for b in intra[tick]:
+        if b["date"] == test_day:
+            b["volume"] = 2_000 if b["session"] == "PRE" else 20_000    # same as every other day: RVOL 1 on both rules
+    rp = Replay(daily, intra, {tick: 2e12})
+    assert rp.run_day(test_day)["final"] == [tick] and not rp.trades
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="novolume")
+    rp.run_day(test_day)
+    assert [(t["entry_time"], t["version"], t["vol_ok"]) for t in rp.trades] == [("10:00", "A", False)]
+
+
 def test_summary_drawdown():
     tr = [{"pnl": p, "r": p / 100, "date": f"2025-01-0{i + 1}"} for i, p in enumerate([100, -50, -80, 40, 200])]
     s = stats.summary(tr)
