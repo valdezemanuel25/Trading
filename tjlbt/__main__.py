@@ -240,6 +240,10 @@ def main(argv=None):
     for x in ("--data", "--state", "--start", "--end", "--out"):
         lc.add_argument(x, required=True)
     lc.add_argument("--news")
+    wk = sub.add_parser("weekcheck", help="add the last week to the live-against-replay log on tjl-state")
+    wk.add_argument("--state", required=True)
+    wk.add_argument("--data")
+    wk.add_argument("--news")
     pl = sub.add_parser("plan", help="stop a run whose test was not written down first (tjlbt/plans.py)")
     pl.add_argument("--table", action="store_true", help="only write tests.md again after an edit of tests.json")
     for x in ("--test", "--mode", "--trigger", "--vix-max", "--start", "--end"):
@@ -252,7 +256,7 @@ def main(argv=None):
     {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare,
      "confirmcompare": cmd_confirmcompare, "universe": cmd_universe, "levels": cmd_levels,
      "shortcompare": cmd_shortcompare, "shortcheck": cmd_shortcheck, "livecheck": cmd_livecheck,
-     "plan": cmd_plan, "score": cmd_score}[a.cmd](a)
+     "plan": cmd_plan, "score": cmd_score, "weekcheck": cmd_weekcheck}[a.cmd](a)
 
 
 def cmd_livecheck(a):
@@ -264,6 +268,25 @@ def cmd_livecheck(a):
     with open(a.out, "w") as f:
         f.write(md + "\n")
     print(md)
+
+
+def cmd_weekcheck(a):
+    """Add the days since the last check to the live-against-replay log. Without --data: only tell the workflow which days."""
+    from . import livecheck
+    log = livecheck.read_log(a.state)
+    span = livecheck.span(log, livecheck.today())
+    print("days to add:", " to ".join(span) if span else "none")
+    if not a.data:
+        if span and os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write(f"end={span[1]}\n")
+        return
+    if not span:
+        return
+    a.start, a.end = span
+    book, live = livecheck.load(a.state, *span)
+    rp = replay(a, names_on=livecheck.names_on, mode="pmh", ab_last=livecheck.ab_last(book, a.start))
+    print(livecheck.write_log(a.state, log, livecheck.day_rows(rp, book, live, *span)))
 
 
 def cmd_vixcompare(a):

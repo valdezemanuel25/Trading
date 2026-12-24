@@ -144,7 +144,7 @@ def gain(base, new, days):
     total = sum(by.values())
     var = (sum(x * x for x in by.values()) - total * total / days) / (days - 1)
     half = 1.96 * math.sqrt(max(var, 0.0) * days)
-    return total, total - half, total + half
+    return tuple(round(x, 6) + 0.0 for x in (total, total - half, total + half))     # + 0.0: no "-0.0"
 
 
 def verdict(total, low, mark):

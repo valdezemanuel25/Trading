@@ -514,6 +514,6 @@ def test_bars_and_replay_workflows_share_one_store():
     import os
     import re
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".github", "workflows")
-    texts = [open(os.path.join(root, f)).read() for f in ("tjl-bars.yml", "tjl-backtest.yml")]
+    texts = [open(os.path.join(root, f)).read() for f in ("tjl-bars.yml", "tjl-backtest.yml", "tjl-live-vs-replay.yml")]
     for pattern in (r'FETCH_FROM: "([\d-]+)"', r"(tjlbt-bars-v\d+)"):
         assert len({m for t in texts for m in re.findall(pattern, t)}) == 1
