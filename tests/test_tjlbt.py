@@ -274,6 +274,125 @@ def test_fetch_gets_only_new_symbols(tmp_path):
     assert api.asked == []                     # NEW2 had no bars that month; it is still marked done
 
 
+def _gap_down_setup():
+    """The gap-and-go day upside down: a falling stock gaps 5% down and keeps breaking its premarket low."""
+    test_day, tick, daily, intra = _gap_setup()
+    days = [b["date"] for b in daily[tick]]
+    daily[tick] = _daily(days, 200, -0.003)
+    closes = {d: daily[tick][i]["close"] for i, d in enumerate(days[1:] + [test_day])}
+    bars = _intraday(sorted({b["date"] for b in intra[tick]}), closes, test_day)
+    for b in bars:            # reflect each day around its prior close
+        x = 2 * closes[b["date"]]
+        b.update(open=x - b["open"], high=x - b["low"], low=x - b["high"], close=x - b["close"])
+    return test_day, tick, daily, {tick: bars}
+
+
+def test_pmlshort_shorts_the_break_of_the_premarket_low():
+    test_day, tick, daily, intra = _gap_down_setup()
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="pmlshort")
+    rec = rp.run_day(test_day)
+    assert rec["final"] == [tick], rec
+    t, = rp.trades
+    pml = min(b["low"] for b in intra[tick] if b["date"] == test_day and b["session"] == "PRE")
+    assert t["side"] == "short" and t["entry_time"] == "10:00" and t["entry"] <= round(pml, 4)
+    assert t["stop"] > t["entry"] and t["r"] > 0 and t["pnl"] > 0 and t["ssr"] is False
+    assert t["outside_spy_rule"] is True and t["risk_planned"] == C.RISK_NORMAL / 2     # SPY strong: half risk
+    # an exit below the entry is a gain: the legs add up to the reported gross R
+    gross = sum(leg * (t["entry"] - px) for leg, px, _ in t["legs_out"]) / (t["stop"] - t["entry"])
+    assert abs(gross - t["r_gross"]) < 0.01
+
+
+def test_pmlshort_rally_hits_the_stop_and_loses():
+    test_day, tick, daily, intra = _gap_down_setup()
+    today = [b for b in intra[tick] if b["date"] == test_day and b["session"] == "RTH"]
+    for b in today:
+        if b["t"].hour * 60 + b["t"].minute >= 10 * 60 + 5:
+            p = today[0]["open"] * 1.03
+            b.update(open=p, high=p * 1.001, low=p * 0.999, close=p)
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="pmlshort")
+    rp.run_day(test_day)
+    t, = rp.trades
+    assert t["exit_reason"] == "Stop" and t["r"] < -1 and t["pnl"] < 0
+
+
+def test_pmlshort_ignores_gap_ups_and_bot_rules_ignore_gap_downs():
+    test_day, tick, daily, intra = _gap_setup()
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="pmlshort")
+    assert rp.run_day(test_day)["final"] == [] and rp.trades == []
+    test_day, tick, daily, intra = _gap_down_setup()
+    rp = Replay(daily, intra, {tick: 2e12})
+    assert rp.run_day(test_day)["final"] == [] and rp.trades == []
+
+
+def _rejected(intra, tick, test_day, back_above_line=False):
+    """The gap day tops before 10:00 and then slides 0.2% a bar (or, from 11:00, breaks out after all)."""
+    today = [b for b in intra[tick] if b["date"] == test_day and b["session"] == "RTH"]
+    line = max(b["high"] for b in intra[tick] if b["date"] == test_day and b["session"] == "PRE")
+    p = today[5]["close"]
+    for b in today:
+        m = b["t"].hour * 60 + b["t"].minute
+        if m < 9 * 60 + 55:
+            continue
+        o, p = p, p * 0.998
+        if back_above_line and m >= 11 * 60:
+            o = p = line * 1.02
+        b.update(open=o, high=max(o, p) * 1.0002, low=min(o, p) * 0.9998, close=p)
+    return line
+
+
+def test_reject_shorts_a_watched_name_below_vwap_with_the_line_as_stop():
+    test_day, tick, daily, intra = _gap_setup()
+    line = _rejected(intra, tick, test_day)
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="reject")
+    rp.run_day(test_day)
+    t, = rp.trades
+    b955 = next(b for b in intra[tick] if b["date"] == test_day and (b["t"].hour, b["t"].minute) == (9, 55))
+    assert t["side"] == "short" and t["entry_time"] == "10:00" and t["entry"] == round(b955["close"], 4)
+    assert t["stop"] == round(line, 4) and t["pnl"] > 0
+
+
+def test_reject_is_stopped_at_the_line_and_a_breakout_is_never_shorted():
+    test_day, tick, daily, intra = _gap_setup()
+    line = _rejected(intra, tick, test_day, back_above_line=True)
+    b = next(b for b in intra[tick] if b["date"] == test_day and (b["t"].hour, b["t"].minute) == (9, 55))
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="reject")
+    rp.run_day(test_day)
+    t, = rp.trades
+    assert t["pnl"] < 0 or t["mfe_r"] >= 1
+    assert all(px <= line + 1e-6 for _, px, _ in t["legs_out"]) and b["close"] < line
+    test_day, tick, daily, intra = _gap_setup()          # breaks out at 10:00: shorts nothing, two-way buys it
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="reject")
+    rp.run_day(test_day)
+    assert [x for x in rp.trades if x["entry_time"] > "10:00"] == []
+
+
+def test_twoway_buys_the_breakout_when_there_was_no_rejection():
+    test_day, tick, daily, intra = _gap_setup()
+    for b in intra[tick]:       # hold above VWAP into 10:00
+        if b["date"] == test_day and (b["t"].hour, b["t"].minute) == (9, 55):
+            b["close"] = b["high"]
+    base = Replay(daily, intra, {tick: 2e12})
+    base.run_day(test_day)
+    rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="twoway")
+    rp.run_day(test_day)
+    assert [(t["entry"], t["pnl"]) for t in rp.trades] == [(t["entry"], t["pnl"]) for t in base.trades] != []
+
+
+def test_fetch_waits_out_the_rate_limit(monkeypatch):
+    from tjlbot.broker import AlpacaError
+    calls, naps = [], []
+
+    class Api:
+        def bars(self, *a):
+            calls.append(a)
+            if len(calls) == 1:
+                raise AlpacaError("too many requests", 429)
+            return {"X": []}
+
+    monkeypatch.setattr(data.time, "sleep", naps.append)
+    assert data._bars(Api(), ["X"], "5Min", "a", "b", lambda s: None) == {"X": []} and naps == [60]
+
+
 def test_levels_old_high_and_turned_away():
     from tjlbt import levels
     days = _days(dt.date(2026, 6, 10), 12)
@@ -292,3 +411,23 @@ def test_levels_old_high_and_turned_away():
     assert r2["broke"] and r2["turn_broke"] and r2["after_break"] < 0
     md = levels.report([dict(r), dict(r2)], "a", "b")
     assert "| Broke the buy line | 50% of 2 | 50% of 2 | none |" in md
+
+
+def test_oldhigh_variant_waits_for_the_old_high():
+    from tjlbt import levels
+    test_day, tick, daily, intra = _gap_setup()
+    base = Replay(daily, intra, {tick: 2e12})
+    base.run_day(test_day)
+    t0 = base.trades[0]
+    assert t0["old_high"] is None
+    daily[tick][-20]["high"] = old = t0["level"] * 1.01
+    runs = []
+    for mode in ("pmh", "oldhigh"):
+        rp = Replay(daily, intra, {tick: 2e12}, trigger_mode=mode)
+        rp.run_day(test_day)
+        runs.append(rp.trades)
+    (same,), (late,) = runs
+    assert same["entry"] == t0["entry"] and same["old_high"] == old        # only labelled
+    assert late["level"] == old and late["entry"] >= round(old, 4) and late["entry_time"] > same["entry_time"]
+    md = levels.compare(*runs, "a", "b")
+    assert "Wait for the old high | 1 |" in md

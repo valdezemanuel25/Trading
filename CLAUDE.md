@@ -59,6 +59,7 @@ Worker also serves a live console (`tjl-starter/src/console.js`, `page.js`; behi
 - State on `tjl-state` (a public branch): `runs/tjl-bot/book.json` (all trades across days) and
   `runs/tjl-bot/<date>/{day.json, events.jsonl, morning.json, after_close.json, report.md, notion_rows.json}`.
   `runs/tjl-bot/weekly/<Monday>.md` is the week-to-date summary (`tjlbot/weekly.py`; trades, missed trades, problems).
+  `short-log.jsonl` / `short-summary.md` track the rejection short, log only, no orders (`tjlbot/shortwatch.py`, `docs/shorts.md`).
   `caps.json` and `earnings.json` at its root are refreshed by a Claude scheduled task at 16:37 ET, which also writes
   the Notion "TJL Trades" rows from `notion_rows.json` and runs the Webull cross-check.
   It also runs the daily missed-trades log (`docs/missed-trades-routine.md`; `missed-log.jsonl`, `missed-summary.md`):

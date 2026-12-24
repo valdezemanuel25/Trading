@@ -8,8 +8,10 @@ import csv
 import datetime as dt
 import gzip
 import os
+import time
 
 from tjl.webull import ET
+from tjlbot.broker import AlpacaError
 from tjlbot.market import _session
 
 TF_DIR = {"5Min": "5m", "1Day": "1d"}
@@ -63,6 +65,18 @@ def _dicts(rows, tf):
     return out
 
 
+def _bars(api, chunk, tf, start, end, log, tries=10):
+    """api.bars, waiting a minute when the account's shared 200-calls-a-minute limit is used up (HTTP 429)."""
+    for i in range(tries):
+        try:
+            return api.bars(chunk, tf, start, end, "sip", "split")
+        except AlpacaError as e:
+            if e.code != 429 or i == tries - 1:
+                raise
+            log("rate limit: waiting 60 s")
+            time.sleep(60)
+
+
 def fetch(api, root, symbols, tf, start, end, log=print):
     """Pull bars month by month (keeps each request's pages small and lets a rerun skip finished months).
     `.done` records "<month range> <symbol>" per finished symbol, so a longer stock list fetches only the new names.
@@ -81,7 +95,7 @@ def fetch(api, root, symbols, tf, start, end, log=print):
                 (key in done and os.path.exists(_path(root, tf, s, f"{m:%Y-%m}"))))]
         for i in range(0, len(todo), 25):
             chunk = todo[i:i + 25]
-            raw = api.bars(chunk, tf, f"{a}T00:00:00Z", f"{b}T23:59:59Z", "sip", "split")
+            raw = _bars(api, chunk, tf, f"{a}T00:00:00Z", f"{b}T23:59:59Z", log)
             for s in chunk:
                 if raw.get(s):
                     save(root, tf, s, f"{m:%Y-%m}", raw[s])
