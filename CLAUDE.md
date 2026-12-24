@@ -51,7 +51,8 @@ only the bot's own rules (`pmh`, `dayonly`) and `livecheck` run without one.
 1. Read `tests.md` first: the idea may have been tried. Ask the user before a new idea; no parameter searches.
 2. Add an entry at the end of `tests.json`: `id` (also the result folder), `kind` "test", `written` (date), `question`, `rule`
    (exact, one version), `trigger` (and `vix_max`, or `mode` "levels"), `start`, `end`, `pass_gain_r`: the R it must gain over
-   the bot's rules in the whole period. If the branch changes `tjl/`, the stock list or the cost, name that in
+   the bot's rules in the whole period, `trades`: how many it expects, and `shared`: the part of the bot's trades it keeps (0-1). A
+   test that is too small for its question is refused (`plans.size`; `python3 -m tjlbt plan --effect 0.1` gives the number). If the branch changes `tjl/`, the stock list or the cost, name that in
    `changes` (keys of `tjlbt/runinfo.MUST_MATCH`). Run `python3 -m tjlbt plan --table`, commit and push.
 3. Start the workflow with the input `test` = the id. It scores the result against the pass mark and commits it into the log.
 - One test at a time, one look per test. A repeat, also after a bug fix, is a new entry. Never edit a plan after its run.

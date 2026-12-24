@@ -6,6 +6,8 @@ baseline, gives the verdict by the pass mark and writes it into the log, so fail
 
 The dates since 2017 were already used to try thousands of ideas. A good result on them can only earn a forward test on
 new days; it proves nothing.
+
+A plan also says how many trades it expects, and `check` refuses a test that is too small for its question (`needed`).
 """
 import csv
 import datetime as dt
@@ -17,11 +19,14 @@ from tjl import sessions
 
 from . import runinfo
 from .replay import patch_calendar
-from .stats import range_text, summary
+from .stats import r_range, range_text, summary
 
 DIR = os.path.join(runinfo.HERE, "runs", "tjl-backtest")
 FREE = ("pmh", "dayonly")            # the baselines: the bot's own rules
 NEEDED = {"test": ("question", "rule", "trigger", "start", "end", "pass_gain_r"), "baseline": ("question", "rule")}
+SEEN = 1.96 + 0.84      # a real gain of this many standard errors shows up as "more than zero" (95% range) in 4 of 5 tests
+SMALLEST = 0.10         # R a trade: the smallest profit the live test looks for
+SPREAD = 0.64           # spread() of the baseline of 2026-12-24, for the live report
 RUN_MUST_MATCH = ("mode", "trigger", "vix_max", "start", "end")
 
 
@@ -61,10 +66,37 @@ def table(tests):
             days, before, mark = "-", "-", "new baseline, not a test"
         else:
             days, before = f"{t['start']} to {t['end']}", f"{ideas_before(tests, t):,}"
-            mark = f"at least {t['pass_gain_r']:+g}R" if "pass_gain_r" in t else "none was written down"
-        out.append("| " + " | ".join(_cell(x) for x in (t["written"], t["id"], t["question"], days, before, mark,
+            mark = f"at least {t['pass_gain_r']:+g}R" if "pass_gain_r" in t else t.get("pass_mark", "none was written down")
+        trades = f"{t['needed']:,} / {t['trades']:,}" if t.get("needed") else "-"
+        out.append("| " + " | ".join(_cell(x) for x in (t["written"], t["id"], t["question"], days, before, trades, mark,
                                                         t.get("result") or "**not run yet**")) + " |")
     return "\n".join(out) + "\n"
+
+
+def spread(trades):
+    """How far single trades scatter, in R (standard deviation), counted per day because trades of one day move together."""
+    low, high = r_range(trades)
+    return (high - low) / 2 / 1.96 * math.sqrt(len(trades))
+
+
+def needed(effect_r, sd, factor=1.0):
+    """Trades it takes to see a gain of effect_r a trade in 4 of 5 tests. factor: 1 = the trades alone, against zero."""
+    return math.ceil(factor * (SEEN * sd / effect_r) ** 2)
+
+
+def size(t, sd):
+    """(gain to be seen in R a trade, trades needed, trades expected) of a plan. Fields: trades = expected number;
+    effect_r = the gain, else pass_gain_r / trades. Compared with: the bot's own run, of which the share `shared` stays the
+    same trades (default 0) and cancels out; or `control` other trades; or nothing (`against` "zero")."""
+    n = t["trades"]
+    effect = t.get("effect_r") or t.get("pass_gain_r", 0) / n
+    if effect <= 0:
+        _stop(f"The plan of \"{t['id']}\" needs effect_r: the smallest gain a trade it should be able to see.")
+    if t.get("against") == "zero":
+        factor = 1.0
+    else:
+        factor = 1 + n / t["control"] if t.get("control") else 2 * (1 - t.get("shared", 0))
+    return effect, needed(effect, sd, factor), n
 
 
 def _stop(msg):
@@ -78,9 +110,9 @@ def find(tests, tid):
     return hit[0]
 
 
-def check(tests, tid, run, setup=None, baseline=None):
+def check(tests, tid, run, setup=None, baseline=None, sd=None):
     """May this run start? run: {mode, trigger, vix_max, start, end}. setup / baseline: runinfo.setup of this code and of the
-    committed baseline; the bot's own rules need a plan too once they differ. Returns the test, or None for a free run."""
+    committed baseline; the bot's own rules need a plan too once they differ. sd: spread() of the bot's trades. Returns the test, or None for a free run."""
     run = {k: str(v or "") for k, v in run.items()}
     run["mode"] = run["mode"] or "replay"
     changed = [k for k in runinfo.MUST_MATCH if k not in ("start", "end", "replay")
@@ -99,6 +131,7 @@ def check(tests, tid, run, setup=None, baseline=None):
     if t.get("result"):
         _stop(f"\"{tid}\" already has its result. A second look at the same days is a new test with its own id.")
     missing = [k for k in NEEDED.get(t["kind"], ("kind",)) if t.get(k) in (None, "")]
+    missing += ["trades"] if t["kind"] == "test" and not t.get("trades") else []
     if missing:
         _stop(f"The plan of \"{tid}\" lacks: {', '.join(missing)}.")
     waiting = [x["id"] for x in tests if not x.get("result") and x["id"] != tid]
@@ -112,6 +145,11 @@ def check(tests, tid, run, setup=None, baseline=None):
            if str(t.get(k) or ("replay" if k == "mode" else "")) != run[k]]
     if bad:
         _stop(f"This run is not what \"{tid}\" planned ({'; '.join(bad)}).")
+    if sd:
+        effect, need, n = size(t, sd)
+        if n < need:
+            _stop(f"\"{tid}\" is too small for its question: seeing {effect:.2f}R a trade takes about {need:,} trades and it "
+                  f"expects {n:,}. Ask for a bigger gain, use more days, or do not run it.")
     if differs:
         _stop(f"This code differs from the baseline in: {differs}. If that is the test, add it to \"changes\" in the plan.")
     return t
@@ -173,6 +211,8 @@ def score(tests, tid, base, new):
               f"{low:+.1f} to {high:+.1f}R). The pass mark was {t['pass_gain_r']:+g}R with the whole range above zero.", "",
               f"- Bot's rules: {_run_text(b)}, max drawdown ${b.get('max_dd', 0):,.0f}",
               f"- Test: {_run_text(n)}, max drawdown ${n.get('max_dd', 0):,.0f}",
+              f"- Smallest gain this test could see in 4 of 5 tries: {(high - low) / 2 / 1.96 * SEEN:.0f}R over the period. "
+              "A smaller one, real or not, would have looked the same as none.",
               f"- Ideas tried before on these days: {ideas_before(tests, t):,}. With that many, a good result here can be luck: "
               "only new days can confirm it.", ""]
     return "\n".join(lines)

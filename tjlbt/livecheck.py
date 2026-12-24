@@ -111,6 +111,10 @@ def summary_lines(rows):
     out = [f"**{ok} of {n_live} live trades match.** {ok} of the {ENOUGH} matches wanted before the replay is trusted much.", "",
            f"- Traded only by the live bot: {sum(t['replay'] is None for t in trades)}; only by the replay: "
            f"{sum(t['live'] is None for t in trades)}."]
+    from . import plans
+    need = round(plans.needed(plans.SMALLEST, plans.SPREAD), -1)
+    out.append(f"- This says whether the bot does what its rules say, not whether it makes money: a profit of {plans.SMALLEST:.2f}R a "
+               f"trade needs about {need} live trades to show, and there are {n_live}.")
     if both:
         d = statistics.mean(t["replay_r"] - t["live_r"] for t in both)
         out.append(f"- On the {len(both)} trades both took, the replay's result is {abs(d):.3f}R a trade "

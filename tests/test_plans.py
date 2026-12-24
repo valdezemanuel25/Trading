@@ -14,7 +14,7 @@ RUN = {"mode": "replay", "trigger": "novolume", "vix_max": "", "start": "2024-02
 OLD = {"id": "old", "kind": "test", "written": "2026-12-09", "planned": False, "question": "q", "rule": "r", "ideas": 500,
        "start": "2024-05-01", "end": "2026-12-08", "result": "no edge"}
 PLAN = {"id": "new", "kind": "test", "written": "2026-12-24", "question": "q", "rule": "r", "trigger": "novolume",
-        "start": "2024-02-01", "end": "2024-06-28", "pass_gain_r": 5}
+        "start": "2024-02-01", "end": "2024-06-28", "pass_gain_r": 5, "trades": 100}
 
 
 def _stops(match, tests, tid, run=RUN, **kw):
@@ -79,7 +79,7 @@ def test_score_writes_the_verdict_and_counts_earlier_ideas(tmp_path):
     assert plans.verdict(6, -1, 5).startswith("unclear")
     plans.save(tests, str(tmp_path))
     assert plans.load(str(tmp_path)) == tests
-    assert "| 2026-12-24 | new | q | 2024-02-01 to 2024-06-28 | 500 | at least +5R | **worth" in (tmp_path / "tests.md").read_text()
+    assert "| 2026-12-24 | new | q | 2024-02-01 to 2024-06-28 | 500 | - | at least +5R | **worth" in (tmp_path / "tests.md").read_text()
 
 
 def test_days_of_past_years_need_no_other_module():
@@ -97,3 +97,19 @@ def test_gain_counts_the_days_without_trades_and_pairs_the_same_day():
 
 def test_ideas_only_count_when_the_days_overlap():
     assert plans.ideas_before([{**OLD, "end": "2024-01-31", "start": "2023-01-01"}, PLAN], PLAN) == 0
+
+
+def test_a_test_too_small_for_its_question_is_refused():
+    sd = 0.6
+    assert plans.needed(0.10, sd) == 283 and plans.needed(0.05, sd) == 1129
+    _stops("lacks: trades", [{**PLAN, "trades": None}], "new", sd=sd)
+    _stops("too small for its question: seeing 0.05R a trade takes about 2,258 trades and it expects 100", [PLAN], "new", sd=sd)
+    assert plans.check([{**PLAN, "shared": 0.96}], "new", RUN, sd=sd)              # nearly the same trades: a sharp comparison
+    assert plans.check([{**PLAN, "effect_r": 0.3}], "new", RUN, sd=sd)
+    assert plans.size({**PLAN, "effect_r": 0.1, "against": "zero"}, sd)[1] == 283
+    assert plans.size({**PLAN, "effect_r": 0.1, "control": 200}, sd)[1] == 424
+    _stops("needs effect_r", [{**PLAN, "pass_gain_r": 0}], "new", sd=sd)
+
+
+def test_spread_is_that_of_the_single_trades():
+    assert plans.spread(_trades(60, 0.0)) == pytest.approx(0.5, rel=0.02)
