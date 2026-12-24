@@ -51,9 +51,14 @@ def no_limits():
     livesim.Position.decide = lambda self, day, m, bars, others: decide(self, day, m, bars, 0.0)
 
 
+def mark(o, h, low, c, v):
+    """What a split adjustment leaves as it was in a daily row: dollars traded and the shape of the bar."""
+    return c * v, c / o, h / low
+
+
 def same_company(a, b):
-    """Two daily rows of one day belong to one company: dollars traded are the same whatever the split adjustment."""
-    return abs(a / b - 1) < 0.002 if a and b else False
+    """Two marks of one day belong to one company. Dollars alone will not do: among 300 stocks two are often that close."""
+    return bool(a and b) and abs(a[0] / b[0] - 1) < 0.002 and abs(a[1] - b[1]) < 0.0005 and abs(a[2] - b[2]) < 0.0005
 
 
 class Lists:
@@ -61,20 +66,21 @@ class Lists:
 
     def __init__(self, root, bot_daily, rk):
         self.root, self.rk = root, rk
-        self.bot = {t: {b["date"].isoformat(): b["close"] * b["volume"] for b in bot_daily.get(t, [])} for t in asof.BOT_NAMES}
+        self.bot = {t: {b["date"].isoformat(): mark(b["open"], b["high"], b["low"], b["close"], b["volume"])
+                        for b in bot_daily.get(t, []) if b["volume"]} for t in asof.BOT_NAMES}
 
-    def usd(self, lid, d):
+    def mark(self, lid, d):
         try:
             x = asof._at(self.root, lid, d)
         except FileNotFoundError:         # never traded enough for the census
             return None
-        return x and x[4] * x[5]
+        return mark(*x[1:6]) if x and x[5] else None
 
     def today(self, lid, d):
         """The name of this stock on today's list, or None."""
-        if lid in self.bot and (lid not in self.ids(d) or same_company(self.bot[lid].get(d), self.usd(lid, d))):
+        if lid in self.bot and (lid not in self.ids(d) or same_company(self.bot[lid].get(d), self.mark(lid, d))):
             return lid
-        u = self.usd(lid, d)
+        u = self.mark(lid, d)
         return next((t for t, x in self.bot.items() if same_company(x.get(d), u)), None)
 
     def ids(self, d):
@@ -83,10 +89,10 @@ class Lists:
     def rank(self, name, d):
         """Its place on the list of that evening (1 = most traded), or None."""
         ids = self.ids(d)
-        u = self.bot[name].get(d) if name in self.bot else self.usd(name, d)
-        if name in ids and (name not in self.bot or same_company(u, self.usd(name, d))):
+        u = self.bot[name].get(d) if name in self.bot else self.mark(name, d)
+        if name in ids and (name not in self.bot or same_company(u, self.mark(name, d))):
             return ids.index(name) + 1
-        return next((i + 1 for i, lid in enumerate(ids) if same_company(u, self.usd(lid, d))), None)
+        return next((i + 1 for i, lid in enumerate(ids) if same_company(u, self.mark(lid, d))), None)
 
 
 def run(a):
@@ -211,11 +217,11 @@ def hold(a):
     d0 = "2024-01-31"
     lists = Lists(a.asof, {t: data.load(a.bars, "1Day", t) for t in asof.BOT_NAMES}, rk)
     cand = [r for r in lst if r["last"] >= d0]
-    usd = {r["id"]: lists.usd(r["id"], d0) for r in cand}
+    marks = {r["id"]: lists.mark(r["id"], d0) for r in cand}
 
     def ret(lid):
         """Through later tickers of the same company too: the newest listing that shows the same day."""
-        one = max((r for r in cand if r["id"] == lid or same_company(usd[r["id"]], usd[lid])), key=lambda r: r["last"])
+        one = max((r for r in cand if r["id"] == lid or same_company(marks[r["id"]], marks[lid])), key=lambda r: r["last"])
         x = asof._DAILY[one["id"]]
         z = max(q for q in x if q <= END)
         return {"stock": lid, "followed_as": one["id"], "to": z, "ret": round(x[z][4] / x[d0][4] - 1, 4)}
