@@ -1,4 +1,4 @@
-# Temporary (removed before the pull request): all runs of tjlbt/hindsight.py again, now with the fetch step that
+# Temporary (removed before the pull request): all runs of tjlbt/hindsight.py again, now with the fetch step that Third pass: corrected list tags.
 # notes which tickers an earlier company used (SPCX), then all results together into the branch.
 name: tjl-hindsight-proof
 on:
