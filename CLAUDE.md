@@ -25,6 +25,11 @@ bot's own rules. Older research (ES futures, Journal Triggers indicators, the ma
 - Bot CLI, needs paper keys `ALPACA_KEY_ID`/`ALPACA_SECRET_KEY`: `python3 -m tjlbot auto|status|preflight|smoke --state DIR`
   (DIR = a checkout of branch `tjl-state`). `python3 -m tjlbot crosscheck ...` needs no keys.
 - Replay of the bot's rules on past bars (read-only, Actions workflow `tjl-backtest.yml`): `python3 -m tjlbt fetch|run`.
+  Prices come from one shared store that `tjl-bars.yml` keeps on `main` (Saturday and Wednesday), so a new branch does not
+  download them again. Trigger `pmh` writes `runs/tjl-backtest/baseline/`, the one result every comparison uses. After a
+  change to `tjl/`, the stock list, market caps, dates or cost, run it again first: comparisons of runs with a different
+  setup stop with an error (`tjlbt/runinfo.py`). `runs/tjl-backtest/trades.csv` is the old 75-stock result, kept as history.
+  All tests on past prices run here, also ideas from the Trading-Research repo, which only runs forward tests.
 - Start a run of the live bot (GitHub Actions; modes `auto`, `preflight` read-only, `smoke` = a 3-share SPY round trip):
   `echo '{"ref":"main","inputs":{"mode":"preflight"}}' | gh api -X POST repos/valdezemanuel25/Trading/actions/workflows/tjl-bot.yml/dispatches --input -`
   Check reports land in `runs/tjl-bot/checks/` on `tjl-state`; `gh api .../actions/runs/<id>/logs` gives the log zip.
