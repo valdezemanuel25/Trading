@@ -35,7 +35,9 @@ bot's own rules. Older research (ES futures, Journal Triggers indicators, the ma
   change to `tjl/`, the stock list, market caps, dates or cost, run `pmh` again first: comparisons of runs with a different
   setup stop with an error (`tjlbt/runinfo.py`). `runs/tjl-backtest/trades.csv` is the old 75-stock result, kept as history.
   Trigger `asof` (2026-12-24) gives each past day the 300 most traded stocks as known then (`tjlbt/asof.py`, checks in
-  `runs/tjl-backtest/asof/`): +$868 against the baseline's +$198, so no sign that today's list flatters the replay.
+  `runs/tjl-backtest/asof/`): +$868 against the baseline's +$198, so no sign that today's list flatters the replay
+  much (checked on ~1,500 breakouts, `asof-proof/verdict.md`). Only for this day-trading bot: owning today's list since 2024 made +106%,
+  the list of the time +45%, so a test that holds stocks for weeks needs `asof`.
   All tests on past prices run here, also ideas from the Trading-Research repo, which only runs forward tests.
 - Start a run of the live bot (GitHub Actions; modes `auto`, `preflight` read-only, `smoke` = a 3-share SPY round trip):
   `echo '{"ref":"main","inputs":{"mode":"preflight"}}' | gh api -X POST repos/valdezemanuel25/Trading/actions/workflows/tjl-bot.yml/dispatches --input -`
