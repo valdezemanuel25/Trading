@@ -139,7 +139,7 @@
 "B": -0.042
 },
 "then_rank": 190,
-"today": "SPOT",
+"today": "KDP",
 "ahead": -0.4102,
 "ahead_place": 0.0267
 },
@@ -2099,7 +2099,7 @@
 "A": -0.01
 },
 "then_rank": 278,
-"today": "PCAR",
+"today": "HWM",
 "ahead": -0.3474,
 "ahead_place": 0.0433
 },
@@ -8035,7 +8035,7 @@
 "B": 0.641
 },
 "then_rank": 218,
-"today": "COF",
+"today": "DUK",
 "ahead": -0.1397,
 "ahead_place": 0.41
 },

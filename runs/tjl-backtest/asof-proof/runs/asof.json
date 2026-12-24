@@ -4187,7 +4187,7 @@
 "B": -0.12
 },
 "then_rank": 192,
-"today": "MA"
+"today": "CRM"
 },
 {
 "date": "2025-07-21",
@@ -4447,7 +4447,7 @@
 "B": -0.401
 },
 "then_rank": 127,
-"today": "MCHP"
+"today": "PWR"
 },
 {
 "date": "2025-08-07",
@@ -4759,7 +4759,7 @@
 "B": -0.32
 },
 "then_rank": 211,
-"today": "ADI"
+"today": "ARM"
 },
 {
 "date": "2025-09-05",
@@ -5825,7 +5825,7 @@
 "B": -0.683
 },
 "then_rank": 266,
-"today": "HL"
+"today": "DXCM"
 },
 {
 "date": "2025-12-30",
@@ -6163,7 +6163,7 @@
 "B": -1.008
 },
 "then_rank": 219,
-"today": "SNPS"
+"today": "MCD"
 },
 {
 "date": "2026-01-27",
@@ -6319,7 +6319,7 @@
 "B": -0.05
 },
 "then_rank": 88,
-"today": "EL"
+"today": "SHW"
 },
 {
 "date": "2026-02-09",
@@ -7958,32 +7958,6 @@
 },
 "then_rank": 73,
 "today": "NOW"
-},
-{
-"date": "2026-10-21",
-"ticker": "SPCX",
-"version": "A",
-"shadow": null,
-"entry_time": "10:00",
-"entry": 165.02,
-"stop": 158.2,
-"qty": 18,
-"risk_actual": 122.76,
-"r": -1.012,
-"pnl": -124.18,
-"gap": 0.07862507612152392,
-"pm_rvol": 5.020621394279251,
-"grade": "Normal",
-"outside_spy_rule": true,
-"recheck": "",
-"nights": 0,
-"exit_reason": "Stop",
-"exit_date": "2026-10-21",
-"other_version_r": {
-"B": -0.774
-},
-"then_rank": 4,
-"today": "SPCX"
 },
 {
 "date": "2026-10-26",

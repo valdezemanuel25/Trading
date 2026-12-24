@@ -8506,32 +8506,6 @@
 "today": "NOW"
 },
 {
-"date": "2026-10-21",
-"ticker": "SPCX",
-"version": "A",
-"shadow": null,
-"entry_time": "10:00",
-"entry": 165.02,
-"stop": 158.2,
-"qty": 18,
-"risk_actual": 122.76,
-"r": -1.012,
-"pnl": -124.18,
-"gap": 0.07862507612152392,
-"pm_rvol": 5.020621394279251,
-"grade": "Normal",
-"outside_spy_rule": true,
-"recheck": "",
-"nights": 0,
-"exit_reason": "Stop",
-"exit_date": "2026-10-21",
-"other_version_r": {
-"B": -0.774
-},
-"then_rank": 4,
-"today": "SPCX"
-},
-{
 "date": "2026-10-26",
 "ticker": "RBRK",
 "version": "A",
