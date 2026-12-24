@@ -1,0 +1,48 @@
+# The shared copy of past price bars for the replay (tjl-backtest.yml). A branch can read the main branch's Actions cache
+# but not another branch's, so this runs on main; without it every new branch downloads all bars again (1-2 hours).
+# Twice a week: GitHub deletes a cache that nobody used for 7 days. Read-only market data, no orders. The first run
+# downloads everything, later ones add the new days and pull a stock again after a split.
+name: tjl-bars
+on:
+  schedule:
+    - cron: "17 6 * * 6"   # Saturday and Wednesday, 1-2 AM ET: away from the live bot, which shares Alpaca's
+    - cron: "17 6 * * 3"   # limit of 200 calls a minute
+  workflow_dispatch:
+
+concurrency:
+  group: tjl-bars-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FETCH_FROM: "2024-01-02"    # the same as in tjl-backtest.yml (a test compares them)
+
+jobs:
+  bars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache/restore@v4
+        with:
+          path: bars
+          key: tjlbt-bars-v3-${{ env.FETCH_FROM }}-${{ github.run_id }}
+          restore-keys: tjlbt-bars-v3-${{ env.FETCH_FROM }}-
+      - name: Add the new days
+        id: fetch
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end auto
+          du -sh bars
+      - uses: actions/cache/save@v4
+        if: always() && steps.fetch.outcome != 'skipped' && steps.fetch.outputs.fetched != '0'
+        with:
+          path: bars
+          key: tjlbt-bars-v3-${{ env.FETCH_FROM }}-${{ github.run_id }}

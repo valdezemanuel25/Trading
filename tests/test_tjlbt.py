@@ -431,3 +431,71 @@ def test_oldhigh_variant_waits_for_the_old_high():
     assert late["level"] == old and late["entry"] >= round(old, 4) and late["entry_time"] > same["entry_time"]
     md = levels.compare(*runs, "a", "b")
     assert "Wait for the old high | 1 |" in md
+
+
+def _raw(t, c=1):
+    return {"t": t, "o": c, "h": c, "l": c, "c": c, "v": 1}
+
+
+def test_fetch_keeps_a_month_already_stored_to_a_later_day(tmp_path):
+    asked = []
+
+    class Api:
+        def bars(self, syms, tf, start, end, feed, adj):
+            asked.append(end[:10])
+            return {s: [_raw("2024-02-01T15:00:00Z"), _raw(f"{end[:10]}T15:00:00Z")] for s in syms}
+    root, quiet = str(tmp_path), lambda *_: None
+    assert data.fetch(Api(), root, ["A"], "5Min", "2024-02-01", "2024-02-20", quiet) == 1
+    assert data.fetch(Api(), root, ["A"], "5Min", "2024-02-01", "2024-02-08", quiet) == 0     # would cut the file short
+    assert data.fetch(Api(), root, ["A"], "5Min", "2024-02-01", "2024-02-27", quiet) == 1
+    assert asked == ["2024-02-20", "2024-02-27"]
+    assert data.load(root, "5Min", "A")[-1]["date"] == dt.date(2024, 2, 27)
+
+
+def test_fetch_pulls_the_last_days_again(tmp_path):
+    class Api:
+        def bars(self, syms, *a):
+            return {}
+    end = dt.date.today().isoformat()
+    start = dt.date.today().replace(day=1).isoformat()
+    assert [data.fetch(Api(), str(tmp_path), ["A"], "5Min", start, end, lambda *_: None) for _ in range(2)] == [1, 1]
+
+
+def test_split_drops_only_the_stock_that_split(tmp_path):
+    class Api:
+        def bars(self, syms, *a):
+            return {s: [_raw("2024-01-02T05:00:00Z", 10 if s == "SPLIT" else 100)] for s in syms}
+    root = str(tmp_path)
+    for tf, day in (("1Day", "2024-01-02T05:00:00Z"), ("5Min", "2024-01-02T15:00:00Z")):
+        for s in ("SPLIT", "SAME"):
+            data.save(root, tf, s, "2024-01", [_raw(day, 100)])
+        (tmp_path / data.TF_DIR[tf] / ".done").write_text("2024-01-01_2024-01-31 SAME\n2024-01-01_2024-01-31 SPLIT")
+    assert data.drop_split(Api(), root, ["SPLIT", "SAME", "NEVER"], lambda *_: None) == ["SPLIT"]
+    for tf in ("1Day", "5Min"):
+        assert data.load(root, tf, "SAME") and not data.load(root, tf, "SPLIT")
+        assert (tmp_path / data.TF_DIR[tf] / ".done").read_text() == "2024-01-01_2024-01-31 SAME"
+
+
+def test_comparison_needs_the_same_setup(tmp_path):
+    import json
+    import pytest
+    from tjlbt import runinfo
+    good = runinfo.setup("2024-02-01", "2026-12-08", {"A": 1})
+    for name, s in (("base", good), ("ok", {**good, "code": "other"}), ("old", {**good, "names": 75, "names_id": "x"}), ("none", None)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "summary.json").write_text(json.dumps({"setup": s} if s else {}))
+    p = {n: str(tmp_path / n / "trades.csv") for n in ("base", "ok", "old", "none")}
+    runinfo.check(p["base"], p["ok"])
+    with pytest.raises(SystemExit, match="number of stocks: 75 vs 311"):
+        runinfo.check(p["old"], p["ok"])
+    with pytest.raises(SystemExit, match="does not say"):
+        runinfo.check(p["none"], p["ok"])
+
+
+def test_bars_and_replay_workflows_share_one_store():
+    import os
+    import re
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".github", "workflows")
+    texts = [open(os.path.join(root, f)).read() for f in ("tjl-bars.yml", "tjl-backtest.yml")]
+    for pattern in (r'FETCH_FROM: "([\d-]+)"', r"(tjlbt-bars-v\d+)"):
+        assert len({m for t in texts for m in re.findall(pattern, t)}) == 1
