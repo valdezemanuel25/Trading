@@ -27,8 +27,11 @@ import string
 import time
 import urllib.request
 
+from tjl import config as C
 from tjl.webull import ET
 from tjlbot.broker import AlpacaError
+
+from .universe import EXCHANGES, NOT_STOCK
 
 START = "2022-11-01"                 # 400 days and more before the first replayed day
 MIN_MONTH_USD = 40e6                 # a listing whose best month trades less a day never comes near the top 300
@@ -207,9 +210,88 @@ def fetch(api, root, end):
     return funds, assets, cen, cal, lst
 
 
+# ---------- the list ----------
+def load_daily(root, lid):
+    """[(day, o, h, l, c, v, close as traded then)], prices and shares adjusted for splits up to the listing's last day."""
+    with gzip.open(os.path.join(root, "daily", lid + ".csv.gz"), "rt") as f:
+        return [(r[0], *map(float, r[1:])) for r in csv.reader(f)]
+
+
+def fund_names(funds, listings):
+    """{listing id: [name, LEI]} from the fund reports whose date falls inside the listing's life."""
+    at = {}
+    for r in listings:
+        at.setdefault(r["ticker"], []).append(r)
+    out = {}
+    for f in funds:
+        for t, name, lei, *_ in f["rows"]:
+            for r in at.get(t, []):
+                if r["first"] <= f["date"] <= r["last"]:
+                    out[r["id"]] = [name, lei]
+    return out
+
+
+def describe(funds, assets, listings, end):
+    """{listing id: {name, lei, stock: True / False / None = no source says what it was}}"""
+    fn, out = fund_names(funds, listings), {}
+    for r in listings:
+        name, lei = fn.get(r["id"], ["", ""])
+        a = assets.get(r["ticker"])
+        mine = a and r["id"] == r["ticker"] and ((a[1] == "active") == (r["last"] >= end))   # the ticker's user now
+        if mine and a[0]:
+            stock = a[2] in EXCHANGES and not NOT_STOCK.search(a[0])
+            name = a[0]
+        else:
+            stock = True if name else None
+        out[r["id"]] = {"name": name, "lei": lei, "stock": stock}
+    return out
+
+
+def rankings(root, listings, info, days, keep=500):
+    """{day: [[listing id, dollars a day], ...]}: the most traded names after the close of each `days`, best first, by the
+    rule of tjlbt/universe.py on the prices and share counts of that time. Listings with stock False are left out."""
+    out, want = {d: [] for d in days}, set(days)
+    for r in listings:
+        if info[r["id"]]["stock"] is False or not re.fullmatch(r"[A-Z]{1,5}", r["ticker"]):
+            continue
+        b = load_daily(root, r["id"])
+        usd, vol = [x[4] * x[5] for x in b], [x[5] * x[4] / x[6] for x in b]
+        for i in range(19, len(b)):
+            d = b[i][0]
+            if d in want and r["first"] <= d and b[i][6] >= C.MIN_PRICE and sum(vol[i - 19:i + 1]) / 20 >= C.MIN_AVG_VOL:
+                out[d].append([r["id"], round(sum(usd[i - 19:i + 1]) / 20)])
+    for d, x in out.items():
+        x.sort(key=lambda y: -y[1])
+        seen, one = set(), []
+        for lid, u in x:                  # one share class per company
+            co = company(info[lid], lid)
+            if co not in seen:
+                seen.add(co)
+                one.append([lid, u])
+        out[d] = one[:keep]
+    return out
+
+
+def company(i, lid):
+    lei = i["lei"]
+    return lei if len(lei) == 20 else re.sub(r"\W+(class|cl|common|ordinary|american|series|capital)\b.*", "", i["name"], flags=re.I).lower() or lid
+
+
 if __name__ == "__main__":
     import sys
     from tjlbot.broker import Alpaca
     funds, assets, cen, cal, lst = fetch(Alpaca(), sys.argv[1], "2026-12-18")
-    log("tickers unknown to the asset list:", sum(s not in assets for s in cen), sorted(s for s in cen if s not in assets)[:400])
-    log("several:", [(r["id"], r["first"], r["last"]) for r in lst if "~" in r["id"]][:300])
+    end = cal[-1]
+    info = describe(funds, assets, lst, end)
+    days = [d for d in cal if d >= "2024-01-02"]
+    rk = rankings(sys.argv[1], lst, info, days)
+    by = {r["id"]: r for r in lst}
+    best = {}
+    for d, x in rk.items():
+        for n, (lid, u) in enumerate(x):
+            b = best.setdefault(lid, [999, 0, u])
+            b[0], b[1], b[2] = min(b[0], n + 1), b[1] + (n < 300), max(b[2], u)
+    for lid, b in sorted(best.items(), key=lambda z: z[1][0]):
+        if b[0] <= 300:
+            print("LIST", json.dumps([lid, by[lid]["first"], by[lid]["last"], info[lid]["name"][:60], info[lid]["stock"], b]))
+    print("RANK", json.dumps({d: rk[d][:310] for d in ("2026-12-17",) if d in rk}))
