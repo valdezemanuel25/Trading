@@ -38,6 +38,9 @@ MIN_MONTH_USD = 40e6                 # a listing whose best month trades less a 
 GAP_SESSIONS = 5                     # no bars for longer than this: another listing
 SEC_UA = {"User-Agent": "tjl-backtest research script contact@example.com", "Accept-Encoding": "gzip"}
 IWV = ("1100663", "S000004341")
+# Names in the lists that neither source says anything about, looked up by hand: a company's stock, or a fund.
+BY_HAND = {"CYBR": True, "VRNA": True, "OCTO": True, "MRUS": True, "BITF": True, "DWAC": True, "NUKK": True, "TEVA~2": True,
+           "PSKY": True, "SPLG": False, "FNGU~2": False, "FNGA": False, "ARKB": False}
 
 
 def log(*a):
@@ -243,7 +246,7 @@ def describe(funds, assets, listings, end):
             name = a[0]
         else:
             stock = True if name else None
-        out[r["id"]] = {"name": name, "lei": lei, "stock": stock}
+        out[r["id"]] = {"name": name, "lei": lei, "stock": BY_HAND.get(r["id"], stock)}
     return out
 
 
@@ -277,6 +280,80 @@ def company(i, lid):
     return lei if len(lei) == 20 else re.sub(r"\W+(class|cl|common|ordinary|american|series|capital)\b.*", "", i["name"], flags=re.I).lower() or lid
 
 
+# ---------- the checks against outside records (runs/tjl-backtest/asof/plan.md) ----------
+# Last trading day: the session before the SEC's delisting notice (Form 25) or the merger's closing took effect.
+GONE = {"SPLK": "2024-03-15", "DFS": "2025-05-16", "HES": "2025-07-17", "PXD": "2024-05-02", "ANSS": "2025-07-16",
+        "JNPR": "2025-07-01", "CTLT": "2024-12-17", "WBA": "2025-08-27", "X": "2025-06-17", "MRO": "2024-11-21",
+        "K": "2025-12-10", "SMAR": "2025-01-21"}
+MSFT_SHARES = 7.43e9                 # nearly all of them in public hands: the fund's part of a company's tradable shares
+
+
+def check_saved(rk):
+    with open("runs/tjl-universe/candidates.csv") as f:
+        saved = [r["symbol"] for r in csv.DictReader(f)][:300]
+    mine = [x[0] for x in rk["2026-12-17"][:300]]
+    return {"same": len(set(mine) & set(saved)), "only_rebuilt": sorted(set(mine) - set(saved)),
+            "only_saved": sorted(set(saved) - set(mine))}
+
+
+def check_fund(root, funds, listings, rk, cal):
+    at, out = {}, []
+    for r in listings:
+        at.setdefault(r["ticker"], []).append(r)
+    for f in funds:
+        if not "2023-12-01" <= f["date"] <= "2026-12-08":
+            continue
+        day = max(d for d in cal if d <= f["date"])
+        rows = sorted((r for r in f["rows"] if re.fullmatch(r"[A-Z]{1,5}", r[0])), key=lambda r: -r[4])[:500]
+        lost, off, top = [], [], []
+        listed = {x[0]: n + 1 for n, x in enumerate(rk[day])}
+        for n, (t, name, lei, sh, usd, *_x) in enumerate(rows):
+            r = next((r for r in at.get(t, []) if r["first"] <= day <= r["last"]), None)
+            b = next((b for b in load_daily(root, r["id"]) if b[0] == day), None) if r else None
+            if b is None:
+                lost.append([t, name, n + 1])
+                continue
+            if abs(usd / sh / b[6] - 1) > 0.01:
+                off.append([t, name, round(usd / sh, 2), b[6]])
+            if n < 100 and listed.get(r["id"], 999) > 300:
+                last = [x for x in load_daily(root, r["id"]) if x[0] <= day][-20:]
+                top.append([t, listed.get(r["id"]), round(sum(x[5] * x[4] / x[6] for x in last) / 20)])
+        out.append({"date": f["date"], "filed": f["filed"], "missing": lost, "price_off": off, "top100_not_listed": top})
+    return out
+
+
+def check_gone(listings, rk):
+    out = {}
+    for t, last in GONE.items():
+        r = next((r for r in listings if r["ticker"] == t and r["last"] <= "2026-01-01"), None)
+        on = [d for d, x in rk.items() if r and r["id"] in {y[0] for y in x[:300]}]
+        out[t] = {"expected_last": last, "last": r and r["last"], "days_listed": len(on), "last_listed": max(on, default=None)}
+    return out
+
+
+def small(root, funds, rk):
+    """Listings whose public shares, by the fund's part of them in its newest filed report, are worth under $1.5 billion on
+    a day they are listed, or that the fund did not hold: {id: [days, first, last, smallest value or None, dollars a day]}"""
+    out, px, rep = {}, {}, {}
+    for f in funds:
+        k = next(r[3] for r in f["rows"] if r[0] == "MSFT") / MSFT_SHARES
+        rep[f["filed"]] = {r[0]: r[4] / k for r in f["rows"]}
+    dates = {f["filed"]: f["date"] for f in funds}
+    for d, x in rk.items():
+        filed = max((q for q in rep if q < d), default=None)
+        for lid, u in x[:300]:
+            if lid not in px:
+                px[lid] = {b[0]: b[4] for b in load_daily(root, lid)}
+            then = max((q for q in px[lid] if q <= dates[filed]), default=None) if filed else None
+            v = rep[filed].get(lid.split("~")[0]) if filed and then else None
+            v = v and v * px[lid][d] / px[lid][then]
+            if v is None or v < 1.5e9:
+                o = out.setdefault(lid, [0, d, d, None, u])
+                o[0], o[2] = o[0] + 1, d
+                o[3] = min(x for x in (o[3], v) if x is not None) if v or o[3] else None
+    return out
+
+
 if __name__ == "__main__":
     import sys
     from tjlbot.broker import Alpaca
@@ -285,13 +362,9 @@ if __name__ == "__main__":
     info = describe(funds, assets, lst, end)
     days = [d for d in cal if d >= "2024-01-02"]
     rk = rankings(sys.argv[1], lst, info, days)
-    by = {r["id"]: r for r in lst}
-    best = {}
-    for d, x in rk.items():
-        for n, (lid, u) in enumerate(x):
-            b = best.setdefault(lid, [999, 0, u])
-            b[0], b[1], b[2] = min(b[0], n + 1), b[1] + (n < 300), max(b[2], u)
-    for lid, b in sorted(best.items(), key=lambda z: z[1][0]):
-        if b[0] <= 300:
-            print("LIST", json.dumps([lid, by[lid]["first"], by[lid]["last"], info[lid]["name"][:60], info[lid]["stock"], b]))
-    print("RANK", json.dumps({d: rk[d][:310] for d in ("2026-12-17",) if d in rk}))
+    log("saved", json.dumps(check_saved(rk)))
+    for r in check_fund(sys.argv[1], funds, lst, rk, cal):
+        log("fund", json.dumps(r))
+    log("gone", json.dumps(check_gone(lst, rk)))
+    for k, v in small(sys.argv[1], funds, rk).items():
+        print("LIST", k, info[k]["name"][:50], v)
