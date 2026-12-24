@@ -113,8 +113,8 @@ def summary_lines(rows):
            f"{sum(t['live'] is None for t in trades)}."]
     if both:
         d = statistics.mean(t["replay_r"] - t["live_r"] for t in both)
-        out.append(f"- On the {len(both)} trades both took, the replay's result is {d:+.3f}R a trade "
-                   f"{'better than' if d > 0 else 'worse than' if d < 0 else 'the same as'} the live one. Better means it exaggerates.")
+        out.append(f"- On the {len(both)} trades both took, the replay's result is {abs(d):.3f}R a trade "
+                   f"{'better than' if d > 0 else 'worse than' if d < 0 else 'different from'} the live one. Better means it exaggerates.")
     out.append(f"- Stocks flagged by the live bot: {sum(len(a) for a, _ in names)}; the replay flagged "
                f"{sum(len(a & b) for a, b in names)} of them and {sum(len(b - a) for a, b in names)} others.")
     out += [f"- {r['date']}: the replay failed ({r['error']})." for r in rows if "error" in r]

@@ -80,6 +80,9 @@ Worker also serves a live console (`tjl-starter/src/console.js`, `page.js`; behi
   asynchronously), then sells at market. `close()` cancels every open order for the ticker and waits before selling.
   Client order ids `<date>-<TICKER>-<A|B>-<E|S|P|X><n>` let a restarted job rebuild a trade; `reconcile` also adopts a
   live stop it finds and marks partials the position shows as sold. State is saved and pushed after every broker change.
+- `tjl-live-vs-replay.yml` (Saturday) pairs the week's live trades with the replay's: `runs/tjl-bot/replay-check.md` on
+  `tjl-state`, from `replay-log.jsonl` (`tjlbt/livecheck.py`). The user wants 30 matching trades before trusting the replay
+  much. Look into every "NO" there: it is a bug in the bot, a bug in the replay, or a difference to write down.
 - State on `tjl-state` (a public branch): `runs/tjl-bot/book.json` (all trades across days) and
   `runs/tjl-bot/<date>/{day.json, events.jsonl, morning.json, after_close.json, report.md, notion_rows.json}`.
   `runs/tjl-bot/weekly/<Monday>.md` is the week-to-date summary (`tjlbot/weekly.py`; trades, missed trades, problems).

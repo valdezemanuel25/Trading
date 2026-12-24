@@ -6,8 +6,6 @@ on:
   schedule:
     - cron: "17 9 * * 6"   # Saturday 4-5 AM ET, after tjl-bars; the live bot does not run then
   workflow_dispatch:
-  push:    # TEMPORARY, to try it on the branch
-    branches: [claude/project-thread-ll0kwd]
 
 concurrency:
   group: tjl-live-vs-replay
