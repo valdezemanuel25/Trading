@@ -360,7 +360,7 @@ if __name__ == "__main__":
     funds, assets, cen, cal, lst = fetch(Alpaca(), sys.argv[1], "2026-12-18")
     end = cal[-1]
     info = describe(funds, assets, lst, end)
-    days = [d for d in cal if d >= "2024-01-02"]
+    days = [d for d in cal if d >= "2023-12-01"]
     rk = rankings(sys.argv[1], lst, info, days)
     log("saved", json.dumps(check_saved(rk)))
     for r in check_fund(sys.argv[1], funds, lst, rk, cal):
