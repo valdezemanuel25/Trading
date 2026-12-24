@@ -91,9 +91,10 @@ def trade_pnl_at(tr, tm):
 
 class Replay:
     def __init__(self, daily, intraday, caps, log=print, trigger_mode="pmh", vix=None, vix_max=None, catalysts=None,
-                 names_on=None, ab_last=None):
+                 names_on=None, ab_last=None, starts=None):
         """daily: {sym: daily bars} for the universe + ETFs. intraday: {sym: 5m bars}. caps: {ticker: market cap}.
         catalysts: livesim.Catalysts (None = no headlines known). names_on: day -> the bot's stock list on that day.
+        starts: data.starts, the first day of today's company for a ticker that another listing used before.
         trigger_mode: "pmh" = the bot's rules, the live bot's day; "dayonly" = the same in the first replay; "or15" = one comparison variant (2026-12-15, user asked to see it):
         the 15-minute opening range high (9:30-9:45 ET bars) replaces the premarket high as the trigger and in A's
         stop, and A may enter from 9:45 instead of 10:00. Everything else unchanged (B still from 10:05).
@@ -136,6 +137,7 @@ class Replay:
         self.open = []            # livesim positions held overnight
         self.catalysts = catalysts or livesim.Catalysts()
         self.names_on = names_on
+        self.starts = starts or {}
 
     # ---------- one day ----------
     def run_day(self, day):
@@ -154,8 +156,11 @@ class Replay:
                 return rec
         prior = sessions.prev_trading_day(day)
         stock = {s: b for s, b in self.stock.items() if s in self.names_on(day)} if self.names_on else self.stock
-        if self.live:     # the live bot reads 400 days: an older company that used the same ticker must not count (SPCX)
-            stock = {s: w for s, b in stock.items() if (w := _since(b, day - dt.timedelta(days=400)))}
+        if self.live:     # what the live bot sees: 400 days, and nothing from an earlier listing with the same ticker
+            def seen(sym, bars):
+                first = self.starts.get(sym, day)
+                return _since(bars, max(day - dt.timedelta(days=400), first if first < day else dt.date.min))
+            stock = {s: w for s, b in stock.items() if (w := seen(s, b))}
         ac = after_close.run(stock, self.etf, self.snap, {}, asof=prior)
         if ac["session"] != prior.isoformat():
             rec["notes"].append(f"no daily bars for {prior}")

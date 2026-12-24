@@ -144,12 +144,22 @@ def test_day_loss_limit_closes_everything():
 
 
 def test_only_the_last_400_days_of_daily_bars_count():
-    """SPCX: SpaceX took the ticker of an older fund; its bars must not complete the 200-day average."""
+    """As the live bot asks for them: older bars must not complete the 200-day average."""
     day, tick, daily, intra = _gap_setup()
     old = [{**b, "t": b["t"] - dt.timedelta(days=900), "date": b["date"] - dt.timedelta(days=900)} for b in daily[tick]]
     daily[tick] = old + daily[tick][-150:]
     _, (rec,) = _run(daily, intra, [day])
     assert rec["final"] == [] and rec["step1"] == 0
+
+
+def test_a_ticker_taken_over_has_only_the_new_company_s_bars():
+    """SPCX and TEVA: asked from the first day of the new listing on, Alpaca shows the live bot no older bars."""
+    day, tick, daily, intra = _gap_setup()
+    first = daily[tick][-150]["date"]
+    _, (rec,) = _run(daily, intra, [day], starts={tick: first})
+    assert rec["final"] == [] and rec["step1"] == 0
+    _, (rec,) = _run(daily, intra, [day], starts={tick: day + dt.timedelta(days=1)})     # before the change: as it was then
+    assert rec["final"] == [tick]
 
 
 def test_no_news_data_is_not_a_quiet_day(tmp_path):

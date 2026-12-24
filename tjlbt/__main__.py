@@ -32,7 +32,9 @@ def cmd_fetch(a):
     if a.end == "auto":     # the newest day whose bars are final (data.fetch)
         a.end = (dt.date.today() - dt.timedelta(days=4)).isoformat()
     data.drop_split(api, a.data, syms)
-    n = data.fetch(api, a.data, syms, "1Day", (d0 - dt.timedelta(days=420)).isoformat(), a.end)
+    daily_from = (d0 - dt.timedelta(days=420)).isoformat()
+    n = data.fetch(api, a.data, syms, "1Day", daily_from, a.end)
+    data.find_starts(api, a.data, syms, daily_from, a.end)
     n += data.fetch(api, a.data, sorted(C.UNIVERSE), "5Min", a.start, a.end)
     print(f"{n} symbol-months downloaded")
     if os.environ.get("GITHUB_OUTPUT"):
@@ -71,7 +73,7 @@ def replay(a, cls=Replay, loaded=None, mode=None, **kw):
         from . import vix as V
         vix = V.load(a.vix)
     rp = cls(daily, intra, caps, trigger_mode=mode or "pmh", vix=vix, vix_max=getattr(a, "vix_max", None),
-             catalysts=load_catalysts(a), **kw)
+             catalysts=load_catalysts(a), starts=data.starts(a.data), **kw)
     d = dt.date.fromisoformat(a.start)
     end = dt.date.fromisoformat(a.end)
     from tjl import sessions

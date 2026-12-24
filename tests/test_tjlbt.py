@@ -477,6 +477,20 @@ def test_split_drops_only_the_stock_that_split(tmp_path):
         assert (tmp_path / data.TF_DIR[tf] / ".done").read_text() == "2024-01-01_2024-01-31 SAME"
 
 
+def test_starts_finds_a_ticker_taken_over(tmp_path):
+    """One request over all days returns only today's company; a request per month also returned the old one's bars."""
+    class Api:
+        def bars(self, syms, tf, start, end, feed, adj):
+            days = {"NEW": ["2026-06-12", "2026-06-15"], "SAME": ["2026-05-01", "2026-06-15"], "GONE": [], "NEVER": []}
+            return {s: [_raw(f"{d}T04:00:00Z") for d in days[s]] for s in syms if days[s]}
+    root = str(tmp_path)
+    for s in ("NEW", "SAME", "GONE"):
+        data.save(root, "1Day", s, "2026-05", [_raw("2026-05-01T04:00:00Z")])
+    assert data.starts(root) == {}
+    data.find_starts(Api(), root, ["NEW", "SAME", "GONE", "NEVER"], "2026-05-01", "2026-06-15", lambda *_: None)
+    assert data.starts(root) == {"NEW": dt.date(2026, 6, 12)}
+
+
 def test_comparison_needs_the_same_setup(tmp_path):
     import json
     import pytest
