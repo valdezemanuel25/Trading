@@ -96,10 +96,37 @@ def replay(a, cls=Replay, loaded=None, mode=None, **kw):
 
 def cmd_run(a):
     """Several --trigger modes share one load of the bars (they fill most of a runner's memory): one subfolder each."""
+    if a.trigger == ["asof"]:
+        return run_asof(a)
     daily, intra = load_all(a.data)
     for mode in a.trigger:
         out = os.path.join(a.out, mode) if len(a.trigger) > 1 else a.out
         write_run(a, replay(a, loaded=(daily, intra), mode=mode), intra, out)
+
+
+def run_asof(a):
+    """The bot's rules on the stock list as it was known each morning (tjlbt/asof.py)."""
+    from tjl import sessions
+    from . import asof
+    rk, size, info, _ = asof.build(a.asof)
+    rk = {d: x for d, x in rk.items() if d <= a.end}
+    listed = {lid for x in rk.values() for lid, _ in x[:asof.TOP]}
+    asof.install(listed, info)
+    daily, intra = asof.load(a.asof, a.data, listed, asof.months_needed(rk))
+
+    def eve(day):
+        return sessions.prev_trading_day(day).isoformat()
+    rp = replay(a, loaded=(daily, intra), mode="asof", caps_on=lambda day: size.get(eve(day), {}),
+                names_on=lambda day: {lid for lid, _ in rk.get(eve(day), [])[:asof.TOP]})
+    write_run(a, rp, intra, a.out)
+    base = plans.read_trades(os.path.join(plans.DIR, "baseline", "trades.csv"))
+    with open(os.path.join(a.out, "compare.md"), "w") as f:
+        f.write(asof.compare(base, rp.trades, a.asof, a.data, rk, plans._days(a.start, a.end)))
+
+
+def cmd_asof(a):
+    from . import asof
+    asof.cmd_fetch(a.data, a.out)
 
 
 def write_run(a, rp, intra, out):
@@ -193,7 +220,7 @@ def main(argv=None):
     r.add_argument("--end", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--trigger", nargs="+", default=["pmh"], choices=["pmh", "or15", "confirm", "confirmwick", "pmlshort", "reject", "twoway",
-                                                                     "novolume", "dayonly"],
+                                                                     "novolume", "dayonly", "asof"],
                    help="pmh = the bot's rules, following the live bot's whole day (tjlbt/livesim.py); dayonly = the same in "
                         "the first replay, the baseline of the finished confirm and short comparisons; or15 = 15-min opening range high as the trigger, A from 9:45; "
                         "confirm = confirm-or-reverse on the candle after the breakout (long or short); "
@@ -205,6 +232,10 @@ def main(argv=None):
     r.add_argument("--news", help="JSON file with the headline verdicts (livesim.Catalysts); missing ones need the paper keys")
     r.add_argument("--vix", help="Cboe VIX_History.csv (tjlbt/vix.py)")
     r.add_argument("--vix-max", type=float, help="with --vix: skip days whose prior VIX close is above this")
+    r.add_argument("--asof", help="with --trigger asof: the folder of `asof` below")
+    af = sub.add_parser("asof", help="rebuild each past day's stock list as known then, and check it (tjlbt/asof.py)")
+    af.add_argument("--data", required=True)
+    af.add_argument("--out", required=True)
     v = sub.add_parser("vixcompare", help="bot's rules vs the VIX skip-day run, by VIX level (tjlbt/vix.py)")
     v.add_argument("--vix", required=True)
     v.add_argument("--vix-max", type=float, required=True)
@@ -256,7 +287,7 @@ def main(argv=None):
     {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare,
      "confirmcompare": cmd_confirmcompare, "universe": cmd_universe, "levels": cmd_levels,
      "shortcompare": cmd_shortcompare, "shortcheck": cmd_shortcheck, "livecheck": cmd_livecheck,
-     "plan": cmd_plan, "score": cmd_score, "weekcheck": cmd_weekcheck}[a.cmd](a)
+     "asof": cmd_asof, "plan": cmd_plan, "score": cmd_score, "weekcheck": cmd_weekcheck}[a.cmd](a)
 
 
 def cmd_livecheck(a):
