@@ -1,0 +1,57 @@
+# Every Saturday: the live bot's trades of the week next to the replay's (tjlbt/livecheck.py, weekcheck). Read-only market
+# data, no orders. The log and the report go to tjl-state (runs/tjl-bot/replay-log.jsonl, replay-check.md). A week that
+# failed is picked up by the next run.
+name: tjl-live-vs-replay
+on:
+  schedule:
+    - cron: "17 9 * * 6"   # Saturday 4-5 AM ET, after tjl-bars; the live bot does not run then
+  workflow_dispatch:
+
+concurrency:
+  group: tjl-live-vs-replay
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  FETCH_FROM: "2024-01-02"    # the same as in tjl-bars.yml (a test compares them)
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The live bot's records
+        run: git clone -q --depth 1 -b tjl-state "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" state
+      - name: Which days are new
+        id: days
+        run: python -m tjlbt weekcheck --state state
+      - name: Shared bars (tjl-bars.yml keeps them on main)
+        if: steps.days.outputs.end != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: bars
+          key: tjlbt-bars-v3-${{ env.FETCH_FROM }}-${{ github.run_id }}
+          restore-keys: tjlbt-bars-v3-${{ env.FETCH_FROM }}-
+      - name: Compare
+        if: steps.days.outputs.end != ''
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end "${{ steps.days.outputs.end }}"
+          python -m tjlbt weekcheck --state state --data bars --news runs/tjl-backtest/catalysts.json
+      - name: Save the log on tjl-state
+        if: steps.days.outputs.end != '' && github.ref == 'refs/heads/main'
+        run: |
+          cd state
+          git config user.name "tjl-backtest"
+          git config user.email "tjl-backtest@users.noreply.github.com"
+          git add runs/tjl-bot/replay-log.jsonl runs/tjl-bot/replay-check.md
+          git commit -qm "Live trades next to the replay, to ${{ steps.days.outputs.end }}"
+          git pull -q --rebase origin tjl-state && git push -q origin HEAD:tjl-state

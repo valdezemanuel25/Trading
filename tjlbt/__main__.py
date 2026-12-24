@@ -18,8 +18,8 @@ import sys
 from tjl import config as C
 from tjlbot import settings as S
 
-from . import data, runinfo, stats
-from .replay import Replay
+from . import data, plans, runinfo, stats
+from .replay import LIVE_MODES, Replay
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -122,6 +122,38 @@ def write_run(a, rp, intra, out):
     print(md)
 
 
+def cmd_plan(a):
+    """First step of the workflow: may this run start? Also tells the later steps where its results go."""
+    if a.table:
+        plans.save(plans.load())
+        return
+    live = a.mode == "levels" or a.trigger in LIVE_MODES
+    with open(os.path.join(plans.DIR, "baseline" if live else "baseline-dayonly", "summary.json")) as f:
+        baseline = json.load(f).get("setup")
+    t = plans.check(plans.load(), a.test or None, {k: getattr(a, k) for k in plans.RUN_MUST_MATCH},
+                    runinfo.setup(a.start, a.end, load_caps(), live), baseline)
+    dest = "" if not t else t["id"] if t["kind"] == "test" else "baseline" if live else "baseline-dayonly"
+    print(f"{t['id']}: {t['question']}" if t else "the bot's own rules: no plan needed")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"dest={dest}\n")
+
+
+def cmd_score(a):
+    tests = plans.load()
+    t = plans.find(tests, a.test)
+    if t["kind"] == "test":
+        base = os.path.join(plans.DIR, plans.base_dir(t, LIVE_MODES), "trades.csv")
+        runinfo.check(base, a.trades, allow=t.get("changes", ()))
+    else:
+        base = os.path.join(plans.DIR, a.dest, "trades.csv")
+    md = plans.score(tests, a.test, plans.read_trades(base), plans.read_trades(a.trades))
+    with open(a.out, "w") as f:
+        f.write(md)
+    plans.save(tests)
+    print(md)
+
+
 def cmd_levels(a):
     """tjlbt/levels.py on every stock-day the morning rules ranked, then the replay with and without waiting for the old high."""
     from . import levels
@@ -140,6 +172,8 @@ def cmd_levels(a):
     test = replay(a, loaded=loaded, mode="oldhigh")
     os.makedirs(a.out, exist_ok=True)
     stats.write_csv(os.path.join(a.out, "oldhigh_trades.csv"), test.trades)
+    with open(os.path.join(a.out, "summary.json"), "w") as f:
+        json.dump({"summary": stats.summary(test.trades), "setup": runinfo.setup(a.start, a.end, load_caps(), test.live)}, f, indent=1)
     md = levels.report(rows, a.start, a.end) + "\n" + levels.compare(base.trades, test.trades, a.start, a.end)
     with open(os.path.join(a.out, "levels.md"), "w") as f:
         f.write(md)
@@ -206,10 +240,23 @@ def main(argv=None):
     for x in ("--data", "--state", "--start", "--end", "--out"):
         lc.add_argument(x, required=True)
     lc.add_argument("--news")
+    wk = sub.add_parser("weekcheck", help="add the last week to the live-against-replay log on tjl-state")
+    wk.add_argument("--state", required=True)
+    wk.add_argument("--data")
+    wk.add_argument("--news")
+    pl = sub.add_parser("plan", help="stop a run whose test was not written down first (tjlbt/plans.py)")
+    pl.add_argument("--table", action="store_true", help="only write tests.md again after an edit of tests.json")
+    for x in ("--test", "--mode", "--trigger", "--vix-max", "--start", "--end"):
+        pl.add_argument(x, default="")
+    so = sub.add_parser("score", help="compare a planned test with the baseline and write its result into the log")
+    for x in ("--test", "--trades", "--out"):
+        so.add_argument(x, required=True)
+    so.add_argument("--dest", default="baseline", help="for a new baseline: the folder it replaces")
     a = p.parse_args(argv)
     {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare,
      "confirmcompare": cmd_confirmcompare, "universe": cmd_universe, "levels": cmd_levels,
-     "shortcompare": cmd_shortcompare, "shortcheck": cmd_shortcheck, "livecheck": cmd_livecheck}[a.cmd](a)
+     "shortcompare": cmd_shortcompare, "shortcheck": cmd_shortcheck, "livecheck": cmd_livecheck,
+     "plan": cmd_plan, "score": cmd_score, "weekcheck": cmd_weekcheck}[a.cmd](a)
 
 
 def cmd_livecheck(a):
@@ -221,6 +268,25 @@ def cmd_livecheck(a):
     with open(a.out, "w") as f:
         f.write(md + "\n")
     print(md)
+
+
+def cmd_weekcheck(a):
+    """Add the days since the last check to the live-against-replay log. Without --data: only tell the workflow which days."""
+    from . import livecheck
+    log = livecheck.read_log(a.state)
+    span = livecheck.span(log, livecheck.today())
+    print("days to add:", " to ".join(span) if span else "none")
+    if not a.data:
+        if span and os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write(f"end={span[1]}\n")
+        return
+    if not span:
+        return
+    a.start, a.end = span
+    book, live = livecheck.load(a.state, *span)
+    rp = replay(a, names_on=livecheck.names_on, mode="pmh", ab_last=livecheck.ab_last(book, a.start))
+    print(livecheck.write_log(a.state, log, livecheck.day_rows(rp, book, live, *span)))
 
 
 def cmd_vixcompare(a):

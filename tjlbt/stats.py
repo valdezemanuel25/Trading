@@ -1,5 +1,6 @@
 """Results of a replay: trade table, summary numbers and the markdown report."""
 import csv
+import math
 import statistics
 
 FIELDS = ["id", "date", "ticker", "version", "shadow", "outside_spy_rule", "entry_time",
@@ -14,6 +15,24 @@ def write_csv(path, trades):
         w.writeheader()
         for t in trades:
             w.writerow(t)
+
+
+def r_range(trades):
+    """95% range of the average R. Trades of one day move together, so each day counts as one observation.
+    None with fewer than 10 days."""
+    n, mean, days = len(trades), statistics.mean(t["r"] for t in trades), {}
+    for t in trades:
+        days[t["date"]] = days.get(t["date"], 0.0) + t["r"] - mean
+    k = len(days)
+    if k < 10:
+        return None
+    half = 1.96 * math.sqrt(sum(x * x for x in days.values()) * k / (k - 1)) / n
+    return mean - half, mean + half
+
+
+def range_text(s):
+    r = s["range_r"]
+    return f"{s['expectancy_r']:+.3f}R" + (f" ({r[0]:+.2f} to {r[1]:+.2f})" if r else "")
 
 
 def summary(trades):
@@ -45,7 +64,7 @@ def summary(trades):
             "expectancy_r": statistics.mean(rs), "total": sum(pnl), "total_r": sum(rs),
             "profit_factor": (sum(wins) / -sum(losses)) if losses and sum(losses) < 0 else None,
             "max_dd": dd, "dd_from": dd_from, "dd_to": dd_to, "max_losing_streak": best,
-            "median_r": statistics.median(rs)}
+            "median_r": statistics.median(rs), "range_r": r_range(trades)}
 
 
 def _row(name, s):
@@ -53,10 +72,10 @@ def _row(name, s):
         return f"| {name} | 0 | | | | | | |"
     pf = "-" if s["profit_factor"] is None else f"{s['profit_factor']:.2f}"
     return (f"| {name} | {s['n']} | {s['win_rate'] * 100:.0f}% | ${s['avg_win']:+.0f} / ${s['avg_loss']:+.0f} | "
-            f"{s['expectancy_r']:+.3f}R | {pf} | ${s['total']:+,.0f} | ${s['max_dd']:,.0f} |")
+            f"{range_text(s)} | {pf} | ${s['total']:+,.0f} | ${s['max_dd']:,.0f} |")
 
 
-HEAD = ["| Slice | Trades | Win % | Avg win / avg loss | Expectancy | Profit factor | Net $ | Max drawdown |",
+HEAD = ["| Slice | Trades | Win % | Avg win / avg loss | Expectancy (95% range) | Profit factor | Net $ | Max drawdown |",
         "|---|---|---|---|---|---|---|---|"]
 
 

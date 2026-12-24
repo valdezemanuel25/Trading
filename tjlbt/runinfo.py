@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 
 from tjl import config as C
 from tjlbot import settings as S
@@ -23,9 +24,10 @@ def _id(text):
 def _rules():
     """The strategy code without its comments and layout, so only a real change counts."""
     out = []
+    same = {"show_empty": True} if sys.version_info >= (3, 13) else {}    # 3.13 leaves empty fields out; the runs use 3.12
     for p in sorted(glob.glob(os.path.join(HERE, "tjl", "*.py"))):
         with open(p, encoding="utf-8") as f:
-            out.append(os.path.basename(p) + ast.dump(ast.parse(f.read())))
+            out.append(os.path.basename(p) + ast.dump(ast.parse(f.read()), **same))
     return _id("\n".join(out))
 
 
@@ -47,8 +49,9 @@ def setup(start, end, caps, live=False):
             "caps_id": _id(json.dumps(caps, sort_keys=True)), "rules_id": _rules(), "code": _commit()}
 
 
-def check(base_csv, *test_csvs):
-    """Stop unless the results next to these trades.csv files were run with the same setup."""
+def check(base_csv, *test_csvs, allow=()):
+    """Stop unless the results next to these trades.csv files were run with the same setup.
+    allow: keys of MUST_MATCH that may differ, because they are what the test changes."""
     def read(p):
         with open(os.path.join(os.path.dirname(p), "summary.json")) as f:
             got = json.load(f).get("setup")
@@ -59,7 +62,8 @@ def check(base_csv, *test_csvs):
     base = {"replay": 1, **read(base_csv)}      # results from before the version was recorded are the first replay
     for p in test_csvs:
         test = {"replay": 1, **read(p)}
-        bad = [f"{label}: {base.get(k)} vs {test.get(k)}" for k, label in MUST_MATCH.items() if base.get(k) != test.get(k)]
+        bad = [f"{label}: {base.get(k)} vs {test.get(k)}" for k, label in MUST_MATCH.items()
+               if k not in allow and base.get(k) != test.get(k)]
         if bad:
             raise SystemExit(f"Not comparable, {base_csv} and {p} differ in " + "; ".join(bad)
                              + ". Run the baseline again first (workflow tjl-backtest, trigger pmh; the first"
