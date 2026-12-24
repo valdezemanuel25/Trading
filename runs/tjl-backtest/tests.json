@@ -183,6 +183,8 @@
    "names",
    "names_id",
    "caps_id"
-  ]
+  ],
+  "verdict": "rejected",
+  "result": "**rejected**: +2.1R vs the bot's rules (95% range -15.7 to +20.0R); 319 trades, +0.006R (-0.06 to +0.07) a trade, $+868"
  }
 ]

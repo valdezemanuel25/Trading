@@ -6,7 +6,7 @@ Past prices can reject an idea, not prove one. "Tried before" is the number of i
 
 | Written | Test | Question | Days | Tried before | Pass mark | Result |
 |---|---|---|---|---|---|---|
-| 2026-12-24 | asof | How much of the baseline's +$198 comes from trading today's stock list in the past? | 2024-02-01 to 2026-12-08 | 20,512 | at least +30R | **not run yet** |
+| 2026-12-24 | asof | How much of the baseline's +$198 comes from trading today's stock list in the past? | 2024-02-01 to 2026-12-08 | 20,512 | at least +30R | **rejected**: +2.1R vs the bot's rules (95% range -15.7 to +20.0R); 319 trades, +0.006R (-0.06 to +0.07) a trade, $+868 |
 | 2026-12-24 | tool-check | Does the scoring work? The bot's rules against themselves must gain exactly 0 | 2024-02-01 to 2026-12-08 | 20,512 | at least +5R | **rejected**: -0.0R vs the bot's rules (95% range -0.0 to +0.0R); 342 trades, -0.001R (-0.07 to +0.07) a trade, $+198 |
 | 2026-12-22 | shorts-dec | Can the bot also short? | 2024-02-01 to 2026-12-08 | 20,509 | none was written down | no edge: $-161, $+255, $-480 against $-262 |
 | 2026-12-22 | novolume | Does the volume rule block good trades? | 2024-02-01 to 2026-12-08 | 20,508 | none was written down | no, keep the rule: 320 trades, $-2,146 against $-262 |
