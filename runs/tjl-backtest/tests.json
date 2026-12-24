@@ -220,6 +220,8 @@
    "names_id",
    "caps_id"
   ],
-  "needed": 349
+  "needed": 349,
+  "verdict": "adds nothing that matters",
+  "result": "**the breakout adds nothing that matters**: +0.012R a trade against random entries in the same watched stocks (95% range -0.018 to +0.045R) over 1,488 breakouts; the tool repeats the replay's trades and sees an advantage where there is one. random-entry/results.md"
  }
 ]

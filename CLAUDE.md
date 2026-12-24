@@ -38,6 +38,8 @@ bot's own rules. Older research (ES futures, Journal Triggers indicators, the ma
   `runs/tjl-backtest/asof/`): +$868 against the baseline's +$198, so no sign that today's list flatters the replay
   much (checked on ~1,500 breakouts, `asof-proof/verdict.md`). Only for this day-trading bot: owning today's list since 2024 made +106%,
   the list of the time +45%, so a test that holds stocks for weeks needs `asof`.
+  `tjlbt/randomentry.py` (2026-12-24): buying the same watched stocks at random times did about as well as the breakout
+  (+0.012R a trade for the breakout, range -0.018 to +0.045, `runs/tjl-backtest/random-entry/results.md`).
   All tests on past prices run here, also ideas from the Trading-Research repo, which only runs forward tests.
 - Start a run of the live bot (GitHub Actions; modes `auto`, `preflight` read-only, `smoke` = a 3-share SPY round trip):
   `echo '{"ref":"main","inputs":{"mode":"preflight"}}' | gh api -X POST repos/valdezemanuel25/Trading/actions/workflows/tjl-bot.yml/dispatches --input -`
