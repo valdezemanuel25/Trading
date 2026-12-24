@@ -65,6 +65,13 @@ def _how_live(rp):
     return out
 
 
+_BIAS = ("Biases to keep in mind: the original 75 names were picked in November 2026, many because they had run hard, "
+         "and the names added on 2026-12-18 are today's top 300 by dollar volume "
+         "(survivorship and hindsight), so earlier years look at stocks already known to have become leaders. ")
+_BIAS_ASOF = ("Stock list: the 300 most traded as known each morning, bought-out and delisted companies included, with company "
+              "sizes of that time (asof/plan.md). The rules themselves were still chosen after these years. ")
+
+
 def report(rp, start, end, intra, book=None):
     tr = rp.trades
     s = summary(tr)
@@ -123,8 +130,6 @@ def report(rp, start, end, intra, book=None):
             "Bars: Alpaca consolidated (SIP) 5-minute and daily bars, split-adjusted, pulled with the paper keys "
             f"(free plan). Intraday data for {len(have)} of {len(C.UNIVERSE)} universe names (the rest listed later or had no bars).",
             *(_how_live(rp) if rp.live else _how_first()),
-            "Biases to keep in mind: the original 75 names were picked in November 2026, many because they had run hard, "
-            "and the names added on 2026-12-18 are today's top 300 by dollar volume "
-            "(survivorship and hindsight), so earlier years look at stocks already known to have become leaders. "
+            _BIAS_ASOF if rp.trigger_mode == "asof" else _BIAS,
             "Exits on 5-minute bars check the stop before targets inside a bar (conservative)."]
     return "\n".join(out), {"summary": s, "days": len(days), "errors": len(errs)}
