@@ -13,6 +13,9 @@ on:
       trigger:
         description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high; novolume = no volume rule; dayonly = the bot's rules in the first replay, the baseline of the confirm and shorts comparisons; shorts = the three short comparisons of tjlbt/shortside.py (comparisons)"
         default: pmh
+      test:
+        description: "id of the test in runs/tjl-backtest/tests.json, written down before the run; needed for everything except the bot's own rules (pmh, dayonly) and livecheck"
+        default: ""
       vix_max:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
         default: ""
@@ -40,6 +43,7 @@ env:
   FETCH_FROM: "2024-01-02"    # first 5m date; daily bars start 420 days earlier
   REPLAY_FROM: ${{ inputs.from || '2024-02-01' }}   # 14+ sessions of 5m history before the first replayed day
   REPLAY_TO: ${{ inputs.to || '2026-12-08' }}
+  TEST: ${{ inputs.test }}
 
 jobs:
   day:
@@ -115,6 +119,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: The test was written down before it runs (tjlbt/plans.py)
+        id: plan
+        run: |
+          python -m tjlbt plan --test "$TEST" --mode "${{ inputs.mode }}" --trigger "${{ inputs.trigger || 'pmh' }}" --vix-max "${{ inputs.vix_max }}" --start "$REPLAY_FROM" --end "$REPLAY_TO"
       - name: Tests
         run: |
           python -m pip install -q pytest
@@ -126,7 +134,7 @@ jobs:
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -m tjlbt shortcheck --out borrow.json
       - name: Results for another period need their own folder
-        if: (inputs.from != '' || inputs.to != '') && inputs.dest == '' && inputs.mode != 'levels' && inputs.mode != 'livecheck'
+        if: (inputs.from != '' || inputs.to != '') && inputs.dest == '' && inputs.test == '' && inputs.mode != 'levels' && inputs.mode != 'livecheck'
         run: echo "::error::Set dest when you set from or to, or the baseline would be overwritten." && exit 1
       - name: Shared bars (tjl-bars.yml keeps them on main)
         uses: actions/cache/restore@v4
@@ -154,10 +162,11 @@ jobs:
       - name: Old highs above the buy line
         if: inputs.mode == 'levels'
         run: |
-          python -m tjlbt levels --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out runs/tjl-backtest/levels
+          python -m tjlbt levels --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out "runs/tjl-backtest/$TEST"
+          python -m tjlbt score --test "$TEST" --trades "runs/tjl-backtest/$TEST/oldhigh_trades.csv" --out "runs/tjl-backtest/$TEST/verdict.md"
           git config user.name "tjl-backtest"
           git config user.email "tjl-backtest@users.noreply.github.com"
-          git add runs/tjl-backtest/levels
+          git add "runs/tjl-backtest/$TEST" runs/tjl-backtest/tests.json runs/tjl-backtest/tests.md
           git diff --cached --quiet || git commit -qm "tjl-backtest levels results ($REPLAY_FROM to $REPLAY_TO)"
           git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
       - name: Replay next to the live bot
@@ -196,6 +205,11 @@ jobs:
           $cmp --test out/pmlshort/trades.csv --borrow borrow.json --out out/pmlshort/compare.md
           $cmp --test out/reject/trades.csv --both out/twoway/trades.csv --out out/twoway/compare.md
           cp borrow.json out/pmlshort/
+      - name: Score the test against its pass mark and log the result
+        if: inputs.test != '' && inputs.mode != 'levels' && inputs.mode != 'livecheck'
+        run: |
+          out=out; [ "${{ inputs.trigger }}" = "shorts" ] && out=out/twoway    # the plan with buys and shorts together
+          python -m tjlbt score --test "$TEST" --trades $out/trades.csv --out $out/verdict.md --dest "${{ steps.plan.outputs.dest }}"
       - uses: actions/upload-artifact@v4
         if: inputs.mode != 'levels' && inputs.mode != 'livecheck'
         with:
@@ -206,7 +220,7 @@ jobs:
         run: |
           if [ "${{ inputs.trigger }}" = "shorts" ]; then
             for t in pmlshort reject twoway; do
-              d=runs/tjl-backtest/${{ inputs.dest && format('{0}/', inputs.dest) || '' }}$t
+              d="runs/tjl-backtest/$TEST/$t"
               mkdir -p "$d"
               (cd out/$t && cp $(ls | grep -v days.jsonl) "$GITHUB_WORKSPACE/$d/")
             done
@@ -218,9 +232,10 @@ jobs:
           [ "${{ inputs.trigger }}" = "novolume" ] && dest=runs/tjl-backtest/novolume
           [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
           [ -n "${{ inputs.dest }}" ] && dest=runs/tjl-backtest/${{ inputs.dest }}
+          [ -n "${{ steps.plan.outputs.dest }}" ] && dest=runs/tjl-backtest/${{ steps.plan.outputs.dest }}
           mkdir -p "$dest"
           cp out/report.md out/trades.csv out/summary.json "$dest"/
-          [ -f out/compare.md ] && cp out/compare.md "$dest"/
+          for f in compare.md verdict.md; do [ -f out/$f ] && cp out/$f "$dest"/; done
           fi
           git config user.name "tjl-backtest"
           git config user.email "tjl-backtest@users.noreply.github.com"

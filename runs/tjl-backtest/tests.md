@@ -1,0 +1,22 @@
+# Tests on past prices
+
+Every idea tried on past prices, failures included. Made from tests.json by `python3 -m tjlbt plan --table`; how to add a test: CLAUDE.md, "A test on past prices".
+
+Past prices can reject an idea, not prove one. "Tried before" is the number of ideas already tried on the same days: the more there are, the easier it is to find a good result by luck.
+
+| Written | Test | Question | Days | Tried before | Pass mark | Result |
+|---|---|---|---|---|---|---|
+| 2026-12-24 | tool-check | Does the scoring work? The bot's rules against themselves must gain exactly 0 | 2024-02-01 to 2026-12-08 | 20,512 | at least +5R | **not run yet** |
+| 2026-12-22 | shorts-dec | Can the bot also short? | 2024-02-01 to 2026-12-08 | 20,509 | none was written down | no edge: $-161, $+255, $-480 against $-262 |
+| 2026-12-22 | novolume | Does the volume rule block good trades? | 2024-02-01 to 2026-12-08 | 20,508 | none was written down | no, keep the rule: 320 trades, $-2,146 against $-262 |
+| 2026-12-22 | levels | Should a buy wait until an old high just above breaks too? | 2024-02-01 to 2026-12-08 | 20,506 | none was written down | worse: waiting $-802, skipping $-2,284, against $-262 |
+| 2026-12-22 | realtimevol | Does volume without the 16-minute delay buy earlier? | 2024-02-01 to 2026-12-08 | 20,505 | none was written down | no: no entry was earlier; bot left as is |
+| 2026-12-22 | research-b-variants | Can version B be improved? | 2022-01-01 to 2026-12-08 | 20,481 | none was written down | moved to a forward test on new days |
+| 2026-12-17 | confirmwick | Does a stop at the next candle's high help those shorts? | 2024-02-01 to 2026-12-08 | 20,480 | none was written down | worse: 269 trades, $-9,764 |
+| 2026-12-16 | confirm | Does the candle after the breakout tell long from short? | 2024-02-01 to 2026-12-08 | 20,479 | none was written down | worse: 269 trades, $-7,823 |
+| 2026-12-16 | vix25 | Does skipping days after a VIX close above 25 help? | 2024-02-01 to 2026-12-08 | 20,478 | none was written down | no help: 159 trades, $+43 against $+101 |
+| 2026-12-15 | or15 | Is the 15-minute opening range high a better trigger? | 2024-02-01 to 2026-12-08 | 20,477 | none was written down | worse: 239 trades, $-2,699 against $+101 |
+| 2026-12-10 | study-earnings | Does buying after strong earnings pay? | 2017-01-03 to 2026-12-08 | 19,697 | none was written down | no edge |
+| 2026-12-09 | study-swing | Does a multi-day rule have an edge? | 2017-01-03 to 2026-12-08 | 19,136 | none was written down | no edge; 30-stock momentum came close, with a 59% drawdown |
+| 2026-12-09 | study-entries | Does another entry signal have an edge? | 2024-02-01 to 2026-12-08 | 2,240 | none was written down | no edge |
+| 2026-12-09 | study-exits | Do other exit rules make the bot's entries pay? | 2024-02-01 to 2026-12-08 | 0 | none was written down | no edge |

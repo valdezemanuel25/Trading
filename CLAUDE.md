@@ -40,6 +40,20 @@ bot's own rules. Older research (ES futures, Journal Triggers indicators, the ma
   Check reports land in `runs/tjl-bot/checks/` on `tjl-state`; `gh api .../actions/runs/<id>/logs` gives the log zip.
 - Read the bot's live state: `git fetch origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/<YYYY-MM-DD>/events.jsonl`
 
+## A test on past prices
+Every idea is written down before it runs, and its result stays in the log whether it works or not: `runs/tjl-backtest/tests.json`
+(`tests.md` is the same as a table). The workflow `tjl-backtest` refuses a run whose test is not there (`tjlbt/plans.py`);
+only the bot's own rules (`pmh`, `dayonly`) and `livecheck` run without one.
+1. Read `tests.md` first: the idea may have been tried. Ask the user before a new idea; no parameter searches.
+2. Add an entry at the end of `tests.json`: `id` (also the result folder), `kind` "test", `written` (date), `question`, `rule`
+   (exact, one version), `trigger` (and `vix_max`, or `mode` "levels"), `start`, `end`, `pass_gain_r`: the R it must gain over
+   the bot's rules in the whole period. If the branch changes `tjl/`, the stock list or the cost, name that in
+   `changes` (keys of `tjlbt/runinfo.MUST_MATCH`). Run `python3 -m tjlbt plan --table`, commit and push.
+3. Start the workflow with the input `test` = the id. It scores the result against the pass mark and commits it into the log.
+- One test at a time, one look per test. A repeat, also after a bug fix, is a new entry. Never edit a plan after its run.
+- "worth a forward test" is the best verdict past prices can give: over 20,000 ideas were already tried on these days.
+- A new baseline after an adopted rule change or a fix in `tjl/`: `kind` "baseline" with `question` (why) and `rule`; trigger `pmh`.
+
 ## Bot architecture
 Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (starts 8:38, 10:25, 14:15 ET from one cron line that fires 18
 times and starts only on the exact ET slot minute, `START_CRON`; a second line for the 15:52 ET close-all backstop
