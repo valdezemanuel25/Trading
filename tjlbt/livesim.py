@@ -10,7 +10,8 @@ What version 1 (trigger "dayonly") left out:
 Order inside a 5-minute bar: at its open a stop the price has jumped, the kill switch, exits decided on finished bars,
 the re-check; then new entries; then the stop before the targets (conservative).
 Still different from live: 5-minute bars instead of a look every 30 seconds, no earnings dates (live never holds a
-stock overnight into earnings), today's market caps, and no -$3,000 pause."""
+stock overnight into earnings), today's market caps, no headlines
+before late April 2026 (Alpaca returns none), and no -$3,000 pause."""
 import datetime as dt
 import json
 import os
@@ -38,11 +39,12 @@ def hhmm(m):
 
 class Catalysts:
     """The bot's headline read for past days. Only its verdict is stored (a JSON file, no headlines), so a second run
-    needs no news calls and gives the same result."""
+    needs no news calls and gives the same result. "?" = Alpaca has no news for that day."""
 
     def __init__(self, path=None, api=None, pause=0.6):
         self.path, self.api, self.pause = path, api, pause     # the pause leaves room for the live bot's own calls
-        self.seen, self.unknown, self.new = {}, 0, 0
+        self.seen, self.unknown, self.checks, self.new = {}, 0, 0, 0
+        self.first, self.control = None, {}      # first day with news data; day -> any news at all
         if path and os.path.exists(path):
             with open(path) as f:
                 self.seen = json.load(f)
@@ -50,8 +52,12 @@ class Catalysts:
     def get(self, names, day, prior, now):
         keys = {t: f"{day} {now} {t}" for t in names}
         want = [t for t in names if keys[t] not in self.seen]
-        if want and self.api:
-            news = self._news(names, prior, day, now)     # the same call as live: all names together, newest 50
+        news = self._news(names, prior, day, now) if want and self.api else []    # as live: all names together, newest 50
+        if want and self.api and not news and not self._covered(prior, day, now):
+            for t in want:
+                self.seen[keys[t]] = "?"
+                self.new += 1
+        elif want and self.api:
             for t in want:
                 c = catalyst.classify([n for n in news if t in (n.get("symbols") or [])], t)
                 self.seen[keys[t]] = "trap" if c["trap"] else c["type"] if c["catalyst"] else ""
@@ -59,9 +65,20 @@ class Catalysts:
         out = {}
         for t in names:
             got = self.seen.get(keys[t])
-            self.unknown += got is None
-            out[t] = {"trap": got == "trap", "catalyst": got not in (None, "", "trap"), "type": got or "None"}
+            missing = got in (None, "?")
+            self.checks, self.unknown = self.checks + 1, self.unknown + missing
+            if not missing:
+                self.first = min(self.first or day, day)
+            out[t] = {"trap": got == "trap", "catalyst": not missing and got not in ("", "trap"),
+                      "type": "None" if missing else got or "None"}
         return out
+
+    def _covered(self, prior, day, now):
+        """Does Alpaca have any news for this window? The paper keys got none before late April 2026, and an empty
+        answer must not pass for a quiet day: so ask for three stocks that are in the news every day."""
+        if day not in self.control:
+            self.control[day] = bool(self._news(["AAPL", "NVDA", "TSLA"], prior, day, now))
+        return self.control[day]
 
     def _news(self, names, prior, day, now):
         for attempt in range(6):

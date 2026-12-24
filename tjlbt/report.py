@@ -49,14 +49,15 @@ def _how_first():
 
 def _how_live(rp):
     notes = [n for d in rp.days for n in d.get("notes", [])]
+    c = rp.catalysts
     twice = sum("already held overnight" in n for n in notes)
     out = ["Rules: the bot's own code for the scan, the re-check, the trigger, sizing, exits and the 15:45 overnight decision, "
            "at today's settings (tjlbt/livesim.py), with the $500 daily budget and loss limit, max 2 trades a day and 2 open.",
            f"Fills, from the bot's own paper fills: a buy {livesim.ENTRY_SLIP * 100:.2f}% above the break level (at most the "
            f"bar's high), every sale {livesim.EXIT_SLIP * 100:.2f}% below its price.",
-           "Headlines: Alpaca's past news through the bot's classifier. "
-           + (f"{rp.catalysts.unknown} checks had no news data and count as no catalyst." if rp.catalysts.unknown
-              else f"Names dropped by a trap: {sum('catalyst trap' in n for n in notes)}."),
+           f"Headlines: Alpaca's past news through the bot's classifier, available from {c.first or 'no day'} on; {c.unknown} of "
+           f"{c.checks} checks are before that or had no data and count as no headline (no trap, no A+). Names dropped by a "
+           f"trap: {sum('catalyst trap' in n for n in notes)}.",
            "Still different from live: 5-minute bars instead of a look every 30 seconds; no earnings dates (live never holds "
            "a stock overnight into earnings); today's market caps; the -$3,000 pause is reported, not applied."]
     if twice:

@@ -150,3 +150,21 @@ def test_only_the_last_400_days_of_daily_bars_count():
     daily[tick] = old + daily[tick][-150:]
     _, (rec,) = _run(daily, intra, [day])
     assert rec["final"] == [] and rec["step1"] == 0
+
+
+def test_no_news_data_is_not_a_quiet_day(tmp_path):
+    day, tick, daily, intra = _gap_setup()
+
+    class Empty:
+        quiet = False
+
+        def news(self, names, start, end):
+            return [{"headline": "Apple ships", "symbols": ["AAPL"]}] if self.quiet and "AAPL" in names else []
+
+    api, seen = Empty(), {}
+    for api.quiet in (False, True):
+        cats = livesim.Catalysts(None, api, pause=0)
+        rp, _ = _run(daily, intra, [day], catalysts=cats)
+        assert rp.trades and rp.trades[0]["catalyst"] == "None"
+        seen[api.quiet] = (cats.unknown, cats.first)
+    assert seen == {False: (1, None), True: (0, day)}
