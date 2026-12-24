@@ -59,7 +59,8 @@ class Catalysts:
                 self.new += 1
         elif want and self.api:
             for t in want:
-                c = catalyst.classify([n for n in news if t in (n.get("symbols") or [])], t)
+                sym = t.split("~")[0]            # "TEVA~2": an earlier company of that ticker (tjlbt/asof.py)
+                c = catalyst.classify([n for n in news if sym in (n.get("symbols") or [])], t if sym == t else sym)
                 self.seen[keys[t]] = "trap" if c["trap"] else c["type"] if c["catalyst"] else ""
                 self.new += 1
         out = {}
@@ -84,7 +85,7 @@ class Catalysts:
         for attempt in range(6):
             time.sleep(self.pause * (1 if not attempt else 20 * attempt))
             try:
-                return self.api.news(names, _iso(et(prior, "16:00")), _iso(et(day, now)))
+                return self.api.news([t.split("~")[0] for t in names], _iso(et(prior, "16:00")), _iso(et(day, now)))
             except Exception:   # noqa: BLE001  rate limit or a dropped connection: wait and ask again
                 if attempt == 5:
                     raise

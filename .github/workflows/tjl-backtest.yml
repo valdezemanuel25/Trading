@@ -11,7 +11,7 @@ on:
         description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py); levels = old highs above the buy line (tjlbt/levels.py); livecheck = the replay next to what the live bot did (tjlbt/livecheck.py; set from and to); universe = rank US stocks by dollar volume for the stock list (tjlbt/universe.py)"
         default: replay
       trigger:
-        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high; novolume = no volume rule; dayonly = the bot's rules in the first replay, the baseline of the confirm and shorts comparisons; shorts = the three short comparisons of tjlbt/shortside.py (comparisons)"
+        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high; novolume = no volume rule; asof = the stock list as it was known each morning (tjlbt/asof.py); dayonly = the bot's rules in the first replay, the baseline of the confirm and shorts comparisons; shorts = the three short comparisons of tjlbt/shortside.py (comparisons)"
         default: pmh
       test:
         description: "id of the test in runs/tjl-backtest/tests.json, written down before the run; needed for everything except the bot's own rules (pmh, dayonly) and livecheck"
@@ -154,6 +154,19 @@ jobs:
         with:
           path: bars
           key: tjlbt-bars-v3-${{ env.FETCH_FROM }}-${{ github.run_id }}
+      - name: The stock lists as known then (restore)
+        if: inputs.trigger == 'asof'
+        uses: actions/cache/restore@v4
+        with:
+          path: asof
+          key: tjlbt-asof-v1-${{ github.run_id }}
+          restore-keys: tjlbt-asof-v1-
+      - name: The stock lists as known then (rebuild, and stop if an outside check fails)
+        if: inputs.trigger == 'asof'
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python -m tjlbt asof --data asof --out runs/tjl-backtest/asof
       - name: Bot's paper book (for the comparison)
         run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
       - name: VIX history (Cboe, free; not committed)
@@ -188,7 +201,8 @@ jobs:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: |
-          extra=""; [ -n "${{ inputs.vix_max }}" ] && extra="--vix vix.csv --vix-max ${{ inputs.vix_max }}"
+          extra=""; [ "${{ inputs.trigger }}" = "asof" ] && extra="--asof asof"
+          [ -n "${{ inputs.vix_max }}" ] && extra="--vix vix.csv --vix-max ${{ inputs.vix_max }}"
           python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json --news runs/tjl-backtest/catalysts.json --trigger "${{ inputs.trigger || 'pmh' }}" $extra
       - name: VIX comparison with the committed bot's-rules run
         if: inputs.vix_max != ''

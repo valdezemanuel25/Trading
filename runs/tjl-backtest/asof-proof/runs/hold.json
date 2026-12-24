@@ -1,0 +1,2123 @@
+{
+"run": "hold",
+"from": "2024-01-31",
+"to": "2026-12-08",
+"then": [
+{
+"stock": "NVDA",
+"followed_as": "NVDA",
+"to": "2026-12-08",
+"ret": 1.1105
+},
+{
+"stock": "TSLA",
+"followed_as": "TSLA",
+"to": "2026-12-08",
+"ret": 0.9472
+},
+{
+"stock": "AMD",
+"followed_as": "AMD",
+"to": "2026-12-08",
+"ret": 1.4984
+},
+{
+"stock": "AAPL",
+"followed_as": "AAPL",
+"to": "2026-12-08",
+"ret": 0.92
+},
+{
+"stock": "MSFT",
+"followed_as": "MSFT",
+"to": "2026-12-08",
+"ret": 0.1995
+},
+{
+"stock": "AMZN",
+"followed_as": "AMZN",
+"to": "2026-12-08",
+"ret": 0.6716
+},
+{
+"stock": "META",
+"followed_as": "META",
+"to": "2026-12-08",
+"ret": 0.6933
+},
+{
+"stock": "GOOGL",
+"followed_as": "GOOGL",
+"to": "2026-12-08",
+"ret": 1.031
+},
+{
+"stock": "NFLX",
+"followed_as": "NFLX",
+"to": "2026-12-08",
+"ret": 0.0541
+},
+{
+"stock": "SMCI",
+"followed_as": "SMCI",
+"to": "2026-12-08",
+"ret": -0.5782
+},
+{
+"stock": "BA",
+"followed_as": "BA",
+"to": "2026-12-08",
+"ret": -0.2233
+},
+{
+"stock": "AVGO",
+"followed_as": "AVGO",
+"to": "2026-12-08",
+"ret": 1.6444
+},
+{
+"stock": "UNH",
+"followed_as": "UNH",
+"to": "2026-12-08",
+"ret": -0.2934
+},
+{
+"stock": "INTC",
+"followed_as": "INTC",
+"to": "2026-12-08",
+"ret": 0.2848
+},
+{
+"stock": "COIN",
+"followed_as": "COIN",
+"to": "2026-12-08",
+"ret": -0.2303
+},
+{
+"stock": "MARA",
+"followed_as": "MARA",
+"to": "2026-12-08",
+"ret": -0.7329
+},
+{
+"stock": "XOM",
+"followed_as": "XOM",
+"to": "2026-12-08",
+"ret": 0.5829
+},
+{
+"stock": "JPM",
+"followed_as": "JPM",
+"to": "2026-12-08",
+"ret": 0.7867
+},
+{
+"stock": "LLY",
+"followed_as": "LLY",
+"to": "2026-12-08",
+"ret": 1.2058
+},
+{
+"stock": "BABA",
+"followed_as": "BABA",
+"to": "2026-12-08",
+"ret": 0.2048
+},
+{
+"stock": "TSM",
+"followed_as": "TSM",
+"to": "2026-12-08",
+"ret": 1.989
+},
+{
+"stock": "ADBE",
+"followed_as": "ADBE",
+"to": "2026-12-08",
+"ret": -0.6429
+},
+{
+"stock": "V",
+"followed_as": "V",
+"to": "2026-12-08",
+"ret": 0.6009
+},
+{
+"stock": "CRM",
+"followed_as": "CRM",
+"to": "2026-12-08",
+"ret": -0.3476
+},
+{
+"stock": "BAC",
+"followed_as": "BAC",
+"to": "2026-12-08",
+"ret": 0.3684
+},
+{
+"stock": "COST",
+"followed_as": "COST",
+"to": "2026-12-08",
+"ret": 0.5627
+},
+{
+"stock": "CVX",
+"followed_as": "CVX",
+"to": "2026-12-08",
+"ret": 0.441
+},
+{
+"stock": "PYPL",
+"followed_as": "PYPL",
+"to": "2026-12-08",
+"ret": -0.0691
+},
+{
+"stock": "PG",
+"followed_as": "PG",
+"to": "2026-12-08",
+"ret": 0.1269
+},
+{
+"stock": "UBER",
+"followed_as": "UBER",
+"to": "2026-12-08",
+"ret": -0.0443
+},
+{
+"stock": "QCOM",
+"followed_as": "QCOM",
+"to": "2026-12-08",
+"ret": 0.0551
+},
+{
+"stock": "PFE",
+"followed_as": "PFE",
+"to": "2026-12-08",
+"ret": 0.0609
+},
+{
+"stock": "ASML",
+"followed_as": "ASML",
+"to": "2026-12-08",
+"ret": 0.5286
+},
+{
+"stock": "MU",
+"followed_as": "MU",
+"to": "2026-12-08",
+"ret": 6.7569
+},
+{
+"stock": "HUM",
+"followed_as": "HUM",
+"to": "2026-12-08",
+"ret": 0.1137
+},
+{
+"stock": "TMO",
+"followed_as": "TMO",
+"to": "2026-12-08",
+"ret": 0.325
+},
+{
+"stock": "TXN",
+"followed_as": "TXN",
+"to": "2026-12-08",
+"ret": 0.7248
+},
+{
+"stock": "PDD",
+"followed_as": "PDD",
+"to": "2026-12-08",
+"ret": -0.2973
+},
+{
+"stock": "DIS",
+"followed_as": "DIS",
+"to": "2026-12-08",
+"ret": 0.3854
+},
+{
+"stock": "C",
+"followed_as": "C",
+"to": "2026-12-08",
+"ret": 1.0182
+},
+{
+"stock": "MA",
+"followed_as": "MA",
+"to": "2026-12-08",
+"ret": 0.508
+},
+{
+"stock": "CVS",
+"followed_as": "CVS",
+"to": "2026-12-08",
+"ret": 0.1202
+},
+{
+"stock": "IBM",
+"followed_as": "IBM",
+"to": "2026-12-08",
+"ret": 0.5583
+},
+{
+"stock": "HD",
+"followed_as": "HD",
+"to": "2026-12-08",
+"ret": -0.0128
+},
+{
+"stock": "JNJ",
+"followed_as": "JNJ",
+"to": "2026-12-08",
+"ret": 0.6856
+},
+{
+"stock": "PANW",
+"followed_as": "PANW",
+"to": "2026-12-08",
+"ret": 1.7834
+},
+{
+"stock": "AMAT",
+"followed_as": "AMAT",
+"to": "2026-12-08",
+"ret": 0.9256
+},
+{
+"stock": "VZ",
+"followed_as": "VZ",
+"to": "2026-12-08",
+"ret": 0.1577
+},
+{
+"stock": "SNOW",
+"followed_as": "SNOW",
+"to": "2026-12-08",
+"ret": 0.5246
+},
+{
+"stock": "NOW",
+"followed_as": "NOW",
+"to": "2026-12-08",
+"ret": -0.4371
+},
+{
+"stock": "WMT",
+"followed_as": "WMT",
+"to": "2026-12-08",
+"ret": 1.2932
+},
+{
+"stock": "GS",
+"followed_as": "GS",
+"to": "2026-12-08",
+"ret": 1.0995
+},
+{
+"stock": "CRWD",
+"followed_as": "CRWD",
+"to": "2026-12-08",
+"ret": 2.5174
+},
+{
+"stock": "MRK",
+"followed_as": "MRK",
+"to": "2026-12-08",
+"ret": 0.191
+},
+{
+"stock": "LRCX",
+"followed_as": "LRCX",
+"to": "2026-12-08",
+"ret": 1.2899
+},
+{
+"stock": "CSCO",
+"followed_as": "CSCO",
+"to": "2026-12-08",
+"ret": 1.3318
+},
+{
+"stock": "NKE",
+"followed_as": "NKE",
+"to": "2026-12-08",
+"ret": -0.6614
+},
+{
+"stock": "WFC",
+"followed_as": "WFC",
+"to": "2026-12-08",
+"ret": 0.5823
+},
+{
+"stock": "SNPS",
+"followed_as": "SNPS",
+"to": "2026-12-08",
+"ret": -0.2129
+},
+{
+"stock": "MRVL",
+"followed_as": "MRVL",
+"to": "2026-12-08",
+"ret": 1.1682
+},
+{
+"stock": "SBUX",
+"followed_as": "SBUX",
+"to": "2026-12-08",
+"ret": 0.1668
+},
+{
+"stock": "ORCL",
+"followed_as": "ORCL",
+"to": "2026-12-08",
+"ret": -0.13
+},
+{
+"stock": "PEP",
+"followed_as": "PEP",
+"to": "2026-12-08",
+"ret": -0.1865
+},
+{
+"stock": "MCD",
+"followed_as": "MCD",
+"to": "2026-12-08",
+"ret": -0.032
+},
+{
+"stock": "MS",
+"followed_as": "MS",
+"to": "2026-12-08",
+"ret": 0.9315
+},
+{
+"stock": "ABBV",
+"followed_as": "ABBV",
+"to": "2026-12-08",
+"ret": 0.7695
+},
+{
+"stock": "TMUS",
+"followed_as": "TMUS",
+"to": "2026-12-08",
+"ret": 0.0255
+},
+{
+"stock": "KO",
+"followed_as": "KO",
+"to": "2026-12-08",
+"ret": 0.6314
+},
+{
+"stock": "CMCSA",
+"followed_as": "CMCSA",
+"to": "2026-12-08",
+"ret": -0.4132
+},
+{
+"stock": "DHR",
+"followed_as": "DHR",
+"to": "2026-12-08",
+"ret": -0.0179
+},
+{
+"stock": "CAT",
+"followed_as": "CAT",
+"to": "2026-12-08",
+"ret": 0.8761
+},
+{
+"stock": "BMY",
+"followed_as": "BMY",
+"to": "2026-12-08",
+"ret": 0.2703
+},
+{
+"stock": "SLB",
+"followed_as": "SLB",
+"to": "2026-12-08",
+"ret": -0.0119
+},
+{
+"stock": "MSTR",
+"followed_as": "MSTR",
+"to": "2026-12-08",
+"ret": 0.2849
+},
+{
+"stock": "T",
+"followed_as": "T",
+"to": "2026-12-08",
+"ret": 0.294
+},
+{
+"stock": "ISRG",
+"followed_as": "ISRG",
+"to": "2026-12-08",
+"ret": 0.1188
+},
+{
+"stock": "RTX",
+"followed_as": "RTX",
+"to": "2026-12-08",
+"ret": 1.2343
+},
+{
+"stock": "AMGN",
+"followed_as": "AMGN",
+"to": "2026-12-08",
+"ret": 0.531
+},
+{
+"stock": "SHOP",
+"followed_as": "SHOP",
+"to": "2026-12-08",
+"ret": 0.884
+},
+{
+"stock": "ACN",
+"followed_as": "ACN",
+"to": "2026-12-08",
+"ret": -0.3076
+},
+{
+"stock": "GM",
+"followed_as": "GM",
+"to": "2026-12-08",
+"ret": 1.1575
+},
+{
+"stock": "AXP",
+"followed_as": "AXP",
+"to": "2026-12-08",
+"ret": 0.5437
+},
+{
+"stock": "INTU",
+"followed_as": "INTU",
+"to": "2026-12-08",
+"ret": -0.5517
+},
+{
+"stock": "PLTR",
+"followed_as": "PLTR",
+"to": "2026-12-08",
+"ret": 10.4618
+},
+{
+"stock": "UPS",
+"followed_as": "UPS",
+"to": "2026-12-08",
+"ret": -0.1927
+},
+{
+"stock": "SQ",
+"followed_as": "XYZ",
+"to": "2026-12-08",
+"ret": 0.1974
+},
+{
+"stock": "GE",
+"followed_as": "GE",
+"to": "2026-12-08",
+"ret": 1.5276
+},
+{
+"stock": "VRTX",
+"followed_as": "VRTX",
+"to": "2026-12-08",
+"ret": 0.246
+},
+{
+"stock": "ON",
+"followed_as": "ON",
+"to": "2026-12-08",
+"ret": -0.1253
+},
+{
+"stock": "NEE",
+"followed_as": "NEE",
+"to": "2026-12-08",
+"ret": 0.4564
+},
+{
+"stock": "AAL",
+"followed_as": "AAL",
+"to": "2026-12-08",
+"ret": -0.189
+},
+{
+"stock": "GILD",
+"followed_as": "GILD",
+"to": "2026-12-08",
+"ret": 1.1942
+},
+{
+"stock": "HON",
+"followed_as": "HON",
+"to": "2026-12-08",
+"ret": -0.4272
+},
+{
+"stock": "KLAC",
+"followed_as": "KLAC",
+"to": "2026-12-08",
+"ret": 1.352
+},
+{
+"stock": "ELV",
+"followed_as": "ELV",
+"to": "2026-12-08",
+"ret": -0.2238
+},
+{
+"stock": "F",
+"followed_as": "F",
+"to": "2026-12-08",
+"ret": 0.006
+},
+{
+"stock": "LULU",
+"followed_as": "LULU",
+"to": "2026-12-08",
+"ret": -0.7882
+},
+{
+"stock": "ABNB",
+"followed_as": "ABNB",
+"to": "2026-12-08",
+"ret": 0.2887
+},
+{
+"stock": "ABT",
+"followed_as": "ABT",
+"to": "2026-12-08",
+"ret": -0.0484
+},
+{
+"stock": "UNP",
+"followed_as": "UNP",
+"to": "2026-12-08",
+"ret": 0.2053
+},
+{
+"stock": "ADI",
+"followed_as": "ADI",
+"to": "2026-12-08",
+"ret": 0.7582
+},
+{
+"stock": "COP",
+"followed_as": "COP",
+"to": "2026-12-08",
+"ret": 0.2224
+},
+{
+"stock": "LIN",
+"followed_as": "LIN",
+"to": "2026-12-08",
+"ret": 0.2781
+},
+{
+"stock": "SCHW",
+"followed_as": "SCHW",
+"to": "2026-12-08",
+"ret": 0.4967
+},
+{
+"stock": "FDX",
+"followed_as": "FDX",
+"to": "2026-12-08",
+"ret": 0.2768
+},
+{
+"stock": "DDOG",
+"followed_as": "DDOG",
+"to": "2026-12-08",
+"ret": 0.5178
+},
+{
+"stock": "LOW",
+"followed_as": "LOW",
+"to": "2026-12-08",
+"ret": 0.0823
+},
+{
+"stock": "CCL",
+"followed_as": "CCL",
+"to": "2026-12-08",
+"ret": 0.7497
+},
+{
+"stock": "SOFI",
+"followed_as": "SOFI",
+"to": "2026-12-08",
+"ret": 0.6705
+},
+{
+"stock": "MDT",
+"followed_as": "MDT",
+"to": "2026-12-08",
+"ret": 0.0704
+},
+{
+"stock": "DAL",
+"followed_as": "DAL",
+"to": "2026-12-08",
+"ret": 1.0296
+},
+{
+"stock": "AFRM",
+"followed_as": "AFRM",
+"to": "2026-12-08",
+"ret": 0.5665
+},
+{
+"stock": "LMT",
+"followed_as": "LMT",
+"to": "2026-12-08",
+"ret": 0.4509
+},
+{
+"stock": "OXY",
+"followed_as": "OXY",
+"to": "2026-12-08",
+"ret": -0.0547
+},
+{
+"stock": "RIVN",
+"followed_as": "RIVN",
+"to": "2026-12-08",
+"ret": -0.2266
+},
+{
+"stock": "O",
+"followed_as": "O",
+"to": "2026-12-08",
+"ret": 0.0895
+},
+{
+"stock": "FCX",
+"followed_as": "FCX",
+"to": "2026-12-08",
+"ret": 0.3306
+},
+{
+"stock": "NVO",
+"followed_as": "NVO",
+"to": "2026-12-08",
+"ret": -0.6449
+},
+{
+"stock": "SHW",
+"followed_as": "SHW",
+"to": "2026-12-08",
+"ret": 0.1654
+},
+{
+"stock": "ADM",
+"followed_as": "ADM",
+"to": "2026-12-08",
+"ret": 0.1576
+},
+{
+"stock": "MPC",
+"followed_as": "MPC",
+"to": "2026-12-08",
+"ret": 1.1865
+},
+{
+"stock": "ARM",
+"followed_as": "ARM",
+"to": "2026-12-08",
+"ret": 1.1711
+},
+{
+"stock": "CYTK",
+"followed_as": "CYTK",
+"to": "2026-12-08",
+"ret": -0.3314
+},
+{
+"stock": "MDLZ",
+"followed_as": "MDLZ",
+"to": "2026-12-08",
+"ret": -0.1097
+},
+{
+"stock": "CI",
+"followed_as": "CI",
+"to": "2026-12-08",
+"ret": -0.1108
+},
+{
+"stock": "NOC",
+"followed_as": "NOC",
+"to": "2026-12-08",
+"ret": 0.2845
+},
+{
+"stock": "NXPI",
+"followed_as": "NXPI",
+"to": "2026-12-08",
+"ret": 0.2114
+},
+{
+"stock": "SYK",
+"followed_as": "SYK",
+"to": "2026-12-08",
+"ret": -0.0887
+},
+{
+"stock": "MDB",
+"followed_as": "MDB",
+"to": "2026-12-08",
+"ret": -0.3294
+},
+{
+"stock": "TGT",
+"followed_as": "TGT",
+"to": "2026-12-08",
+"ret": 0.2488
+},
+{
+"stock": "MMM",
+"followed_as": "MMM",
+"to": "2026-12-08",
+"ret": 1.0296
+},
+{
+"stock": "PXD",
+"followed_as": "PXD",
+"to": "2024-05-02",
+"ret": 0.1731
+},
+{
+"stock": "MCHP",
+"followed_as": "MCHP",
+"to": "2026-12-08",
+"ret": -0.312
+},
+{
+"stock": "UAL",
+"followed_as": "UAL",
+"to": "2026-12-08",
+"ret": 1.4422
+},
+{
+"stock": "CB",
+"followed_as": "CB",
+"to": "2026-12-08",
+"ret": 0.5467
+},
+{
+"stock": "SPGI",
+"followed_as": "SPGI",
+"to": "2026-12-08",
+"ret": 0.0675
+},
+{
+"stock": "WBA",
+"followed_as": "WBA",
+"to": "2025-08-27",
+"ret": -0.4692
+},
+{
+"stock": "MRNA",
+"followed_as": "MRNA",
+"to": "2026-12-08",
+"ret": 1.5401
+},
+{
+"stock": "DHI",
+"followed_as": "DHI",
+"to": "2026-12-08",
+"ret": 0.0145
+},
+{
+"stock": "DE",
+"followed_as": "DE",
+"to": "2026-12-08",
+"ret": 0.6583
+},
+{
+"stock": "WDC",
+"followed_as": "WDC",
+"to": "2026-12-08",
+"ret": 4.2143
+},
+{
+"stock": "DKNG",
+"followed_as": "DKNG",
+"to": "2026-12-08",
+"ret": -0.5455
+},
+{
+"stock": "PM",
+"followed_as": "PM",
+"to": "2026-12-08",
+"ret": 1.0761
+},
+{
+"stock": "ENPH",
+"followed_as": "ENPH",
+"to": "2026-12-08",
+"ret": -0.8012
+},
+{
+"stock": "AMT",
+"followed_as": "AMT",
+"to": "2026-12-08",
+"ret": -0.0454
+},
+{
+"stock": "ROKU",
+"followed_as": "ROKU",
+"to": "2026-11-06",
+"ret": 0.8228
+},
+{
+"stock": "BX",
+"followed_as": "BX",
+"to": "2026-12-08",
+"ret": -0.0339
+},
+{
+"stock": "PSX",
+"followed_as": "PSX",
+"to": "2026-12-08",
+"ret": 0.7124
+},
+{
+"stock": "CL",
+"followed_as": "CL",
+"to": "2026-12-08",
+"ret": 0.1764
+},
+{
+"stock": "ANSS~2",
+"followed_as": "ANSS",
+"to": "2026-12-08",
+"ret": -0.9671
+},
+{
+"stock": "ANET",
+"followed_as": "ANET",
+"to": "2026-12-08",
+"ret": 1.994
+},
+{
+"stock": "NIO",
+"followed_as": "NIO",
+"to": "2026-12-08",
+"ret": -0.5872
+},
+{
+"stock": "VLO",
+"followed_as": "VLO",
+"to": "2026-12-08",
+"ret": 1.4924
+},
+{
+"stock": "CDNS",
+"followed_as": "CDNS",
+"to": "2026-12-08",
+"ret": 0.0643
+},
+{
+"stock": "CHTR",
+"followed_as": "CHTR",
+"to": "2026-12-08",
+"ret": -0.5188
+},
+{
+"stock": "CSX",
+"followed_as": "CSX",
+"to": "2026-12-08",
+"ret": 0.4224
+},
+{
+"stock": "BSX",
+"followed_as": "BSX",
+"to": "2026-12-08",
+"ret": -0.3034
+},
+{
+"stock": "U",
+"followed_as": "U",
+"to": "2026-12-08",
+"ret": 0.6145
+},
+{
+"stock": "CME",
+"followed_as": "CME",
+"to": "2026-12-08",
+"ret": 0.5672
+},
+{
+"stock": "ADP",
+"followed_as": "ADP",
+"to": "2026-12-08",
+"ret": 0.3089
+},
+{
+"stock": "TJX",
+"followed_as": "TJX",
+"to": "2026-12-08",
+"ret": 0.4421
+},
+{
+"stock": "FTNT",
+"followed_as": "FTNT",
+"to": "2026-12-08",
+"ret": 1.8618
+},
+{
+"stock": "USB",
+"followed_as": "USB",
+"to": "2026-12-08",
+"ret": 0.3483
+},
+{
+"stock": "PLD",
+"followed_as": "PLD",
+"to": "2026-12-08",
+"ret": 0.011
+},
+{
+"stock": "PGR",
+"followed_as": "PGR",
+"to": "2026-12-08",
+"ret": 0.2991
+},
+{
+"stock": "ZS",
+"followed_as": "ZS",
+"to": "2026-12-08",
+"ret": 0.2193
+},
+{
+"stock": "MMC",
+"followed_as": "MRSH",
+"to": "2026-12-08",
+"ret": 0.1127
+},
+{
+"stock": "JD",
+"followed_as": "JD",
+"to": "2026-12-08",
+"ret": 0.1592
+},
+{
+"stock": "BIDU",
+"followed_as": "BIDU",
+"to": "2026-12-08",
+"ret": -0.4049
+},
+{
+"stock": "COF",
+"followed_as": "COF",
+"to": "2026-12-08",
+"ret": 0.3019
+},
+{
+"stock": "AZN",
+"followed_as": "AZN",
+"to": "2026-12-08",
+"ret": 1.8235
+},
+{
+"stock": "RIOT",
+"followed_as": "RIOT",
+"to": "2026-12-08",
+"ret": 0.5734
+},
+{
+"stock": "KRTX",
+"followed_as": "KRTX",
+"to": "2024-03-15",
+"ret": 0.0524
+},
+{
+"stock": "EL",
+"followed_as": "EL",
+"to": "2026-12-08",
+"ret": -0.1274
+},
+{
+"stock": "GD",
+"followed_as": "GD",
+"to": "2026-12-08",
+"ret": 0.4224
+},
+{
+"stock": "JCI",
+"followed_as": "JCI",
+"to": "2026-12-08",
+"ret": 1.6102
+},
+{
+"stock": "DVN",
+"followed_as": "DVN",
+"to": "2026-12-08",
+"ret": 0.0324
+},
+{
+"stock": "NEM",
+"followed_as": "NEM",
+"to": "2026-12-08",
+"ret": 2.2269
+},
+{
+"stock": "TFC",
+"followed_as": "TFC",
+"to": "2026-12-08",
+"ret": 0.2178
+},
+{
+"stock": "HCA",
+"followed_as": "HCA",
+"to": "2026-12-08",
+"ret": 0.5311
+},
+{
+"stock": "ETN",
+"followed_as": "ETN",
+"to": "2026-12-08",
+"ret": 0.337
+},
+{
+"stock": "ZTS",
+"followed_as": "ZTS",
+"to": "2026-12-08",
+"ret": -0.5528
+},
+{
+"stock": "SNAP",
+"followed_as": "SNAP",
+"to": "2026-12-08",
+"ret": -0.6658
+},
+{
+"stock": "NSC",
+"followed_as": "NSC",
+"to": "2026-12-08",
+"ret": 0.4008
+},
+{
+"stock": "AON",
+"followed_as": "AON",
+"to": "2026-12-08",
+"ret": 0.126
+},
+{
+"stock": "HES",
+"followed_as": "HES",
+"to": "2025-07-17",
+"ret": 0.0601
+},
+{
+"stock": "WDAY",
+"followed_as": "WDAY",
+"to": "2026-12-08",
+"ret": -0.394
+},
+{
+"stock": "APD",
+"followed_as": "APD",
+"to": "2026-12-08",
+"ret": 0.2145
+},
+{
+"stock": "MO",
+"followed_as": "MO",
+"to": "2026-12-08",
+"ret": 0.9678
+},
+{
+"stock": "TEAM",
+"followed_as": "TEAM",
+"to": "2026-12-08",
+"ret": -0.4414
+},
+{
+"stock": "BDX",
+"followed_as": "BDX",
+"to": "2026-12-08",
+"ret": -0.1015
+},
+{
+"stock": "FIS",
+"followed_as": "FIS",
+"to": "2026-12-08",
+"ret": -0.5954
+},
+{
+"stock": "SPOT",
+"followed_as": "SPOT",
+"to": "2026-12-08",
+"ret": 2.0017
+},
+{
+"stock": "FI",
+"followed_as": "FISV",
+"to": "2026-12-08",
+"ret": -0.6311
+},
+{
+"stock": "VALE",
+"followed_as": "VALE",
+"to": "2026-12-08",
+"ret": -0.2542
+},
+{
+"stock": "EOG",
+"followed_as": "EOG",
+"to": "2026-12-08",
+"ret": 0.3158
+},
+{
+"stock": "SHEL",
+"followed_as": "SHEL",
+"to": "2026-12-08",
+"ret": 0.5819
+},
+{
+"stock": "BKR",
+"followed_as": "BKR",
+"to": "2026-12-08",
+"ret": 0.6898
+},
+{
+"stock": "LEN",
+"followed_as": "LEN",
+"to": "2026-12-08",
+"ret": -0.4907
+},
+{
+"stock": "DASH",
+"followed_as": "DASH",
+"to": "2026-12-08",
+"ret": 0.6702
+},
+{
+"stock": "JNPR",
+"followed_as": "JNPR",
+"to": "2025-07-01",
+"ret": 0.0809
+},
+{
+"stock": "TRV",
+"followed_as": "TRV",
+"to": "2026-12-08",
+"ret": 0.9327
+},
+{
+"stock": "STZ",
+"followed_as": "STZ",
+"to": "2026-12-08",
+"ret": -0.4041
+},
+{
+"stock": "DXCM",
+"followed_as": "DXCM",
+"to": "2026-12-08",
+"ret": -0.3568
+},
+{
+"stock": "FAST",
+"followed_as": "FAST",
+"to": "2026-12-08",
+"ret": 0.5501
+},
+{
+"stock": "TSCO",
+"followed_as": "TSCO",
+"to": "2026-12-08",
+"ret": -0.2215
+},
+{
+"stock": "DELL",
+"followed_as": "DELL",
+"to": "2026-12-08",
+"ret": 3.1263
+},
+{
+"stock": "TEL",
+"followed_as": "TEL",
+"to": "2026-12-08",
+"ret": 0.4827
+},
+{
+"stock": "ALB",
+"followed_as": "ALB",
+"to": "2026-12-08",
+"ret": -0.3053
+},
+{
+"stock": "KVUE",
+"followed_as": "KVUE",
+"to": "2026-10-30",
+"ret": -0.0698
+},
+{
+"stock": "BP",
+"followed_as": "BP",
+"to": "2026-12-08",
+"ret": 0.2712
+},
+{
+"stock": "PINS",
+"followed_as": "PINS",
+"to": "2026-12-08",
+"ret": -0.4612
+},
+{
+"stock": "CCI",
+"followed_as": "CCI",
+"to": "2026-12-08",
+"ret": -0.2133
+},
+{
+"stock": "HAL",
+"followed_as": "HAL",
+"to": "2026-12-08",
+"ret": -0.1153
+},
+{
+"stock": "NU",
+"followed_as": "NU",
+"to": "2026-12-08",
+"ret": 0.3949
+},
+{
+"stock": "MNST",
+"followed_as": "MNST",
+"to": "2026-12-08",
+"ret": 0.5961
+},
+{
+"stock": "TTD",
+"followed_as": "TTD",
+"to": "2026-12-08",
+"ret": -0.7757
+},
+{
+"stock": "PNC",
+"followed_as": "PNC",
+"to": "2026-12-08",
+"ret": 0.3861
+},
+{
+"stock": "SO",
+"followed_as": "SO",
+"to": "2026-12-08",
+"ret": 0.371
+},
+{
+"stock": "UPST",
+"followed_as": "UPST",
+"to": "2026-12-08",
+"ret": -0.4528
+},
+{
+"stock": "KHC",
+"followed_as": "KHC",
+"to": "2026-12-08",
+"ret": -0.3175
+},
+{
+"stock": "DG",
+"followed_as": "DG",
+"to": "2026-12-08",
+"ret": 0.0351
+},
+{
+"stock": "GOLD~2",
+"followed_as": "B",
+"to": "2026-12-08",
+"ret": 1.309
+},
+{
+"stock": "MAR",
+"followed_as": "MAR",
+"to": "2026-12-08",
+"ret": 0.8024
+},
+{
+"stock": "HSY",
+"followed_as": "HSY",
+"to": "2026-12-08",
+"ret": -0.0516
+},
+{
+"stock": "DLTR",
+"followed_as": "DLTR",
+"to": "2026-12-08",
+"ret": 0.1476
+},
+{
+"stock": "NUE",
+"followed_as": "NUE",
+"to": "2026-12-08",
+"ret": 0.411
+},
+{
+"stock": "EXPE",
+"followed_as": "EXPE",
+"to": "2026-12-08",
+"ret": 0.6973
+},
+{
+"stock": "COR",
+"followed_as": "COR",
+"to": "2026-12-08",
+"ret": 0.5616
+},
+{
+"stock": "ADSK",
+"followed_as": "ADSK",
+"to": "2026-12-08",
+"ret": -0.054
+},
+{
+"stock": "HDB",
+"followed_as": "HDB",
+"to": "2026-12-08",
+"ret": 0.0306
+},
+{
+"stock": "AEP",
+"followed_as": "AEP",
+"to": "2026-12-08",
+"ret": 0.6149
+},
+{
+"stock": "DUK",
+"followed_as": "DUK",
+"to": "2026-12-08",
+"ret": 0.3636
+},
+{
+"stock": "DD",
+"followed_as": "DD",
+"to": "2026-12-08",
+"ret": -0.1587
+},
+{
+"stock": "CTSH",
+"followed_as": "CTSH",
+"to": "2026-12-08",
+"ret": -0.1662
+},
+{
+"stock": "RCL",
+"followed_as": "RCL",
+"to": "2026-12-08",
+"ret": 1.5873
+},
+{
+"stock": "WM",
+"followed_as": "WM",
+"to": "2026-12-08",
+"ret": 0.312
+},
+{
+"stock": "XEL",
+"followed_as": "XEL",
+"to": "2026-12-08",
+"ret": 0.3326
+},
+{
+"stock": "ITW",
+"followed_as": "ITW",
+"to": "2026-12-08",
+"ret": 0.0906
+},
+{
+"stock": "ETSY",
+"followed_as": "ETSY",
+"to": "2026-12-08",
+"ret": 0.2108
+},
+{
+"stock": "DFS",
+"followed_as": "DFS",
+"to": "2025-05-16",
+"ret": 0.8958
+},
+{
+"stock": "KMI",
+"followed_as": "KMI",
+"to": "2026-12-08",
+"ret": 0.9663
+},
+{
+"stock": "KEY",
+"followed_as": "KEY",
+"to": "2026-12-08",
+"ret": 0.3262
+},
+{
+"stock": "FSLR",
+"followed_as": "FSLR",
+"to": "2026-12-08",
+"ret": -0.0086
+},
+{
+"stock": "PCG",
+"followed_as": "PCG",
+"to": "2026-12-08",
+"ret": -0.1523
+},
+{
+"stock": "VRT",
+"followed_as": "VRT",
+"to": "2026-12-08",
+"ret": 2.175
+},
+{
+"stock": "ICE",
+"followed_as": "ICE",
+"to": "2026-12-08",
+"ret": 0.4223
+},
+{
+"stock": "LUV",
+"followed_as": "LUV",
+"to": "2026-12-08",
+"ret": 0.4757
+},
+{
+"stock": "MET",
+"followed_as": "MET",
+"to": "2026-12-08",
+"ret": 0.4362
+},
+{
+"stock": "APH",
+"followed_as": "APH",
+"to": "2026-12-08",
+"ret": 2.0439
+},
+{
+"stock": "ILMN",
+"followed_as": "ILMN",
+"to": "2026-12-08",
+"ret": 0.5059
+},
+{
+"stock": "MTCH",
+"followed_as": "MTCH",
+"to": "2026-12-08",
+"ret": 0.1102
+},
+{
+"stock": "PPG",
+"followed_as": "PPG",
+"to": "2026-12-08",
+"ret": -0.1294
+},
+{
+"stock": "CRH",
+"followed_as": "CRH",
+"to": "2026-12-08",
+"ret": 0.2915
+},
+{
+"stock": "KMB",
+"followed_as": "KMB",
+"to": "2026-12-08",
+"ret": -0.1055
+},
+{
+"stock": "W",
+"followed_as": "W",
+"to": "2026-12-08",
+"ret": 0.8599
+},
+{
+"stock": "CCJ",
+"followed_as": "CCJ",
+"to": "2026-12-08",
+"ret": 0.3692
+},
+{
+"stock": "SYY",
+"followed_as": "SYY",
+"to": "2026-12-08",
+"ret": 0.0203
+},
+{
+"stock": "HLT",
+"followed_as": "HLT",
+"to": "2026-12-08",
+"ret": 0.9646
+},
+{
+"stock": "APTV",
+"followed_as": "APTV",
+"to": "2026-12-08",
+"ret": -0.5529
+},
+{
+"stock": "PSTG",
+"followed_as": "P",
+"to": "2026-12-08",
+"ret": 1.8115
+},
+{
+"stock": "GIS",
+"followed_as": "GIS",
+"to": "2026-12-08",
+"ret": -0.4959
+},
+{
+"stock": "SAVE",
+"followed_as": "SAVE",
+"to": "2024-11-15",
+"ret": -0.8283
+},
+{
+"stock": "LHX",
+"followed_as": "LHX",
+"to": "2026-12-08",
+"ret": 0.2571
+},
+{
+"stock": "TT",
+"followed_as": "TT",
+"to": "2026-12-08",
+"ret": 0.6215
+},
+{
+"stock": "CELH",
+"followed_as": "CELH",
+"to": "2026-12-08",
+"ret": -0.2966
+},
+{
+"stock": "GPN",
+"followed_as": "GPN",
+"to": "2026-12-08",
+"ret": -0.2998
+},
+{
+"stock": "BK",
+"followed_as": "BNY",
+"to": "2026-12-08",
+"ret": 1.652
+},
+{
+"stock": "ELF",
+"followed_as": "ELF",
+"to": "2026-12-08",
+"ret": -0.228
+},
+{
+"stock": "EW",
+"followed_as": "EW",
+"to": "2026-12-08",
+"ret": 0.3642
+},
+{
+"stock": "FANG",
+"followed_as": "FANG",
+"to": "2026-12-08",
+"ret": 0.1779
+},
+{
+"stock": "DWAC",
+"followed_as": "DJT",
+"to": "2026-12-08",
+"ret": -0.912
+},
+{
+"stock": "RBLX",
+"followed_as": "RBLX",
+"to": "2026-12-08",
+"ret": 0.7632
+},
+{
+"stock": "LNG",
+"followed_as": "LNG",
+"to": "2026-12-08",
+"ret": 0.9866
+},
+{
+"stock": "NXT",
+"followed_as": "NXT",
+"to": "2026-12-08",
+"ret": 0.5807
+},
+{
+"stock": "LVS",
+"followed_as": "LVS",
+"to": "2026-12-08",
+"ret": -0.2383
+},
+{
+"stock": "DOW",
+"followed_as": "DOW",
+"to": "2026-12-08",
+"ret": -0.4709
+},
+{
+"stock": "MBLY",
+"followed_as": "MBLY",
+"to": "2026-12-08",
+"ret": -0.8357
+},
+{
+"stock": "PCAR",
+"followed_as": "PCAR",
+"to": "2026-12-08",
+"ret": 0.1007
+},
+{
+"stock": "KDP",
+"followed_as": "KDP",
+"to": "2026-12-08",
+"ret": 0.1002
+},
+{
+"stock": "EXC",
+"followed_as": "EXC",
+"to": "2026-12-08",
+"ret": 0.3028
+},
+{
+"stock": "HPQ",
+"followed_as": "HPQ",
+"to": "2026-12-08",
+"ret": 0.0864
+},
+{
+"stock": "STX",
+"followed_as": "STX",
+"to": "2026-12-08",
+"ret": 4.9966
+},
+{
+"stock": "CVNA",
+"followed_as": "CVNA",
+"to": "2026-12-08",
+"ret": 7.9991
+},
+{
+"stock": "ALL",
+"followed_as": "ALL",
+"to": "2026-12-08",
+"ret": 0.7181
+},
+{
+"stock": "EMR",
+"followed_as": "EMR",
+"to": "2026-12-08",
+"ret": 0.7658
+},
+{
+"stock": "AIG",
+"followed_as": "AIG",
+"to": "2026-12-08",
+"ret": 0.1406
+},
+{
+"stock": "KKR",
+"followed_as": "KKR",
+"to": "2026-12-08",
+"ret": 0.0758
+},
+{
+"stock": "X",
+"followed_as": "X",
+"to": "2025-06-17",
+"ret": 0.1663
+},
+{
+"stock": "WMB",
+"followed_as": "WMB",
+"to": "2026-12-08",
+"ret": 1.1215
+},
+{
+"stock": "WEC",
+"followed_as": "WEC",
+"to": "2026-12-08",
+"ret": 0.469
+},
+{
+"stock": "ROST",
+"followed_as": "ROST",
+"to": "2026-12-08",
+"ret": 0.3877
+},
+{
+"stock": "NET",
+"followed_as": "NET",
+"to": "2026-12-08",
+"ret": 3.7565
+},
+{
+"stock": "SPLK",
+"followed_as": "SPLK",
+"to": "2024-03-15",
+"ret": 0.023
+},
+{
+"stock": "APO",
+"followed_as": "APO",
+"to": "2026-12-08",
+"ret": 0.1782
+},
+{
+"stock": "DOCU",
+"followed_as": "DOCU",
+"to": "2026-12-08",
+"ret": 0.457
+},
+{
+"stock": "CNC",
+"followed_as": "CNC",
+"to": "2026-12-08",
+"ret": -0.183
+},
+{
+"stock": "LI",
+"followed_as": "LI",
+"to": "2026-12-08",
+"ret": -0.6127
+},
+{
+"stock": "SE",
+"followed_as": "SE",
+"to": "2026-12-08",
+"ret": 0.9245
+},
+{
+"stock": "PARA~2",
+"followed_as": "PARA~2",
+"to": "2025-08-06",
+"ret": -0.2433
+}
+],
+"today": {
+"NXPI": 0.2114,
+"HUM": 0.1137,
+"JNJ": 0.6856,
+"V": 0.6009,
+"TXN": 0.7248,
+"PNC": 0.3861,
+"RVMD": 5.3463,
+"MOD": 1.9609,
+"AAL": -0.189,
+"TEAM": -0.4414,
+"PANW": 1.7834,
+"AXP": 0.5437,
+"CL": 0.1764,
+"FCX": 0.3306,
+"CAH": 1.4672,
+"SPOT": 2.0017,
+"BAC": 0.3684,
+"CAT": 0.8761,
+"AJG": 0.2469,
+"RTX": 1.2343,
+"SMCI": -0.5782,
+"SO": 0.371,
+"LSCC": 1.2818,
+"LMT": 0.4509,
+"CIFR": 1.1645,
+"DUK": 0.3636,
+"OKTA": 1.7038,
+"TJX": 0.4421,
+"CSCO": 1.3318,
+"SOFI": 0.6705,
+"BABA": 0.2048,
+"TMO": 0.325,
+"WDC": 4.2143,
+"LOW": 0.0823,
+"ORCL": -0.13,
+"ROST": 0.3877,
+"ON": -0.1253,
+"NBIS": 3.8857,
+"MMM": 1.0296,
+"MDB": -0.3294,
+"MSFT": 0.1995,
+"EW": 0.3642,
+"KKR": 0.0758,
+"DIS": 0.3854,
+"JCI": 1.6102,
+"HOOD": 5.46,
+"PWR": 2.2005,
+"MSI": 0.7319,
+"COF": 0.3019,
+"ALL": 0.7181,
+"DG": 0.0351,
+"DVN": 0.0324,
+"TGT": 0.2488,
+"HPQ": 0.0864,
+"TEVA": 2.2496,
+"KDP": 0.1002,
+"BIIB": 0.2165,
+"RBLX": 0.7632,
+"UPS": -0.1927,
+"KLAC": 1.352,
+"RKLB": 10.7814,
+"JPM": 0.7867,
+"UNH": -0.2934,
+"WMB": 1.1215,
+"UBER": -0.0443,
+"APH": 2.0439,
+"AAOI": 1.2394,
+"HLT": 0.9646,
+"CIEN": 3.9762,
+"WCN": 0.166,
+"ICE": 0.4223,
+"TER": 1.2926,
+"MPC": 1.1865,
+"KMB": -0.1055,
+"EQT": 0.4254,
+"S": 0.2567,
+"PSX": 0.7124,
+"C": 1.0182,
+"GS": 1.0995,
+"TT": 0.6215,
+"DXCM": -0.3568,
+"RCL": 1.5873,
+"BSX": -0.3034,
+"RKT": 0.2396,
+"COIN": -0.2303,
+"WMT": 1.2932,
+"ETR": 1.1313,
+"META": 0.6933,
+"CRDO": 3.4295,
+"TWST": 2.5244,
+"CLS": 4.569,
+"GE": 1.5276,
+"BNY": 1.652,
+"ACN": -0.3076,
+"MCHP": -0.312,
+"CMI": 0.8262,
+"ANET": 1.994,
+"AAPL": 0.92,
+"MO": 0.9678,
+"VRTX": 0.246,
+"MCD": -0.032,
+"ALNY": 0.0303,
+"MRNA": 1.5401,
+"DHR": -0.0179,
+"NFLX": 0.0541,
+"MS": 0.9315,
+"HSY": -0.0516,
+"NEM": 2.2269,
+"EOG": 0.3158,
+"ADP": 0.3089,
+"RIVN": -0.2266,
+"LITE": 9.1423,
+"INTU": -0.5517,
+"NVO": -0.6449,
+"PCG": -0.1523,
+"AMT": -0.0454,
+"SYK": -0.0887,
+"ABBV": 0.7695,
+"LYV": 1.1649,
+"INSM": 5.1428,
+"DDOG": 0.5178,
+"IBM": 0.5583,
+"AVGO": 1.6444,
+"LIN": 0.2781,
+"MU": 6.7569,
+"SN": 4.457,
+"ISRG": 0.1188,
+"SHEL": 0.5819,
+"WM": 0.312,
+"ZS": 0.2193,
+"ENTG": 0.2516,
+"KMI": 0.9663,
+"LRCX": 1.2899,
+"SCHW": 0.4967,
+"TRGP": 2.7033,
+"USAR": -0.387,
+"XOM": 0.5829,
+"NVDA": 1.1105,
+"CEG": 0.9682,
+"TSLA": 0.9472,
+"CTAS": 0.4672,
+"NDAQ": 1.0083,
+"EBAY": 1.6333,
+"AKAM": -0.078,
+"HD": -0.0128,
+"ARM": 1.1711,
+"KHC": -0.3175,
+"FDX": 0.2768,
+"LULU": -0.7882,
+"ASML": 0.5286,
+"IONQ": 2.0234,
+"TSM": 1.989,
+"CMCSA": -0.4132,
+"PM": 1.0761,
+"COR": 0.5616,
+"CMG": -0.2082,
+"WDAY": -0.394,
+"VZ": 0.1577,
+"SPGI": 0.0675,
+"F": 0.006,
+"HIMS": 0.6597,
+"APLD": 1.5136,
+"DE": 0.6583,
+"NOK": 1.1778,
+"WULF": 5.3204,
+"FFIV": 1.2457,
+"PCAR": 0.1007,
+"HL": 2.4147,
+"CPRT": -0.3822,
+"HBAN": 0.1021,
+"INTC": 0.2848,
+"B": 1.309,
+"MRSH": 0.1127,
+"DELL": 3.1263,
+"SPCX": 4.8136,
+"PGR": 0.2991,
+"PLTR": 10.4618,
+"LNG": 0.9866,
+"SBUX": 0.1668,
+"KEYS": 0.9259,
+"GOOGL": 1.031,
+"AEM": 2.6593,
+"CARR": -0.021,
+"IREN": 2.4056,
+"HWM": 3.0706,
+"BE": 15.6731,
+"MDLZ": -0.1097,
+"DAL": 1.0296,
+"PLD": 0.011,
+"ROK": 0.5565,
+"NKE": -0.6614,
+"SHOP": 0.884,
+"ABT": -0.0484,
+"MNST": 0.5961,
+"MELI": -0.1359,
+"QCOM": 0.0551,
+"HON": -0.4272,
+"NU": 0.3949,
+"CRH": 0.2915,
+"AMD": 1.4984,
+"AMAT": 0.9256,
+"VRT": 2.175,
+"WFC": 0.5823,
+"USB": 0.3483,
+"AMGN": 0.531,
+"CVNA": 7.9991,
+"AEP": 0.6149,
+"HPE": 2.0857,
+"NEE": 0.4564,
+"VLO": 1.4924,
+"PDD": -0.2973,
+"LLY": 1.2058,
+"MRK": 0.191,
+"NET": 3.7565,
+"BDX": -0.1015,
+"BMY": 0.2703,
+"VST": 2.194,
+"DKNG": -0.5455,
+"OXY": -0.0547,
+"SNOW": 0.5246,
+"STM": -0.0784,
+"NOW": -0.4371,
+"WELL": 1.9407,
+"VEEV": 0.3477,
+"STX": 4.9966,
+"EL": -0.1274,
+"MA": 0.508,
+"TMUS": 0.0255,
+"GME": 0.7857,
+"MET": 0.4362,
+"SLB": -0.0119,
+"BA": -0.2233,
+"TTWO": 0.4384,
+"GILD": 1.1942,
+"ADBE": -0.6429,
+"PYPL": -0.0691,
+"ORLY": 0.3207,
+"SHW": 0.1654,
+"ADSK": -0.054,
+"CVS": 0.1202,
+"SNPS": -0.2129,
+"GM": 1.1575,
+"CVX": 0.441,
+"NTRA": 3.7596,
+"XEL": 0.3326,
+"CCL": 0.7497,
+"PFE": 0.0609,
+"CME": 0.5672,
+"GLW": 2.2887,
+"UMC": 0.7302,
+"CSX": 0.4224,
+"MRVL": 1.1682,
+"COST": 0.5627,
+"FTNT": 1.8618,
+"MAR": 0.8024,
+"APP": 9.5368,
+"CHTR": -0.5188,
+"PG": 0.1269,
+"KO": 0.6314,
+"KYMR": 4.0104,
+"TRV": 0.9327,
+"BX": -0.0339,
+"UNP": 0.2053,
+"CI": -0.1108,
+"ABNB": 0.2887,
+"SRE": 0.1301,
+"TEL": 0.4827,
+"MDT": 0.0704,
+"ADI": 0.7582,
+"CDNS": 0.0643,
+"ETN": 0.337,
+"APO": 0.1782,
+"PEP": -0.1865,
+"BB": 2.9857,
+"CDE": 3.9331,
+"COP": 0.2224,
+"XYZ": 0.1974,
+"ECL": 0.5617,
+"ZM": 0.4812,
+"CRWD": 2.5174,
+"CB": 0.5467,
+"AMZN": 0.6716,
+"CRM": -0.3476,
+"KR": 0.5065,
+"DASH": 0.6702,
+"ELV": -0.2238,
+"EMR": 0.7658,
+"COHR": 3.8485,
+"HCA": 0.5311,
+"MSTR": 0.2849,
+"ASTS": 8.4704,
+"AXON": 0.5957,
+"UAL": 1.4422,
+"T": 0.294,
+"BKNG": 0.0785,
+"U": 0.6145
+},
+"today_not_trading_yet": [
+"ALAB",
+"ANT",
+"BMNR",
+"CBRS",
+"CRCL",
+"CRWV",
+"GEV",
+"HONA",
+"MDLN",
+"NTSK",
+"RBRK",
+"RDDT",
+"SKHY",
+"SNDK",
+"VIK"
+],
+"spy": 0.5000828363154408
+}

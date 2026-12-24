@@ -25,7 +25,7 @@ from . import levels, livesim, shortside
 
 # Modes that follow the live bot's whole day (tjlbt/livesim.py). The others are finished comparisons that keep the first
 # replay (no re-check, no headlines, no overnight holds); "dayonly" is the bot's rules in that first replay.
-LIVE_MODES = ("pmh", "or15", "oldhigh", "novolume")
+LIVE_MODES = ("pmh", "or15", "oldhigh", "novolume", "asof")
 
 # NYSE calendar before 2026 (tjl/sessions.py covers 2026-2027 only). Added here, not in the live code.
 HOLIDAYS = {
@@ -91,9 +91,10 @@ def trade_pnl_at(tr, tm):
 
 class Replay:
     def __init__(self, daily, intraday, caps, log=print, trigger_mode="pmh", vix=None, vix_max=None, catalysts=None,
-                 names_on=None, ab_last=None, starts=None):
+                 names_on=None, ab_last=None, starts=None, caps_on=None):
         """daily: {sym: daily bars} for the universe + ETFs. intraday: {sym: 5m bars}. caps: {ticker: market cap}.
         catalysts: livesim.Catalysts (None = no headlines known). names_on: day -> the bot's stock list on that day.
+        caps_on: day -> {ticker: market cap then}, instead of `caps`.
         starts: data.starts, the first day of today's company for a ticker that another listing used before.
         trigger_mode: "pmh" = the bot's rules, the live bot's day; "dayonly" = the same in the first replay; "or15" = one comparison variant (2026-12-15, user asked to see it):
         the 15-minute opening range high (9:30-9:45 ET bars) replaces the premarket high as the trigger and in A's
@@ -115,10 +116,11 @@ class Replay:
         trigger_mode "oldhigh": one comparison variant (2026-12-22, the user asked for stronger key levels): the bot's
         rules, but with an old daily high up to 1.5% above the buy line (tjlbt/levels.py) the buy waits until price
         breaks that old high too, and enters there.
+        trigger_mode "asof": the bot's rules on the stock list as it was known each morning (2026-12-24, tjlbt/asof.py).
         trigger_mode "pmlshort": the bot's rules mirrored into a short (2026-12-22, tjlbt/shortside.py).
         trigger_mode "reject" / "twoway": short a watched name rejected at its buy line, alone / with the bot's buys."""
         if trigger_mode not in ("pmh", "or15", "confirm", "confirmwick", "oldhigh", "pmlshort", "reject", "twoway",
-                                "novolume", "dayonly"):
+                                "novolume", "dayonly", "asof"):
             raise ValueError(f"unknown trigger_mode {trigger_mode}")
         self.trigger_mode = trigger_mode
         self.a_start = OR_END if trigger_mode == "or15" else C.WINDOW["A"][0]
@@ -136,7 +138,7 @@ class Replay:
         self.live = trigger_mode in LIVE_MODES
         self.open = []            # livesim positions held overnight
         self.catalysts = catalysts or livesim.Catalysts()
-        self.names_on = names_on
+        self.names_on, self.caps_on = names_on, caps_on
         self.starts = starts or {}
 
     # ---------- one day ----------
@@ -161,7 +163,8 @@ class Replay:
                 first = self.starts.get(sym, day)
                 return _since(bars, max(day - dt.timedelta(days=400), first if first < day else dt.date.min))
             stock = {s: w for s, b in stock.items() if (w := seen(s, b))}
-        ac = after_close.run(stock, self.etf, self.snap, {}, asof=prior)
+        snap = {t: {"market_value": v} for t, v in self.caps_on(day).items()} if self.caps_on else self.snap
+        ac = after_close.run(stock, self.etf, snap, {}, asof=prior)
         if ac["session"] != prior.isoformat():
             rec["notes"].append(f"no daily bars for {prior}")
             if self.live:

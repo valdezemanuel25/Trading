@@ -1,0 +1,43 @@
+"""By hand, for the stock list as it was known then (tjlbt/asof.py): the names today's bot list does not have.
+
+Sector groups go by what the company does, in the groups of tjl/config.py. They only matter for the "hot sector" ranking.
+"""
+
+GROUPS = {
+    "Semis": "MPWR SWKS QRVO MTSI MKSI ONTO AMKR SMTC RMBS TSEM GFS WOLF NVTS MXL AXTI ASX VSH LAES POET",
+    "Memory/storage": "NTAP PSTG P",
+    "AI hardware/optical": "FN TTMI JBL FLEX JNPR CDW",
+    "AI cloud": "DOCN",
+    "Software": "TTD TWLO PATH HUBS PTC GDDY AI CFLT DOCU SMAR SPLK DT NTNX MNDY HCP ZETA GWRE BILL GTLB BRZE IOT CWAN "
+                "WIX SAP FICO ROP ANSS~2 CYBR SOUN BBAI IT CTSH INFY VRSK FSLY NTSK TOST CRNC HOLO MLGO PAYC",
+    "Internet": "JD SNAP ROKU BIDU PINS SE EA EXPE LYFT ETSY W CHWY CART MTCH TCOM NTES BILI CPNG GRAB BEKE FUBO WBD "
+                "DJT DWAC DUOL FLUT Z OPEN FIG PARA~2 PSKY TKO EDR FOXA OMC AMC",
+    "Crypto-linked": "MARA RIOT CLSK CORZ HUT SBET BITF BLSH GLXY ORBS OCTO",
+    "Energy/power": "FSLR OKLO ENPH SEDG SMR FANG BP HES PXD MRO HAL BKR OKE APA CHRD CTRA CNQ CVE SU ENB EQNR PBR EXE VG "
+                    "LEU CCJ UUUU NNE RUN NXT EOSE TE TLN NRG FPS NVT QS GTLS",
+    "Health": "VKTX REGN CYTK KRTX ITCI BPMC AZN SRPT NVAX TERN APGE CRNX RNA NUVL SWTX MORF CDTX ACLX IMGN CBAY ALPN APLS "
+              "SMMT CRSP SLNO INCY BMRN UTHR ROIV QURE RXRX DRUG GSK NVS VRNA MRUS TEVA~2 CGC ZTS SGEN",
+    "Medtech/care": "SWAV MCK CNC EXAS TEM ILMN GEHC IQV A ICLR AVTR IDXX PEN TECH NARI ALGN WAT GH MOH MASI RMD CRL GKOS "
+                    "WST ZBH PODD HOLX CTLT SOLV OSCR WBA",
+    "Consumer/auto": "CAR NIO LI XPEV RACE MBLY APTV KMX LEN DHI PHM TOL BLDR SERV PONY",
+    "Retail/restaurants": "ULTA CAVA DECK DKS DLTR WSM ELF RH BBY TSCO ANF TPR SKX BURL FIVE GPS GAP YUM DRI DPZ M ONON FND "
+                          "BBWI CROX SFM YUMC",
+    "Staples": "CELH KVUE K ADM STZ LW GIS SYY BTI CLX",
+    "Banks": "RF FITB WBS KEY TFC CFG MTB FHN HDB BCS TD ITUB BK STT",
+    "Financials": "AFRM SQ FI FISV UPST BLK ARES DFS IBKR MCO MSCI FUTU TIGR LPLA FIS GPN XP EFX TRU BULL OWL FOUR",
+    "Insurance": "AON BRO GL AIG MMC AFL ACGL PRU",
+    "Industrials": "FERG NSC FTAI PH ITW ODFL EME IR FAST CHRW MTZ XPO WAB RSG AME OTIS FTV CP RBA PAYX SUNB QXO BECN "
+                   "BLD AZEK CRS TRI SAIA",
+    "Aerospace/defense": "NOC GD LHX LDOS BAH AVAV KTOS",
+    "Travel/leisure": "LVS WYNN MGM LUV NCLH SAVE ALK",
+    "Media/telecom": "ECHO SATS~2 LUMN",
+    "Materials/mining": "MP ALB APD X CF LYB VALE DOW NUE CLF AA CTVA DD PPG VMC MLM SCCO KGC GOLD~2 AG PAAS WPM RIO TECK LAC ALTM "
+                        "CRML ATI CE IP SW AMCR WRK SUM JHX",
+    "Utilities": "EXC D EIX WEC ED CNP PEG PPL",
+    "Real estate": "O CCI SPG VICI CBRE CSGP VTR LINE AGNC PSA SBAC IRM AIRC VMRK WPC",
+    "Space/quantum/other": "RGTI QBTS QUBT ACHR JOBY LUNR RDW PL ONDS FLY INHD NUKK VYLR",
+}
+GROUPS = {g: v.split() for g, v in GROUPS.items()}
+
+# Foreign companies the fund does not hold that were worth more than $100 billion (A+ box 4) in 2024-2026.
+OVER_100B = {"SAP", "AZN", "NVS", "RIO", "HDB", "ENB", "TD", "BTI"}
