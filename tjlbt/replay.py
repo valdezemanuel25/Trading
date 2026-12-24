@@ -12,6 +12,7 @@ Everything else of the day (re-check, headlines, fills, exits, overnight holds) 
 The first replay, kept for the finished comparisons (LIVE_MODES says which modes): only the 9:15 names, exits by
 tjl.shadow.simulate on the same day, positions the bot would hold overnight marked at the 15:50 open, 0.15% cost.
 """
+import bisect
 import datetime as dt
 import math
 
@@ -52,6 +53,10 @@ def _m(hhmm):
     return int(hhmm[:2]) * 60 + int(hhmm[3:])
 
 
+def _since(bars, day):
+    return bars[bisect.bisect_left(bars, day, key=lambda b: b["date"]):]
+
+
 class Day:
     """5m bars of one symbol indexed by date, so a day's windows are cheap."""
 
@@ -63,7 +68,6 @@ class Day:
 
     def window(self, day, back):
         """Bars of the `back` trading dates before `day` (that have bars), oldest first."""
-        import bisect
         i = bisect.bisect_left(self.dates, day)
         return [b for d in self.dates[max(0, i - back):i] for b in self.by[d]]
 
@@ -150,6 +154,8 @@ class Replay:
                 return rec
         prior = sessions.prev_trading_day(day)
         stock = {s: b for s, b in self.stock.items() if s in self.names_on(day)} if self.names_on else self.stock
+        if self.live:     # the live bot reads 400 days: an older company that used the same ticker must not count (SPCX)
+            stock = {s: w for s, b in stock.items() if (w := _since(b, day - dt.timedelta(days=400)))}
         ac = after_close.run(stock, self.etf, self.snap, {}, asof=prior)
         if ac["session"] != prior.isoformat():
             rec["notes"].append(f"no daily bars for {prior}")

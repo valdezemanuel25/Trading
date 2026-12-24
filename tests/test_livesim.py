@@ -141,3 +141,12 @@ def test_day_loss_limit_closes_everything():
     rec = rp.run_day(nxt)
     assert (p.left, p.trade["exit_reason"], p.trade["exit_time"]) == (0, "Manual", "10:05")
     assert any("day loss" in n for n in rec["notes"]) and not rp.trades
+
+
+def test_only_the_last_400_days_of_daily_bars_count():
+    """SPCX: SpaceX took the ticker of an older fund; its bars must not complete the 200-day average."""
+    day, tick, daily, intra = _gap_setup()
+    old = [{**b, "t": b["t"] - dt.timedelta(days=900), "date": b["date"] - dt.timedelta(days=900)} for b in daily[tick]]
+    daily[tick] = old + daily[tick][-150:]
+    _, (rec,) = _run(daily, intra, [day])
+    assert rec["final"] == [] and rec["step1"] == 0
