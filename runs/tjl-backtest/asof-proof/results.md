@@ -2,34 +2,34 @@
 
 | Signals | Number | Average R (95% range) |
 |---|---|---|
-| today | 1,588 | -0.025 (-0.062 to +0.012) |
-| then | 1,557 | -0.032 (-0.068 to +0.003) |
-| both | 1,333 | -0.034 (-0.073 to +0.002) |
-| today only | 255 | +0.023 (-0.062 to +0.111) |
-| today only, hand-picked | 130 | +0.032 (-0.072 to +0.137) |
-| today only, added | 125 | +0.014 (-0.109 to +0.142) |
-| then only | 224 | -0.016 (-0.100 to +0.075) |
+| today | 1,458 | -0.015 (-0.053 to +0.024) |
+| then | 1,486 | -0.030 (-0.066 to +0.006) |
+| both | 1,131 | -0.019 (-0.061 to +0.021) |
+| today only | 327 | +0.002 (-0.075 to +0.079) |
+| today only, hand-picked | 163 | +0.012 (-0.083 to +0.106) |
+| today only, added | 164 | -0.009 (-0.121 to +0.109) |
+| then only | 355 | -0.063 (-0.131 to +0.003) |
 | future winner | 526 | -0.023 (-0.076 to +0.031) |
-| not a future winner | 714 | -0.037 (-0.088 to +0.014) |
-| future loser | 364 | -0.069 (-0.133 to -0.006) |
+| not a future winner | 715 | -0.037 (-0.088 to +0.013) |
+| future loser | 365 | -0.069 (-0.133 to -0.007) |
 | not a future loser | 876 | -0.015 (-0.063 to +0.032) |
 
 | Difference in average R | |
 |---|---|
-| today minus then | +0.007 (-0.012 to +0.025) |
-| today only minus then only | +0.039 (-0.086 to +0.160) |
-| today only, added minus then only | +0.029 (-0.125 to +0.183) |
-| today only, added minus then | +0.045 (-0.080 to +0.176) |
-| today only, hand-picked minus then only | +0.047 (-0.088 to +0.181) |
-| today only, hand-picked minus today only, added | +0.018 (-0.139 to +0.172) |
-| future winner minus not a future winner | +0.014 (-0.049 to +0.080) |
-| future winner minus future loser | +0.046 (-0.030 to +0.126) |
-| 2024: today minus then | -0.001 (-0.048 to +0.046) |
-| 2024: today only, added, minus then only | +0.045 (-0.250 to +0.337) |
-| 2025: today minus then | +0.009 (-0.028 to +0.044) |
-| 2025: today only, added, minus then only | +0.042 (-0.228 to +0.317) |
-| 2026: today minus then | +0.004 (-0.015 to +0.024) |
-| 2026: today only, added, minus then only | +0.016 (-0.228 to +0.271) |
+| today minus then | +0.015 (-0.007 to +0.038) |
+| today only minus then only | +0.065 (-0.032 to +0.164) |
+| today only, added minus then only | +0.054 (-0.074 to +0.185) |
+| today only, added minus then | +0.021 (-0.093 to +0.141) |
+| today only, hand-picked minus then only | +0.075 (-0.038 to +0.187) |
+| today only, hand-picked minus today only, added | +0.021 (-0.123 to +0.161) |
+| future winner minus not a future winner | +0.015 (-0.049 to +0.080) |
+| future winner minus future loser | +0.046 (-0.029 to +0.127) |
+| 2024: today minus then | +0.013 (-0.040 to +0.069) |
+| 2024: today only, added, minus then only | +0.086 (-0.176 to +0.345) |
+| 2025: today minus then | +0.021 (-0.025 to +0.065) |
+| 2025: today only, added, minus then only | +0.102 (-0.116 to +0.323) |
+| 2026: today minus then | +0.005 (-0.020 to +0.031) |
+| 2026: today only, added, minus then only | -0.001 (-0.203 to +0.214) |
 
 ## The replay as the bot trades (2 a day)
 

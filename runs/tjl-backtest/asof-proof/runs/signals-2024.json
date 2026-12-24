@@ -139,7 +139,7 @@
 "B": -0.042
 },
 "then_rank": 190,
-"today": "KDP",
+"today": null,
 "ahead": -0.4102,
 "ahead_place": 0.0267
 },
@@ -699,7 +699,7 @@
 "A": -0.228
 },
 "then_rank": 262,
-"today": "LULU",
+"today": null,
 "ahead": -0.477,
 "ahead_place": 0.02
 },
@@ -1427,7 +1427,7 @@
 "A": 0.166
 },
 "then_rank": 280,
-"today": "KMB",
+"today": null,
 "ahead": 0.5977,
 "ahead_place": 0.99
 },
@@ -2099,7 +2099,7 @@
 "A": -0.01
 },
 "then_rank": 278,
-"today": "HWM",
+"today": null,
 "ahead": -0.3474,
 "ahead_place": 0.0433
 },
@@ -2407,7 +2407,7 @@
 "B": 1.024
 },
 "then_rank": 104,
-"today": "SHOP",
+"today": null,
 "ahead": -0.2523,
 "ahead_place": 0.0367
 },
@@ -2463,7 +2463,7 @@
 "B": -0.297
 },
 "then_rank": 172,
-"today": "MSI",
+"today": null,
 "ahead": 0.1133,
 "ahead_place": 0.52
 },
@@ -2575,7 +2575,7 @@
 "B": -0.093
 },
 "then_rank": 298,
-"today": "ROK",
+"today": null,
 "ahead": 0.0904,
 "ahead_place": 0.51
 },
@@ -2939,7 +2939,7 @@
 "A": -0.099
 },
 "then_rank": 84,
-"today": "CEG",
+"today": null,
 "ahead": -0.0805,
 "ahead_place": 0.23
 },
@@ -3106,7 +3106,7 @@
 "other_version_r": {
 "A": -1.003
 },
-"then_rank": 99,
+"then_rank": null,
 "today": "GME",
 "ahead": null,
 "ahead_place": null
@@ -3246,7 +3246,7 @@
 "other_version_r": {
 "B": -1.011
 },
-"then_rank": 170,
+"then_rank": null,
 "today": "NU",
 "ahead": null,
 "ahead_place": null
@@ -3779,7 +3779,7 @@
 "B": -0.268
 },
 "then_rank": 216,
-"today": "GME",
+"today": null,
 "ahead": 0.3401,
 "ahead_place": 0.81
 },
@@ -3918,7 +3918,7 @@
 "other_version_r": {
 "A": 1.133
 },
-"then_rank": 12,
+"then_rank": null,
 "today": "INSM",
 "ahead": null,
 "ahead_place": null
@@ -4451,7 +4451,7 @@
 "B": -0.253
 },
 "then_rank": 53,
-"today": "UBER",
+"today": null,
 "ahead": 0.15,
 "ahead_place": 0.56
 },
@@ -4479,7 +4479,7 @@
 "B": -0.535
 },
 "then_rank": 46,
-"today": "DELL",
+"today": null,
 "ahead": -0.311,
 "ahead_place": 0.04
 },
@@ -4506,7 +4506,7 @@
 "other_version_r": {
 "A": -0.102
 },
-"then_rank": 102,
+"then_rank": null,
 "today": "IREN",
 "ahead": null,
 "ahead_place": null
@@ -4563,7 +4563,7 @@
 "B": 0.388
 },
 "then_rank": 229,
-"today": "KDP",
+"today": null,
 "ahead": 0.0329,
 "ahead_place": 0.41
 },
@@ -4675,7 +4675,7 @@
 "A": 0.569
 },
 "then_rank": 226,
-"today": "LIN",
+"today": null,
 "ahead": 0.2512,
 "ahead_place": 0.8167
 },
@@ -4871,7 +4871,7 @@
 "B": -1.01
 },
 "then_rank": 66,
-"today": "MDT",
+"today": null,
 "ahead": -0.0291,
 "ahead_place": 0.3633
 },
@@ -5263,7 +5263,7 @@
 "B": -0.367
 },
 "then_rank": 130,
-"today": "CHTR",
+"today": null,
 "ahead": -0.1473,
 "ahead_place": 0.13
 },
@@ -5319,7 +5319,7 @@
 "A": -1.006
 },
 "then_rank": 281,
-"today": "JPM",
+"today": null,
 "ahead": -0.4827,
 "ahead_place": 0.0067
 },
@@ -7167,7 +7167,7 @@
 "A": -0.635
 },
 "then_rank": 252,
-"today": "KMI",
+"today": null,
 "ahead": 0.3045,
 "ahead_place": 0.92
 },
@@ -7279,7 +7279,7 @@
 "B": -0.162
 },
 "then_rank": 162,
-"today": "ORLY",
+"today": null,
 "ahead": -0.4733,
 "ahead_place": 0.0067
 },
@@ -7419,7 +7419,7 @@
 "A": -0.448
 },
 "then_rank": 276,
-"today": "PCG",
+"today": null,
 "ahead": -0.0515,
 "ahead_place": 0.4267
 },
@@ -7783,7 +7783,7 @@
 "B": -0.047
 },
 "then_rank": 186,
-"today": "ADSK",
+"today": null,
 "ahead": 0.1477,
 "ahead_place": 0.8733
 },
@@ -8035,7 +8035,7 @@
 "B": 0.641
 },
 "then_rank": 218,
-"today": "DUK",
+"today": null,
 "ahead": -0.1397,
 "ahead_place": 0.41
 },
@@ -8398,7 +8398,7 @@
 "other_version_r": {
 "B": 0.764
 },
-"then_rank": 174,
+"then_rank": null,
 "today": "IONQ",
 "ahead": null,
 "ahead_place": null
@@ -8482,7 +8482,7 @@
 "other_version_r": {
 "A": 0.484
 },
-"then_rank": 292,
+"then_rank": null,
 "today": "CLS",
 "ahead": null,
 "ahead_place": null
@@ -8594,7 +8594,7 @@
 "other_version_r": {
 "A": 0.937
 },
-"then_rank": 228,
+"then_rank": null,
 "today": "IREN",
 "ahead": null,
 "ahead_place": null
@@ -8678,7 +8678,7 @@
 "other_version_r": {
 "B": -0.111
 },
-"then_rank": 175,
+"then_rank": null,
 "today": "IONQ",
 "ahead": null,
 "ahead_place": null
@@ -8734,7 +8734,7 @@
 "other_version_r": {
 "B": -0.315
 },
-"then_rank": 221,
+"then_rank": null,
 "today": "WULF",
 "ahead": null,
 "ahead_place": null
@@ -8763,7 +8763,7 @@
 "A": -0.239
 },
 "then_rank": 128,
-"today": "CB",
+"today": null,
 "ahead": -0.23,
 "ahead_place": 0.16
 },
@@ -8847,7 +8847,7 @@
 "A": -0.478
 },
 "then_rank": 101,
-"today": "BX",
+"today": null,
 "ahead": -0.3667,
 "ahead_place": 0.0367
 },
@@ -9015,7 +9015,7 @@
 "B": -0.179
 },
 "then_rank": 231,
-"today": "B",
+"today": null,
 "ahead": -0.3177,
 "ahead_place": 0.06
 },
@@ -9603,7 +9603,7 @@
 "A": 0.264
 },
 "then_rank": 199,
-"today": "COHR",
+"today": null,
 "ahead": -0.0323,
 "ahead_place": 0.47
 },
@@ -9854,7 +9854,7 @@
 "other_version_r": {
 "B": -0.596
 },
-"then_rank": 281,
+"then_rank": null,
 "today": "IREN",
 "ahead": null,
 "ahead_place": null
@@ -9911,7 +9911,7 @@
 "B": 0.809
 },
 "then_rank": 163,
-"today": "CEG",
+"today": null,
 "ahead": 0.2167,
 "ahead_place": 0.9067
 },
@@ -9938,7 +9938,7 @@
 "other_version_r": {
 "A": 0.339
 },
-"then_rank": 273,
+"then_rank": null,
 "today": "GME",
 "ahead": null,
 "ahead_place": null
@@ -10611,7 +10611,7 @@
 "B": -0.256
 },
 "then_rank": 140,
-"today": "SHW",
+"today": null,
 "ahead": 1.045,
 "ahead_place": 0.99
 },
@@ -10947,7 +10947,7 @@
 "A": -1.022
 },
 "then_rank": 249,
-"today": "TEL",
+"today": null,
 "ahead": 0.1234,
 "ahead_place": 0.81
 },
@@ -11003,7 +11003,7 @@
 "B": -0.507
 },
 "then_rank": 30,
-"today": "RDDT",
+"today": null,
 "ahead": -0.4387,
 "ahead_place": 0.01
 },
@@ -11031,7 +11031,7 @@
 "B": -0.674
 },
 "then_rank": 156,
-"today": "AMAT",
+"today": null,
 "ahead": -0.4185,
 "ahead_place": 0.0233
 },
@@ -11142,7 +11142,7 @@
 "other_version_r": {
 "A": 0.442
 },
-"then_rank": 242,
+"then_rank": null,
 "today": "CRDO",
 "ahead": null,
 "ahead_place": null
@@ -11227,7 +11227,7 @@
 "A": 0.158
 },
 "then_rank": 294,
-"today": "MET",
+"today": null,
 "ahead": 0.0371,
 "ahead_place": 0.6667
 },
@@ -11310,7 +11310,7 @@
 "other_version_r": {
 "A": -0.276
 },
-"then_rank": 87,
+"then_rank": null,
 "today": "NBIS",
 "ahead": null,
 "ahead_place": null
@@ -11534,7 +11534,7 @@
 "other_version_r": {
 "A": -0.038
 },
-"then_rank": 201,
+"then_rank": null,
 "today": "NBIS",
 "ahead": null,
 "ahead_place": null
@@ -11562,7 +11562,7 @@
 "other_version_r": {
 "B": -1.006
 },
-"then_rank": 183,
+"then_rank": null,
 "today": "ASTS",
 "ahead": null,
 "ahead_place": null

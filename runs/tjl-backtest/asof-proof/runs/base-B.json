@@ -1196,7 +1196,7 @@
 "other_version_r": {
 "A": 1.133
 },
-"then_rank": 12,
+"then_rank": null,
 "today": "INSM"
 },
 {
@@ -2444,7 +2444,7 @@
 "other_version_r": {
 "B": -0.315
 },
-"then_rank": 221,
+"then_rank": null,
 "today": "WULF"
 },
 {
@@ -2886,7 +2886,7 @@
 "other_version_r": {
 "A": 0.442
 },
-"then_rank": 242,
+"then_rank": null,
 "today": "CRDO"
 },
 {
@@ -2938,7 +2938,7 @@
 "other_version_r": {
 "A": -0.276
 },
-"then_rank": 87,
+"then_rank": null,
 "today": "NBIS"
 },
 {
@@ -3952,7 +3952,7 @@
 "other_version_r": {
 "B": -0.077
 },
-"then_rank": 84,
+"then_rank": null,
 "today": "AEM"
 },
 {
@@ -4212,7 +4212,7 @@
 "other_version_r": {
 "A": -0.066
 },
-"then_rank": 166,
+"then_rank": null,
 "today": "NBIS"
 },
 {
@@ -4316,7 +4316,7 @@
 "other_version_r": {
 "A": 0.885
 },
-"then_rank": 248,
+"then_rank": null,
 "today": "U"
 },
 {
@@ -4602,7 +4602,7 @@
 "other_version_r": {
 "B": -0.427
 },
-"then_rank": 249,
+"then_rank": null,
 "today": "IREN"
 },
 {
@@ -4654,7 +4654,7 @@
 "other_version_r": {
 "B": -0.298
 },
-"then_rank": 189,
+"then_rank": null,
 "today": "IREN"
 },
 {
@@ -4862,7 +4862,7 @@
 "other_version_r": {
 "A": 0.505
 },
-"then_rank": 294,
+"then_rank": null,
 "today": "U"
 },
 {
@@ -4914,7 +4914,7 @@
 "other_version_r": {
 "B": -0.024
 },
-"then_rank": 124,
+"then_rank": null,
 "today": "APLD"
 },
 {
@@ -5252,7 +5252,7 @@
 "other_version_r": {
 "A": 0.843
 },
-"then_rank": 280,
+"then_rank": null,
 "today": "WULF"
 },
 {
@@ -5304,7 +5304,7 @@
 "other_version_r": {
 "A": -1.01
 },
-"then_rank": 68,
+"then_rank": null,
 "today": "WULF"
 },
 {
@@ -5850,7 +5850,7 @@
 "other_version_r": {
 "B": -0.616
 },
-"then_rank": 76,
+"then_rank": null,
 "today": "USAR"
 },
 {
@@ -6396,7 +6396,7 @@
 "other_version_r": {
 "A": -1.013
 },
-"then_rank": 216,
+"then_rank": null,
 "today": "U"
 },
 {
@@ -6942,7 +6942,7 @@
 "other_version_r": {
 "A": 0.087
 },
-"then_rank": 227,
+"then_rank": null,
 "today": "WULF"
 },
 {
@@ -7098,7 +7098,7 @@
 "other_version_r": {
 "B": 0.013
 },
-"then_rank": 181,
+"then_rank": null,
 "today": "MRNA"
 },
 {
@@ -8476,7 +8476,7 @@
 "other_version_r": {
 "B": -1.016
 },
-"then_rank": 229,
+"then_rank": null,
 "today": "GME"
 },
 {
@@ -8528,7 +8528,7 @@
 "other_version_r": {
 "A": 0.08
 },
-"then_rank": 125,
+"then_rank": null,
 "today": "RBRK"
 },
 {
@@ -8866,7 +8866,7 @@
 "other_version_r": {
 "A": 0.042
 },
-"then_rank": 184,
+"then_rank": null,
 "today": "S"
 },
 {

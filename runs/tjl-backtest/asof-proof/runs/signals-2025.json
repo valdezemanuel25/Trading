@@ -614,7 +614,7 @@
 "other_version_r": {
 "B": -0.18
 },
-"then_rank": 163,
+"then_rank": null,
 "today": "NBIS",
 "ahead": null,
 "ahead_place": null
@@ -699,7 +699,7 @@
 "B": -0.256
 },
 "then_rank": 211,
-"today": "CMI",
+"today": null,
 "ahead": 0.3611,
 "ahead_place": 0.8767
 },
@@ -1203,7 +1203,7 @@
 "B": -0.072
 },
 "then_rank": 203,
-"today": "UPS",
+"today": null,
 "ahead": 1.143,
 "ahead_place": 0.9933
 },
@@ -1286,7 +1286,7 @@
 "other_version_r": {
 "A": 0.311
 },
-"then_rank": 247,
+"then_rank": null,
 "today": "BE",
 "ahead": null,
 "ahead_place": null
@@ -1371,7 +1371,7 @@
 "A": -0.483
 },
 "then_rank": 222,
-"today": "NVO",
+"today": null,
 "ahead": -0.0346,
 "ahead_place": 0.3033
 },
@@ -2043,7 +2043,7 @@
 "A": -0.26
 },
 "then_rank": 218,
-"today": "COIN",
+"today": null,
 "ahead": -0.0299,
 "ahead_place": 0.3433
 },
@@ -2631,7 +2631,7 @@
 "B": -0.284
 },
 "then_rank": 91,
-"today": "MRSH",
+"today": null,
 "ahead": 1.3171,
 "ahead_place": 0.9867
 },
@@ -3023,7 +3023,7 @@
 "A": -0.238
 },
 "then_rank": 115,
-"today": "WM",
+"today": null,
 "ahead": 0.8484,
 "ahead_place": 0.9467
 },
@@ -3135,7 +3135,7 @@
 "A": -0.08
 },
 "then_rank": 300,
-"today": "SLB",
+"today": null,
 "ahead": 1.8385,
 "ahead_place": 0.98
 },
@@ -3750,7 +3750,7 @@
 "other_version_r": {
 "B": -0.077
 },
-"then_rank": 84,
+"then_rank": null,
 "today": "AEM",
 "ahead": null,
 "ahead_place": null
@@ -4059,7 +4059,7 @@
 "B": 0.27
 },
 "then_rank": 188,
-"today": "ALNY",
+"today": null,
 "ahead": -0.1029,
 "ahead_place": 0.1333
 },
@@ -4339,7 +4339,7 @@
 "B": -0.015
 },
 "then_rank": 230,
-"today": "CMI",
+"today": null,
 "ahead": 0.0443,
 "ahead_place": 0.41
 },
@@ -4731,7 +4731,7 @@
 "A": -0.145
 },
 "then_rank": 270,
-"today": "T",
+"today": null,
 "ahead": 0.107,
 "ahead_place": 0.56
 },
@@ -4758,7 +4758,7 @@
 "other_version_r": {
 "A": 1.022
 },
-"then_rank": 259,
+"then_rank": null,
 "today": "ALAB",
 "ahead": null,
 "ahead_place": null
@@ -4926,7 +4926,7 @@
 "other_version_r": {
 "A": 0.68
 },
-"then_rank": 240,
+"then_rank": null,
 "today": "RKLB",
 "ahead": null,
 "ahead_place": null
@@ -5150,7 +5150,7 @@
 "other_version_r": {
 "A": -0.066
 },
-"then_rank": 166,
+"then_rank": null,
 "today": "NBIS",
 "ahead": null,
 "ahead_place": null
@@ -5263,7 +5263,7 @@
 "A": -0.002
 },
 "then_rank": 65,
-"today": "PANW",
+"today": null,
 "ahead": 0.526,
 "ahead_place": 0.9033
 },
@@ -5487,7 +5487,7 @@
 "A": -0.034
 },
 "then_rank": 275,
-"today": "TEL",
+"today": null,
 "ahead": 0.1712,
 "ahead_place": 0.6633
 },
@@ -5514,7 +5514,7 @@
 "other_version_r": {
 "A": 0.885
 },
-"then_rank": 248,
+"then_rank": null,
 "today": "U",
 "ahead": null,
 "ahead_place": null
@@ -6075,7 +6075,7 @@
 "A": -0.719
 },
 "then_rank": 232,
-"today": "LMT",
+"today": null,
 "ahead": -0.0927,
 "ahead_place": 0.24
 },
@@ -6298,7 +6298,7 @@
 "other_version_r": {
 "A": -0.078
 },
-"then_rank": 80,
+"then_rank": null,
 "today": "INSM",
 "ahead": null,
 "ahead_place": null
@@ -7278,7 +7278,7 @@
 "other_version_r": {
 "B": -0.427
 },
-"then_rank": 249,
+"then_rank": null,
 "today": "IREN",
 "ahead": null,
 "ahead_place": null
@@ -7306,7 +7306,7 @@
 "other_version_r": {
 "B": -0.298
 },
-"then_rank": 189,
+"then_rank": null,
 "today": "IREN",
 "ahead": null,
 "ahead_place": null
@@ -7474,7 +7474,7 @@
 "other_version_r": {
 "A": -0.199
 },
-"then_rank": 143,
+"then_rank": null,
 "today": "U",
 "ahead": null,
 "ahead_place": null
@@ -7558,7 +7558,7 @@
 "other_version_r": {
 "B": 0.241
 },
-"then_rank": 112,
+"then_rank": null,
 "today": "U",
 "ahead": null,
 "ahead_place": null
@@ -7755,7 +7755,7 @@
 "A": -0.838
 },
 "then_rank": 266,
-"today": "GS",
+"today": null,
 "ahead": -0.5372,
 "ahead_place": 0.01
 },
@@ -7895,7 +7895,7 @@
 "B": 0.256
 },
 "then_rank": 136,
-"today": "QCOM",
+"today": null,
 "ahead": 0.3467,
 "ahead_place": 0.84
 },
@@ -7979,7 +7979,7 @@
 "B": 0.051
 },
 "then_rank": 236,
-"today": "SHEL",
+"today": null,
 "ahead": -0.1796,
 "ahead_place": 0.1233
 },
@@ -8146,7 +8146,7 @@
 "other_version_r": {
 "A": 0.505
 },
-"then_rank": 294,
+"then_rank": null,
 "today": "U",
 "ahead": null,
 "ahead_place": null
@@ -8259,7 +8259,7 @@
 "B": 0.887
 },
 "then_rank": 239,
-"today": "ADP",
+"today": null,
 "ahead": 0.9237,
 "ahead_place": 0.95
 },
@@ -8315,7 +8315,7 @@
 "A": 0.474
 },
 "then_rank": 243,
-"today": "DIS",
+"today": null,
 "ahead": -0.263,
 "ahead_place": 0.0733
 },
@@ -8538,7 +8538,7 @@
 "other_version_r": {
 "B": -0.024
 },
-"then_rank": 124,
+"then_rank": null,
 "today": "APLD",
 "ahead": null,
 "ahead_place": null
@@ -8595,7 +8595,7 @@
 "B": -0.269
 },
 "then_rank": 192,
-"today": "CRM",
+"today": null,
 "ahead": -0.2368,
 "ahead_place": 0.1067
 },
@@ -8707,7 +8707,7 @@
 "A": -1.006
 },
 "then_rank": 136,
-"today": "TXN",
+"today": null,
 "ahead": 0.5262,
 "ahead_place": 0.9133
 },
@@ -8903,7 +8903,7 @@
 "A": -0.542
 },
 "then_rank": 265,
-"today": "ON",
+"today": null,
 "ahead": 0.2307,
 "ahead_place": 0.78
 },
@@ -8931,7 +8931,7 @@
 "A": -0.217
 },
 "then_rank": 76,
-"today": "COST",
+"today": null,
 "ahead": 0.3578,
 "ahead_place": 0.86
 },
@@ -9575,7 +9575,7 @@
 "B": -0.483
 },
 "then_rank": 156,
-"today": "TTWO",
+"today": null,
 "ahead": -0.3655,
 "ahead_place": 0.0567
 },
@@ -9603,7 +9603,7 @@
 "A": 0.114
 },
 "then_rank": 156,
-"today": "AAL",
+"today": null,
 "ahead": -0.3846,
 "ahead_place": 0.0467
 },
@@ -9659,7 +9659,7 @@
 "B": -0.401
 },
 "then_rank": 127,
-"today": "MCHP",
+"today": null,
 "ahead": 0.2456,
 "ahead_place": 0.7567
 },
@@ -9827,7 +9827,7 @@
 "B": -0.305
 },
 "then_rank": 55,
-"today": "MRSH",
+"today": null,
 "ahead": -0.7258,
 "ahead_place": 0.0
 },
@@ -9910,7 +9910,7 @@
 "other_version_r": {
 "B": -0.122
 },
-"then_rank": 154,
+"then_rank": null,
 "today": "CDE",
 "ahead": null,
 "ahead_place": null
@@ -10135,7 +10135,7 @@
 "A": 0.437
 },
 "then_rank": 252,
-"today": "SO",
+"today": null,
 "ahead": -0.2484,
 "ahead_place": 0.15
 },
@@ -10163,7 +10163,7 @@
 "B": -0.084
 },
 "then_rank": 150,
-"today": "ETN",
+"today": null,
 "ahead": -0.225,
 "ahead_place": 0.1633
 },
@@ -10191,7 +10191,7 @@
 "B": 0.554
 },
 "then_rank": 52,
-"today": "TXN",
+"today": null,
 "ahead": -0.0333,
 "ahead_place": 0.34
 },
@@ -10247,7 +10247,7 @@
 "A": -0.396
 },
 "then_rank": 183,
-"today": "MCD",
+"today": null,
 "ahead": -0.1919,
 "ahead_place": 0.21
 },
@@ -10302,7 +10302,7 @@
 "other_version_r": {
 "A": 0.843
 },
-"then_rank": 280,
+"then_rank": null,
 "today": "WULF",
 "ahead": null,
 "ahead_place": null
@@ -10358,7 +10358,7 @@
 "other_version_r": {
 "A": -0.259
 },
-"then_rank": 21,
+"then_rank": null,
 "today": "WULF",
 "ahead": null,
 "ahead_place": null
@@ -10386,7 +10386,7 @@
 "other_version_r": {
 "A": -1.01
 },
-"then_rank": 68,
+"then_rank": null,
 "today": "WULF",
 "ahead": null,
 "ahead_place": null
@@ -10891,7 +10891,7 @@
 "B": 0.055
 },
 "then_rank": 176,
-"today": "MAR",
+"today": null,
 "ahead": 0.2184,
 "ahead_place": 0.72
 },
@@ -11031,7 +11031,7 @@
 "B": -0.049
 },
 "then_rank": 211,
-"today": "EBAY",
+"today": null,
 "ahead": -0.3945,
 "ahead_place": 0.08
 },
@@ -11283,7 +11283,7 @@
 "B": -0.32
 },
 "then_rank": 211,
-"today": "ADI",
+"today": null,
 "ahead": -0.6633,
 "ahead_place": 0.0033
 },
@@ -11451,7 +11451,7 @@
 "B": -1.011
 },
 "then_rank": 298,
-"today": "ETR",
+"today": null,
 "ahead": 1.0473,
 "ahead_place": 0.9667
 },
@@ -11534,7 +11534,7 @@
 "other_version_r": {
 "B": 0.036
 },
-"then_rank": 262,
+"then_rank": null,
 "today": "CDE",
 "ahead": null,
 "ahead_place": null
@@ -12011,7 +12011,7 @@
 "B": -1.016
 },
 "then_rank": 77,
-"today": "CRWD",
+"today": null,
 "ahead": -0.1515,
 "ahead_place": 0.2967
 },
@@ -12291,7 +12291,7 @@
 "A": 0.26
 },
 "then_rank": 101,
-"today": "SBUX",
+"today": null,
 "ahead": -0.3663,
 "ahead_place": 0.1033
 },
@@ -12346,7 +12346,7 @@
 "other_version_r": {
 "B": -0.196
 },
-"then_rank": 125,
+"then_rank": null,
 "today": "HL",
 "ahead": null,
 "ahead_place": null
@@ -12431,7 +12431,7 @@
 "B": -0.318
 },
 "then_rank": 285,
-"today": "TEVA",
+"today": null,
 "ahead": -0.2231,
 "ahead_place": 0.2267
 },
@@ -12515,7 +12515,7 @@
 "A": 0.103
 },
 "then_rank": 203,
-"today": "NVO",
+"today": null,
 "ahead": 0.0623,
 "ahead_place": 0.6733
 },
@@ -12823,7 +12823,7 @@
 "A": -0.004
 },
 "then_rank": 87,
-"today": "CVNA",
+"today": null,
 "ahead": -0.2783,
 "ahead_place": 0.1867
 },
@@ -12879,7 +12879,7 @@
 "B": 1.486
 },
 "then_rank": 187,
-"today": "ADP",
+"today": null,
 "ahead": -0.1312,
 "ahead_place": 0.38
 },
@@ -13019,7 +13019,7 @@
 "A": 0.243
 },
 "then_rank": 152,
-"today": "COIN",
+"today": null,
 "ahead": -0.2857,
 "ahead_place": 0.21
 },
@@ -13047,7 +13047,7 @@
 "B": 0.462
 },
 "then_rank": 300,
-"today": "EOG",
+"today": null,
 "ahead": -0.0967,
 "ahead_place": 0.4567
 },
@@ -13075,7 +13075,7 @@
 "B": 0.731
 },
 "then_rank": 66,
-"today": "CVNA",
+"today": null,
 "ahead": -0.4261,
 "ahead_place": 0.0967
 },
@@ -13215,7 +13215,7 @@
 "B": 0.931
 },
 "then_rank": 59,
-"today": "AMAT",
+"today": null,
 "ahead": -0.4859,
 "ahead_place": 0.0833
 },
@@ -13523,7 +13523,7 @@
 "B": -0.055
 },
 "then_rank": 227,
-"today": "PFE",
+"today": null,
 "ahead": -0.6314,
 "ahead_place": 0.0133
 },
@@ -13719,7 +13719,7 @@
 "B": -0.218
 },
 "then_rank": 137,
-"today": "LULU",
+"today": null,
 "ahead": -0.2742,
 "ahead_place": 0.2333
 },
@@ -13915,7 +13915,7 @@
 "B": -1.012
 },
 "then_rank": 78,
-"today": "TMUS",
+"today": null,
 "ahead": -0.5597,
 "ahead_place": 0.0433
 },
@@ -14223,7 +14223,7 @@
 "A": -0.06
 },
 "then_rank": 158,
-"today": "QCOM",
+"today": null,
 "ahead": -0.6567,
 "ahead_place": 0.01
 },
@@ -14418,7 +14418,7 @@
 "other_version_r": {
 "A": -0.649
 },
-"then_rank": 237,
+"then_rank": null,
 "today": "USAR",
 "ahead": null,
 "ahead_place": null
@@ -14587,7 +14587,7 @@
 "A": -1.008
 },
 "then_rank": 112,
-"today": "CLS",
+"today": null,
 "ahead": -0.2175,
 "ahead_place": 0.3167
 },
@@ -14671,7 +14671,7 @@
 "A": -1.005
 },
 "then_rank": 136,
-"today": "QCOM",
+"today": null,
 "ahead": -0.5527,
 "ahead_place": 0.0633
 },
@@ -14699,7 +14699,7 @@
 "A": -1.011
 },
 "then_rank": 81,
-"today": "NEE",
+"today": null,
 "ahead": 0.5501,
 "ahead_place": 0.9367
 },
@@ -14782,7 +14782,7 @@
 "other_version_r": {
 "B": -0.616
 },
-"then_rank": 76,
+"then_rank": null,
 "today": "USAR",
 "ahead": null,
 "ahead_place": null
@@ -14867,7 +14867,7 @@
 "B": -0.397
 },
 "then_rank": 272,
-"today": "UNP",
+"today": null,
 "ahead": 0.3394,
 "ahead_place": 0.8567
 },
@@ -14895,7 +14895,7 @@
 "A": -0.072
 },
 "then_rank": 153,
-"today": "STX",
+"today": null,
 "ahead": -0.5333,
 "ahead_place": 0.05
 },
@@ -14951,7 +14951,7 @@
 "B": 0.314
 },
 "then_rank": 269,
-"today": "USB",
+"today": null,
 "ahead": 0.0195,
 "ahead_place": 0.54
 },
@@ -15371,7 +15371,7 @@
 "B": -0.128
 },
 "then_rank": 242,
-"today": "HL",
+"today": null,
 "ahead": -0.3146,
 "ahead_place": 0.1467
 },
@@ -15455,7 +15455,7 @@
 "B": -0.075
 },
 "then_rank": 177,
-"today": "DASH",
+"today": null,
 "ahead": 0.3186,
 "ahead_place": 0.8367
 },
@@ -15623,7 +15623,7 @@
 "A": -0.455
 },
 "then_rank": 261,
-"today": "WULF",
+"today": null,
 "ahead": -0.0626,
 "ahead_place": 0.4367
 },
@@ -16519,7 +16519,7 @@
 "A": -0.003
 },
 "then_rank": 143,
-"today": "NOW",
+"today": null,
 "ahead": -0.282,
 "ahead_place": 0.15
 },
@@ -16575,7 +16575,7 @@
 "B": -0.634
 },
 "then_rank": 255,
-"today": "UNP",
+"today": null,
 "ahead": 0.9274,
 "ahead_place": 0.9367
 },
@@ -16659,7 +16659,7 @@
 "A": -0.247
 },
 "then_rank": 230,
-"today": "NKE",
+"today": null,
 "ahead": 0.4787,
 "ahead_place": 0.8633
 },
@@ -17162,7 +17162,7 @@
 "other_version_r": {
 "B": 0.038
 },
-"then_rank": 248,
+"then_rank": null,
 "today": "KEYS",
 "ahead": null,
 "ahead_place": null
@@ -17583,7 +17583,7 @@
 "B": 1.632
 },
 "then_rank": 126,
-"today": "JCI",
+"today": null,
 "ahead": 0.2284,
 "ahead_place": 0.7267
 },
@@ -17611,7 +17611,7 @@
 "B": -0.004
 },
 "then_rank": 131,
-"today": "CL",
+"today": null,
 "ahead": 0.4833,
 "ahead_place": 0.85
 },
@@ -17862,7 +17862,7 @@
 "other_version_r": {
 "A": -1.013
 },
-"then_rank": 216,
+"then_rank": null,
 "today": "U",
 "ahead": null,
 "ahead_place": null
@@ -17974,7 +17974,7 @@
 "other_version_r": {
 "B": -0.005
 },
-"then_rank": 144,
+"then_rank": null,
 "today": "AAOI",
 "ahead": null,
 "ahead_place": null
@@ -18059,7 +18059,7 @@
 "B": -0.683
 },
 "then_rank": 266,
-"today": "HL",
+"today": null,
 "ahead": 0.2234,
 "ahead_place": 0.7567
 },
@@ -18422,7 +18422,7 @@
 "other_version_r": {
 "B": -0.036
 },
-"then_rank": 273,
+"then_rank": null,
 "today": "MRNA",
 "ahead": null,
 "ahead_place": null

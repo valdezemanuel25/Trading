@@ -53,7 +53,7 @@
 "B": -0.042
 },
 "then_rank": 190,
-"today": "SPOT"
+"today": null
 },
 {
 "date": "2024-02-06",
@@ -703,7 +703,7 @@
 "A": -0.099
 },
 "then_rank": 84,
-"today": "CEG"
+"today": null
 },
 {
 "date": "2024-05-08",
@@ -1821,7 +1821,7 @@
 "B": -0.047
 },
 "then_rank": 186,
-"today": "ADSK"
+"today": null
 },
 {
 "date": "2024-10-09",
@@ -2107,7 +2107,7 @@
 "A": -0.478
 },
 "then_rank": 101,
-"today": "BX"
+"today": null
 },
 {
 "date": "2024-11-05",
@@ -2185,7 +2185,7 @@
 "A": 0.264
 },
 "then_rank": 199,
-"today": "COHR"
+"today": null
 },
 {
 "date": "2024-11-11",
@@ -2913,7 +2913,7 @@
 "B": -0.284
 },
 "then_rank": 91,
-"today": "MRSH"
+"today": null
 },
 {
 "date": "2025-02-28",
@@ -2991,7 +2991,7 @@
 "A": -0.238
 },
 "then_rank": 115,
-"today": "WM"
+"today": null
 },
 {
 "date": "2025-03-19",
@@ -3225,7 +3225,7 @@
 "B": 0.27
 },
 "then_rank": 188,
-"today": "ALNY"
+"today": null
 },
 {
 "date": "2025-05-06",
@@ -3979,7 +3979,7 @@
 "A": 0.014
 },
 "then_rank": 136,
-"today": "QCOM"
+"today": null
 },
 {
 "date": "2025-07-16",
@@ -4031,7 +4031,7 @@
 "B": -0.12
 },
 "then_rank": 192,
-"today": "MA"
+"today": null
 },
 {
 "date": "2025-07-21",
@@ -4057,7 +4057,7 @@
 "A": -1.006
 },
 "then_rank": 136,
-"today": "TXN"
+"today": null
 },
 {
 "date": "2025-07-23",
@@ -4135,7 +4135,7 @@
 "A": -0.217
 },
 "then_rank": 76,
-"today": "COST"
+"today": null
 },
 {
 "date": "2025-07-25",
@@ -4265,7 +4265,7 @@
 "A": 0.114
 },
 "then_rank": 156,
-"today": "AAL"
+"today": null
 },
 {
 "date": "2025-08-05",
@@ -4291,7 +4291,7 @@
 "B": -0.401
 },
 "then_rank": 127,
-"today": "PWR"
+"today": null
 },
 {
 "date": "2025-08-11",
@@ -4343,7 +4343,7 @@
 "A": -0.098
 },
 "then_rank": 150,
-"today": "ETN"
+"today": null
 },
 {
 "date": "2025-08-15",
@@ -4681,7 +4681,7 @@
 "B": 0.931
 },
 "then_rank": 59,
-"today": "AMAT"
+"today": null
 },
 {
 "date": "2025-09-24",
@@ -4733,7 +4733,7 @@
 "B": -1.012
 },
 "then_rank": 78,
-"today": "TMUS"
+"today": null
 },
 {
 "date": "2025-10-02",
@@ -4785,7 +4785,7 @@
 "A": -0.06
 },
 "then_rank": 158,
-"today": "QCOM"
+"today": null
 },
 {
 "date": "2025-10-03",
@@ -5175,7 +5175,7 @@
 "B": 1.632
 },
 "then_rank": 126,
-"today": "JCI"
+"today": null
 },
 {
 "date": "2025-12-04",
@@ -5695,7 +5695,7 @@
 "B": -0.344
 },
 "then_rank": 132,
-"today": "FDX"
+"today": null
 },
 {
 "date": "2026-02-03",
@@ -5799,7 +5799,7 @@
 "B": -0.05
 },
 "then_rank": 88,
-"today": "EL"
+"today": null
 },
 {
 "date": "2026-02-11",

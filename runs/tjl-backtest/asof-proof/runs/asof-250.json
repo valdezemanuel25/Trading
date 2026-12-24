@@ -53,7 +53,7 @@
 "B": -0.042
 },
 "then_rank": 190,
-"today": "SPOT"
+"today": null
 },
 {
 "date": "2024-02-06",
@@ -781,7 +781,7 @@
 "A": -0.099
 },
 "then_rank": 84,
-"today": "CEG"
+"today": null
 },
 {
 "date": "2024-05-08",
@@ -963,7 +963,7 @@
 "B": -0.268
 },
 "then_rank": 216,
-"today": "GME"
+"today": null
 },
 {
 "date": "2024-05-28",
@@ -1821,7 +1821,7 @@
 "B": -0.047
 },
 "then_rank": 186,
-"today": "ADSK"
+"today": null
 },
 {
 "date": "2024-10-09",
@@ -1977,7 +1977,7 @@
 "B": 0.641
 },
 "then_rank": 218,
-"today": "COF"
+"today": null
 },
 {
 "date": "2024-10-16",
@@ -2133,7 +2133,7 @@
 "B": -0.403
 },
 "then_rank": 101,
-"today": "BX"
+"today": null
 },
 {
 "date": "2024-11-05",
@@ -2211,7 +2211,7 @@
 "B": 0.251
 },
 "then_rank": 199,
-"today": "COHR"
+"today": null
 },
 {
 "date": "2024-11-11",
@@ -2991,7 +2991,7 @@
 "B": -0.284
 },
 "then_rank": 91,
-"today": "MRSH"
+"today": null
 },
 {
 "date": "2025-02-28",
@@ -3069,7 +3069,7 @@
 "A": -0.238
 },
 "then_rank": 115,
-"today": "WM"
+"today": null
 },
 {
 "date": "2025-03-19",
@@ -3303,7 +3303,7 @@
 "B": 0.27
 },
 "then_rank": 188,
-"today": "ALNY"
+"today": null
 },
 {
 "date": "2025-05-06",
@@ -3771,7 +3771,7 @@
 "A": -0.719
 },
 "then_rank": 232,
-"today": "LMT"
+"today": null
 },
 {
 "date": "2025-06-11",
@@ -4109,7 +4109,7 @@
 "B": 0.887
 },
 "then_rank": 239,
-"today": "ADP"
+"today": null
 },
 {
 "date": "2025-07-18",
@@ -4135,7 +4135,7 @@
 "B": -0.12
 },
 "then_rank": 192,
-"today": "CRM"
+"today": null
 },
 {
 "date": "2025-07-21",
@@ -4239,7 +4239,7 @@
 "A": -0.217
 },
 "then_rank": 76,
-"today": "COST"
+"today": null
 },
 {
 "date": "2025-07-25",
@@ -4369,7 +4369,7 @@
 "A": 0.114
 },
 "then_rank": 156,
-"today": "AAL"
+"today": null
 },
 {
 "date": "2025-08-05",
@@ -4395,7 +4395,7 @@
 "B": -0.401
 },
 "then_rank": 127,
-"today": "PWR"
+"today": null
 },
 {
 "date": "2025-08-07",
@@ -4473,7 +4473,7 @@
 "A": -0.098
 },
 "then_rank": 150,
-"today": "ETN"
+"today": null
 },
 {
 "date": "2025-08-15",
@@ -4681,7 +4681,7 @@
 "B": -0.32
 },
 "then_rank": 211,
-"today": "ADI"
+"today": null
 },
 {
 "date": "2025-09-05",
@@ -4889,7 +4889,7 @@
 "B": 0.931
 },
 "then_rank": 59,
-"today": "AMAT"
+"today": null
 },
 {
 "date": "2025-09-24",
@@ -4967,7 +4967,7 @@
 "B": -1.012
 },
 "then_rank": 78,
-"today": "TMUS"
+"today": null
 },
 {
 "date": "2025-10-01",
@@ -5045,7 +5045,7 @@
 "A": -0.06
 },
 "then_rank": 158,
-"today": "PYPL"
+"today": null
 },
 {
 "date": "2025-10-03",
@@ -5123,7 +5123,7 @@
 "B": -0.128
 },
 "then_rank": 242,
-"today": "HL"
+"today": null
 },
 {
 "date": "2025-10-28",
@@ -5487,7 +5487,7 @@
 "B": 1.632
 },
 "then_rank": 126,
-"today": "JCI"
+"today": null
 },
 {
 "date": "2025-12-04",
@@ -5981,7 +5981,7 @@
 "B": -1.008
 },
 "then_rank": 219,
-"today": "MCD"
+"today": null
 },
 {
 "date": "2026-01-27",
@@ -6111,7 +6111,7 @@
 "B": -0.05
 },
 "then_rank": 88,
-"today": "EL"
+"today": null
 },
 {
 "date": "2026-02-09",
@@ -7021,7 +7021,7 @@
 "B": 0.452
 },
 "then_rank": 207,
-"today": "SO"
+"today": null
 },
 {
 "date": "2026-06-29",
@@ -7619,7 +7619,7 @@
 "B": -0.21
 },
 "then_rank": 215,
-"today": "ROST"
+"today": null
 },
 {
 "date": "2026-10-13",
