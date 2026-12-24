@@ -16,6 +16,7 @@ import os
 from tjl import sessions
 
 from . import runinfo
+from .replay import patch_calendar
 from .stats import range_text, summary
 
 DIR = os.path.join(runinfo.HERE, "runs", "tjl-backtest")
@@ -126,6 +127,7 @@ def read_trades(path):
 
 
 def _days(start, end):
+    patch_calendar()        # tjl/sessions.py only knows the live bot's years
     d, last, n = dt.date.fromisoformat(start), dt.date.fromisoformat(end), 0
     while d <= last:
         n += sessions.is_trading_day(d)

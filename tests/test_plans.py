@@ -1,11 +1,14 @@
 """tjlbt/plans.py: a test on past prices is written down before it runs. (These tests never read the real tests.json: the
 suite must pass before the live bot starts, and a slip in the log must not stop it.)"""
 import datetime as dt
+import subprocess
+import sys
 
 import pytest
 
 from tjl import sessions
 from tjlbt import plans, runinfo
+from tjlbt.replay import patch_calendar
 
 RUN = {"mode": "replay", "trigger": "novolume", "vix_max": "", "start": "2024-02-01", "end": "2024-06-28"}
 OLD = {"id": "old", "kind": "test", "written": "2026-12-09", "planned": False, "question": "q", "rule": "r", "ideas": 500,
@@ -58,6 +61,7 @@ def test_changed_rules_need_a_plan_too():
 
 
 def _trades(n, r, start=dt.date(2024, 2, 1)):
+    patch_calendar()
     out, d = [], start
     for i in range(n):
         out.append({"date": d.isoformat(), "r": r + (0.5 if i % 2 else -0.5), "pnl": 100 * r})
@@ -76,6 +80,12 @@ def test_score_writes_the_verdict_and_counts_earlier_ideas(tmp_path):
     plans.save(tests, str(tmp_path))
     assert plans.load(str(tmp_path)) == tests
     assert "| 2026-12-24 | new | q | 2024-02-01 to 2024-06-28 | 500 | at least +5R | **worth" in (tmp_path / "tests.md").read_text()
+
+
+def test_days_of_past_years_need_no_other_module():
+    """In a fresh process: in this suite another test has already loaded the past holidays."""
+    code = "from tjlbt import plans; assert plans._days('2024-02-01', '2026-12-08') == 716"
+    subprocess.run([sys.executable, "-c", code], cwd=runinfo.HERE, check=True)
 
 
 def test_gain_counts_the_days_without_trades_and_pairs_the_same_day():
