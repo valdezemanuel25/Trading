@@ -18,7 +18,7 @@ import sys
 from tjl import config as C
 from tjlbot import settings as S
 
-from . import data, stats
+from . import data, runinfo, stats
 from .replay import Replay
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,8 +29,15 @@ def cmd_fetch(a):
     api = Alpaca()
     syms = sorted(set(C.UNIVERSE) | set(S.ETFS))
     d0 = dt.date.fromisoformat(a.start)
-    data.fetch(api, a.data, syms, "1Day", (d0 - dt.timedelta(days=420)).isoformat(), a.end)
-    data.fetch(api, a.data, sorted(C.UNIVERSE), "5Min", a.start, a.end)
+    if a.end == "auto":     # the newest day whose bars are final (data.fetch)
+        a.end = (dt.date.today() - dt.timedelta(days=4)).isoformat()
+    data.drop_split(api, a.data, syms)
+    n = data.fetch(api, a.data, syms, "1Day", (d0 - dt.timedelta(days=420)).isoformat(), a.end)
+    n += data.fetch(api, a.data, sorted(C.UNIVERSE), "5Min", a.start, a.end)
+    print(f"{n} symbol-months downloaded")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"fetched={n}\n")
 
 
 def load_all(root):
@@ -40,11 +47,15 @@ def load_all(root):
     return {s: b for s, b in daily.items() if b}, {s: b for s, b in intra.items() if b}
 
 
-def replay(a, cls=Replay, loaded=None, mode=None):
-    daily, intra = loaded or load_all(a.data)
+def load_caps():
     with open(os.path.join(HERE, "tjlbot", "caps.json")) as f:
         caps = json.load(f)
-    caps = caps.get("caps", caps)
+    return caps.get("caps", caps)
+
+
+def replay(a, cls=Replay, loaded=None, mode=None):
+    daily, intra = loaded or load_all(a.data)
+    caps = load_caps()
     vix = None
     if getattr(a, "vix", None):
         from . import vix as V
@@ -88,6 +99,7 @@ def write_run(a, rp, intra, out):
             f.write(json.dumps(r, default=str) + "\n")
     from .report import report
     md, summ = report(rp, a.start, a.end, intra, book)
+    summ["setup"] = runinfo.setup(a.start, a.end, load_caps())
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(summ, f, indent=1, default=str)
     with open(os.path.join(out, "report.md"), "w") as f:
@@ -126,7 +138,7 @@ def main(argv=None):
     f = sub.add_parser("fetch")
     f.add_argument("--data", required=True)
     f.add_argument("--start", required=True, help="first 5m date (daily bars start 420 days earlier)")
-    f.add_argument("--end", required=True)
+    f.add_argument("--end", required=True, help="last date, or auto = four days ago")
     r = sub.add_parser("run")
     r.add_argument("--data", required=True)
     r.add_argument("--start", required=True)
@@ -180,6 +192,7 @@ def main(argv=None):
 
 def cmd_vixcompare(a):
     from . import vix as V
+    runinfo.check(a.base, a.test)
     md = V.compare(a.base, a.test, V.load(a.vix), a.vix_max, a.start, a.end)
     with open(a.out, "w") as f:
         f.write(md + "\n")
@@ -188,6 +201,7 @@ def cmd_vixcompare(a):
 
 def cmd_confirmcompare(a):
     from . import confirm
+    runinfo.check(a.base, a.test)
     md = confirm.compare(a.base, a.test, a.start, a.end)
     with open(a.out, "w") as f:
         f.write(md + "\n")
@@ -196,6 +210,7 @@ def cmd_confirmcompare(a):
 
 def cmd_shortcompare(a):
     from . import shortside
+    runinfo.check(a.base, *filter(None, (a.test, a.both)))
     borrow = None
     if a.borrow:
         with open(a.borrow) as f:

@@ -1,6 +1,6 @@
 # Historical replay of the Trend Join bot's rules (tjlbt/). Read-only: market data only, no orders. Bars are pulled
-# with the paper keys (Alpaca's free plan) and kept in the Actions cache, never in git (the repo is public and the bars
-# are Alpaca's). Results (trades.csv, report.md, summary.json) are committed to runs/tjl-backtest/.
+# with the paper keys (Alpaca's free plan) and kept in the Actions cache (tjl-bars.yml), never in git (the repo is public
+# and the bars are Alpaca's). Results (trades.csv, report.md, summary.json) are committed to runs/tjl-backtest/.
 # The strategy-study modes (exits, entries, swing, momentum, earnings) were removed on 2026-12-10 (user: no more
 # parameter searches); their reports stay in runs/tjl-backtest/.
 name: tjl-backtest
@@ -17,7 +17,7 @@ on:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
         default: ""
       dest:
-        description: "replay mode: subfolder of runs/tjl-backtest/ for the results (empty = the usual place)"
+        description: "replay mode: subfolder of runs/tjl-backtest/ for the results (empty = the usual place; pmh writes baseline/, which every comparison uses)"
         default: ""
       from:
         description: "replay mode: first replayed day, YYYY-MM-DD (empty = 2024-02-01); set dest too"
@@ -125,18 +125,27 @@ jobs:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -m tjlbt shortcheck --out borrow.json
-      - uses: actions/cache@v4
+      - name: Results for another period need their own folder
+        if: (inputs.from != '' || inputs.to != '') && inputs.dest == '' && inputs.mode != 'levels'
+        run: echo "::error::Set dest when you set from or to, or the baseline would be overwritten." && exit 1
+      - name: Shared bars (tjl-bars.yml keeps them on main)
+        uses: actions/cache/restore@v4
         with:
           path: bars
-          key: tjlbt-bars-v2-${{ env.FETCH_FROM }}-${{ env.REPLAY_TO }}
-          restore-keys: |
-            tjlbt-bars-v2-${{ env.FETCH_FROM }}-
-            tjlbt-bars-v1-${{ env.FETCH_FROM }}-
-      - name: Fetch bars (skips months already in the cache)
+          key: tjlbt-bars-v3-${{ env.FETCH_FROM }}-${{ github.run_id }}
+          restore-keys: tjlbt-bars-v3-${{ env.FETCH_FROM }}-
+      - name: Fetch bars (only what the shared copy lacks)
+        id: fetch
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -m tjlbt fetch --data bars --start "$FETCH_FROM" --end "$REPLAY_TO"
+      - name: Keep what was fetched for this branch's next run
+        if: always() && steps.fetch.outcome != 'skipped' && steps.fetch.outputs.fetched != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: bars
+          key: tjlbt-bars-v3-${{ env.FETCH_FROM }}-${{ github.run_id }}
       - name: Bot's paper book (for the comparison)
         run: git fetch -q origin tjl-state && git show FETCH_HEAD:runs/tjl-bot/book.json > book.json
       - name: VIX history (Cboe, free; not committed)
@@ -158,16 +167,16 @@ jobs:
           python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --book book.json --trigger "${{ inputs.trigger || 'pmh' }}" $extra
       - name: VIX comparison with the committed bot's-rules run
         if: inputs.vix_max != ''
-        run: python -m tjlbt vixcompare --vix vix.csv --vix-max "${{ inputs.vix_max }}" --base runs/tjl-backtest/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
+        run: python -m tjlbt vixcompare --vix vix.csv --vix-max "${{ inputs.vix_max }}" --base runs/tjl-backtest/baseline/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
       - name: Confirm-or-reverse comparison with the committed bot's-rules run
         if: inputs.trigger == 'confirm' || inputs.trigger == 'confirmwick'
-        run: python -m tjlbt confirmcompare --base runs/tjl-backtest/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
+        run: python -m tjlbt confirmcompare --base runs/tjl-backtest/baseline/trades.csv --test out/trades.csv --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out/compare.md
       - name: Short comparisons with the committed 311-name bot's-rules run
         if: inputs.trigger == 'shorts'
         run: |
           python -m tjlbt run --data bars --start "$REPLAY_FROM" --end "$REPLAY_TO" --out out --trigger pmlshort reject twoway
           [ -n "${{ inputs.from }}" ] && exit 0    # another period: no matching bot's-rules run to compare with
-          cmp="python -m tjlbt shortcompare --base runs/tjl-backtest/list311/trades.csv --start $REPLAY_FROM --end $REPLAY_TO"
+          cmp="python -m tjlbt shortcompare --base runs/tjl-backtest/baseline/trades.csv --start $REPLAY_FROM --end $REPLAY_TO"
           $cmp --test out/pmlshort/trades.csv --borrow borrow.json --out out/pmlshort/compare.md
           $cmp --test out/reject/trades.csv --both out/twoway/trades.csv --out out/twoway/compare.md
           cp borrow.json out/pmlshort/
@@ -186,7 +195,7 @@ jobs:
               (cd out/$t && cp $(ls | grep -v days.jsonl) "$GITHUB_WORKSPACE/$d/")
             done
           else
-          dest=runs/tjl-backtest; [ "${{ inputs.trigger }}" = "or15" ] && dest=runs/tjl-backtest/or15
+          dest=runs/tjl-backtest/baseline; [ "${{ inputs.trigger }}" = "or15" ] && dest=runs/tjl-backtest/or15
           [ "${{ inputs.trigger }}" = "confirm" ] && dest=runs/tjl-backtest/confirm
           [ "${{ inputs.trigger }}" = "confirmwick" ] && dest=runs/tjl-backtest/confirmwick
           [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
