@@ -151,14 +151,24 @@ def write_run(a, rp, intra, out):
 
 def cmd_plan(a):
     """First step of the workflow: may this run start? Also tells the later steps where its results go."""
+    sd = plans.spread(plans.read_trades(os.path.join(plans.DIR, "baseline", "trades.csv")))
+    if a.effect:
+        n = plans.needed(a.effect, sd)
+        print(f"A profit of {a.effect:g}R a trade: about {n:,} trades. A gain of {a.effect:g}R over the bot's rules: up to "
+              f"{plans.needed(a.effect, sd, 2):,} in each run, fewer when both take many of the same trades.")
+        return
     if a.table:
-        plans.save(plans.load())
+        tests = plans.load()
+        for t in tests:
+            if t.get("trades") and not t.get("result"):
+                t["needed"] = plans.size(t, sd)[1]
+        plans.save(tests)
         return
     live = a.mode == "levels" or a.trigger in LIVE_MODES
     with open(os.path.join(plans.DIR, "baseline" if live else "baseline-dayonly", "summary.json")) as f:
         baseline = json.load(f).get("setup")
     t = plans.check(plans.load(), a.test or None, {k: getattr(a, k) for k in plans.RUN_MUST_MATCH},
-                    runinfo.setup(a.start, a.end, load_caps(), live), baseline)
+                    runinfo.setup(a.start, a.end, load_caps(), live), baseline, sd)
     dest = "" if not t else t["id"] if t["kind"] == "test" else "baseline" if live else "baseline-dayonly"
     print(f"{t['id']}: {t['question']}" if t else "the bot's own rules: no plan needed")
     if os.environ.get("GITHUB_OUTPUT"):
@@ -277,6 +287,7 @@ def main(argv=None):
     wk.add_argument("--news")
     pl = sub.add_parser("plan", help="stop a run whose test was not written down first (tjlbt/plans.py)")
     pl.add_argument("--table", action="store_true", help="only write tests.md again after an edit of tests.json")
+    pl.add_argument("--effect", type=float, help="only say how many trades it takes to see a gain of this many R a trade")
     for x in ("--test", "--mode", "--trigger", "--vix-max", "--start", "--end"):
         pl.add_argument(x, default="")
     so = sub.add_parser("score", help="compare a planned test with the baseline and write its result into the log")

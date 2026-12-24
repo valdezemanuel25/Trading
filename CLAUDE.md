@@ -38,6 +38,8 @@ bot's own rules. Older research (ES futures, Journal Triggers indicators, the ma
   `runs/tjl-backtest/asof/`): +$868 against the baseline's +$198, so no sign that today's list flatters the replay
   much (checked on ~1,500 breakouts, `asof-proof/verdict.md`). Only for this day-trading bot: owning today's list since 2024 made +106%,
   the list of the time +45%, so a test that holds stocks for weeks needs `asof`.
+  `tjlbt/randomentry.py` (2026-12-24): buying the same watched stocks at random times did about as well as the breakout
+  (+0.012R a trade for the breakout, range -0.018 to +0.045, `runs/tjl-backtest/random-entry/results.md`).
   All tests on past prices run here, also ideas from the Trading-Research repo, which only runs forward tests.
 - Start a run of the live bot (GitHub Actions; modes `auto`, `preflight` read-only, `smoke` = a 3-share SPY round trip):
   `echo '{"ref":"main","inputs":{"mode":"preflight"}}' | gh api -X POST repos/valdezemanuel25/Trading/actions/workflows/tjl-bot.yml/dispatches --input -`
@@ -51,7 +53,8 @@ only the bot's own rules (`pmh`, `dayonly`) and `livecheck` run without one.
 1. Read `tests.md` first: the idea may have been tried. Ask the user before a new idea; no parameter searches.
 2. Add an entry at the end of `tests.json`: `id` (also the result folder), `kind` "test", `written` (date), `question`, `rule`
    (exact, one version), `trigger` (and `vix_max`, or `mode` "levels"), `start`, `end`, `pass_gain_r`: the R it must gain over
-   the bot's rules in the whole period. If the branch changes `tjl/`, the stock list or the cost, name that in
+   the bot's rules in the whole period, `trades`: how many it expects, and `shared`: the part of the bot's trades it keeps (0-1). A
+   test that is too small for its question is refused (`plans.size`; `python3 -m tjlbt plan --effect 0.1` gives the number). If the branch changes `tjl/`, the stock list or the cost, name that in
    `changes` (keys of `tjlbt/runinfo.MUST_MATCH`). Run `python3 -m tjlbt plan --table`, commit and push.
 3. Start the workflow with the input `test` = the id. It scores the result against the pass mark and commits it into the log.
 - One test at a time, one look per test. A repeat, also after a bug fix, is a new entry. Never edit a plan after its run.
