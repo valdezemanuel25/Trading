@@ -9,7 +9,7 @@
 | 2026-12-18 | CRWD (09:30), PANW (09:30) | NTSK (09:30), PANW (09:35) | - | - |
 | 2026-12-21 | U (9:15), TWST (9:15) | U (9:15), TWST (9:15) | U B 11:32 27 @ 54.57, stop 49.94, Time 3:51 -15.39 | U B 11:30 26 @ 54.61, stop 49.94, Time 3:51 -15.91 |
 | 2026-12-22 | HPQ (09:35), MRNA (09:35) | HPQ (09:35), MRNA (09:35) | - | - |
-| 2026-12-23 | - | SPCX (09:50) | - | - |
+| 2026-12-23 | - | - | - | - |
 
-Names the live bot flagged: 14; the replay flagged 13 of them and 2 others.
+Names the live bot flagged: 14; the replay flagged 13 of them and 1 others.
 Trades the live bot took: 2; the replay took 2 of them and 0 others.
