@@ -11,7 +11,7 @@ on:
         description: "replay = the full historical replay; day = one past day through the bot's code (tjlbt/dayrun.py); levels = old highs above the buy line (tjlbt/levels.py); universe = rank US stocks by dollar volume for the stock list (tjlbt/universe.py)"
         default: replay
       trigger:
-        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high; shorts = the three short comparisons of tjlbt/shortside.py (comparisons)"
+        description: "replay mode: pmh = the bot's rules; or15 = 15-min opening range high as the trigger; confirm = confirm-or-reverse long/short; confirmwick = same, short stop at next candle high; novolume = no volume rule; shorts = the three short comparisons of tjlbt/shortside.py (comparisons)"
         default: pmh
       vix_max:
         description: "replay mode: skip days whose prior VIX close (Cboe's free CSV) is above this; empty = off (comparison, tjlbt/vix.py)"
@@ -189,6 +189,7 @@ jobs:
           dest=runs/tjl-backtest; [ "${{ inputs.trigger }}" = "or15" ] && dest=runs/tjl-backtest/or15
           [ "${{ inputs.trigger }}" = "confirm" ] && dest=runs/tjl-backtest/confirm
           [ "${{ inputs.trigger }}" = "confirmwick" ] && dest=runs/tjl-backtest/confirmwick
+          [ "${{ inputs.trigger }}" = "novolume" ] && dest=runs/tjl-backtest/novolume
           [ -n "${{ inputs.vix_max }}" ] && dest=runs/tjl-backtest/vix${{ inputs.vix_max }}
           [ -n "${{ inputs.dest }}" ] && dest=runs/tjl-backtest/${{ inputs.dest }}
           mkdir -p "$dest"
