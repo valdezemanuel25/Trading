@@ -14,6 +14,7 @@ hold              no trading: what owning each list from 2024-01-31 to 2026-12-0
 import argparse
 import bisect
 import csv
+import gc
 import json
 import os
 import random
@@ -93,6 +94,7 @@ def run(a):
     rk, size, info, lst = asof.build(a.asof)
     rk = {d: x for d, x in rk.items() if d <= END}
     listed = {lid for x in rk.values() for lid, _ in x[:asof.TOP]}
+    gc.disable()                          # the bars nearly fill a runner's memory; scanning them for garbage stalls it
     kw, mode, top, start, end = {}, "pmh", asof.TOP, START, END
     if name[-2:] in ("-A", "-B"):
         fix_version(name[-1])
@@ -135,6 +137,8 @@ def run(a):
         caps = cli.load_caps()
         kw["caps_on"] = lambda day: {**(caps if both else {}), **size.get(eve(day), {})}
         kw["names_on"] = lambda day: {lid for lid, _ in rk.get(eve(day), [])[:top]} | (asof.BOT_NAMES if both else frozenset())
+    gc.freeze()
+    gc.enable()
     ns = argparse.Namespace(data=a.bars, start=start, end=end, news=None if name.startswith("signals") else "runs/tjl-backtest/catalysts.json")
     rp = cli.replay(ns, loaded=loaded, mode=mode, **kw)
     lists = Lists(a.asof, loaded[0], rk)
