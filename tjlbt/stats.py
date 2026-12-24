@@ -4,7 +4,8 @@ import statistics
 
 FIELDS = ["id", "date", "ticker", "version", "shadow", "outside_spy_rule", "entry_time",
           "entry", "stop", "qty", "risk_planned", "risk_actual", "r_gross", "fee_r", "r", "pnl", "mfe_r", "mae_r",
-          "exit_reason", "exit_time", "gap", "pm_rvol", "rvol_b", "other_version_r", "side", "vol_ok", "ssr"]
+          "exit_reason", "exit_time", "gap", "pm_rvol", "rvol_b", "other_version_r", "side", "vol_ok", "ssr",
+          "grade", "catalyst", "recheck", "nights", "exit_date", "carry_no"]
 
 
 def write_csv(path, trades):

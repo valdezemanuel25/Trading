@@ -26,8 +26,13 @@ bot's own rules. Older research (ES futures, Journal Triggers indicators, the ma
   (DIR = a checkout of branch `tjl-state`). `python3 -m tjlbot crosscheck ...` needs no keys.
 - Replay of the bot's rules on past bars (read-only, Actions workflow `tjl-backtest.yml`): `python3 -m tjlbt fetch|run`.
   Prices come from one shared store that `tjl-bars.yml` keeps on `main` (Saturday and Wednesday), so a new branch does not
-  download them again. Trigger `pmh` writes `runs/tjl-backtest/baseline/`, the one result every comparison uses. After a
-  change to `tjl/`, the stock list, market caps, dates or cost, run it again first: comparisons of runs with a different
+  download them again. Trigger `pmh` writes `runs/tjl-backtest/baseline/`, the result new comparisons use. It follows the live bot's whole
+  day (`tjlbt/livesim.py`: re-check, headlines, 15:45 decision, overnight holds, fills like the paper account's).
+  `baseline-dayonly/` (trigger `dayonly`) is the first, simpler replay, only for the finished confirm and shorts
+  comparisons. Mode `livecheck` with `from`/`to` puts the replay next to what the live bot did
+  (`runs/tjl-backtest/livecheck/report.md`): run it after a change to the engine, `tjl/` or the replay.
+  `catalysts.json` there keeps the headline verdicts; Alpaca returns no news before late April 2026 ("?"). After a
+  change to `tjl/`, the stock list, market caps, dates or cost, run `pmh` again first: comparisons of runs with a different
   setup stop with an error (`tjlbt/runinfo.py`). `runs/tjl-backtest/trades.csv` is the old 75-stock result, kept as history.
   All tests on past prices run here, also ideas from the Trading-Research repo, which only runs forward tests.
 - Start a run of the live bot (GitHub Actions; modes `auto`, `preflight` read-only, `smoke` = a 3-share SPY round trip):
@@ -79,8 +84,8 @@ Worker also serves a live console (`tjl-starter/src/console.js`, `page.js`; behi
   weekend/holiday/half-day/earnings; all carries together ≤ $5,000; an overnight hold without that decision is closed
   at the next open.
 - Notion "Rule followed" is computed from execution deviations logged on the trade (go/no-go criterion 4).
-- The rules have never been backtested on stock data (every backtest here is ES futures). The user chose forward paper
-  testing and skipped a historical replay for now; don't present the source trader's numbers as validation.
+- No replay of the rules on stock data has shown an edge (`runs/tjl-backtest/`). The user's test is forward paper
+  trading; don't present the source trader's numbers as validation.
 
 ## Working here
 - Develop on the session's branch and open a PR; the user merges. Every push to `main` redeploys the Worker, so don't

@@ -113,7 +113,7 @@ def test_or15_variant_uses_opening_range_high_from_945():
     assert len(rp.trades) == 1
     t = rp.trades[0]
     assert t["entry_time"] == "09:45" and t["version"] == "A" and abs(t["level"] - orh) < 1e-9
-    assert t["stop"] <= round(orh * 0.99, 4) + 1e-4
+    assert t["stop"] <= orh * 0.99 + 0.005      # whole cents, as ordered
     # the bot's own rules on the same bars: nothing before 10:00
     rp2 = Replay(daily, intra, {tick: 2e12})
     rp2.run_day(test_day)
@@ -371,7 +371,7 @@ def test_twoway_buys_the_breakout_when_there_was_no_rejection():
     for b in intra[tick]:       # hold above VWAP into 10:00
         if b["date"] == test_day and (b["t"].hour, b["t"].minute) == (9, 55):
             b["close"] = b["high"]
-    base = Replay(daily, intra, {tick: 2e12})
+    base = Replay(daily, intra, {tick: 2e12}, trigger_mode="dayonly")
     base.run_day(test_day)
     rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="twoway")
     rp.run_day(test_day)
@@ -425,6 +425,7 @@ def test_oldhigh_variant_waits_for_the_old_high():
     for mode in ("pmh", "oldhigh"):
         rp = Replay(daily, intra, {tick: 2e12}, trigger_mode=mode)
         rp.run_day(test_day)
+        rp.finish()
         runs.append(rp.trades)
     (same,), (late,) = runs
     assert same["entry"] == t0["entry"] and same["old_high"] == old        # only labelled
@@ -476,6 +477,20 @@ def test_split_drops_only_the_stock_that_split(tmp_path):
         assert (tmp_path / data.TF_DIR[tf] / ".done").read_text() == "2024-01-01_2024-01-31 SAME"
 
 
+def test_starts_finds_a_ticker_taken_over(tmp_path):
+    """One request over all days returns only today's company; a request per month also returned the old one's bars."""
+    class Api:
+        def bars(self, syms, tf, start, end, feed, adj):
+            days = {"NEW": ["2026-06-12", "2026-06-15"], "SAME": ["2026-05-01", "2026-06-15"], "GONE": [], "NEVER": []}
+            return {s: [_raw(f"{d}T04:00:00Z") for d in days[s]] for s in syms if days[s]}
+    root = str(tmp_path)
+    for s in ("NEW", "SAME", "GONE"):
+        data.save(root, "1Day", s, "2026-05", [_raw("2026-05-01T04:00:00Z")])
+    assert data.starts(root) == {}
+    data.find_starts(Api(), root, ["NEW", "SAME", "GONE", "NEVER"], "2026-05-01", "2026-06-15", lambda *_: None)
+    assert data.starts(root) == {"NEW": dt.date(2026, 6, 12)}
+
+
 def test_comparison_needs_the_same_setup(tmp_path):
     import json
     import pytest
@@ -488,6 +503,9 @@ def test_comparison_needs_the_same_setup(tmp_path):
     runinfo.check(p["base"], p["ok"])
     with pytest.raises(SystemExit, match="number of stocks: 75 vs 311"):
         runinfo.check(p["old"], p["ok"])
+    (tmp_path / "old" / "summary.json").write_text(json.dumps({"setup": runinfo.setup("2024-02-01", "2026-12-08", {"A": 1}, live=True)}))
+    with pytest.raises(SystemExit, match="replay version: 1 vs 2"):
+        runinfo.check(p["base"], p["old"])
     with pytest.raises(SystemExit, match="does not say"):
         runinfo.check(p["none"], p["ok"])
 

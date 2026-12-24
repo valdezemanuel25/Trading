@@ -7,6 +7,7 @@ Alpaca's, so .github/workflows/tjl-bars.yml keeps one shared copy in the main br
 import csv
 import datetime as dt
 import gzip
+import json
 import os
 import shutil
 import time
@@ -16,6 +17,7 @@ from tjlbot.broker import AlpacaError
 from tjlbot.market import _session
 
 TF_DIR = {"5Min": "5m", "1Day": "1d"}
+STARTS = ".starts.json"
 
 
 def _path(root, tf, sym, month):
@@ -111,6 +113,34 @@ def drop_split(api, root, symbols, log=print):
     if dropped:
         log(f"split since the last download, fetching again: {', '.join(sorted(dropped))}")
     return dropped
+
+
+def find_starts(api, root, symbols, start, end, log=print):
+    """Note the first day of today's company for each ticker that another one used before (SPCX: a fund until SpaceX
+    listed). One request over the whole period, as the live bot makes, returns only today's company; `fetch` asks month
+    by month, and for the months before the change Alpaca returns the earlier one, whatever its `asof` date says."""
+    out = {}
+    for i in range(0, len(symbols), 25):
+        raw = _bars(api, symbols[i:i + 25], "1Day", f"{start}T00:00:00Z", f"{end}T23:59:59Z", log)
+        for s in symbols[i:i + 25]:
+            if raw.get(s):
+                first = dt.datetime.fromisoformat(raw[s][0]["t"].replace("Z", "+00:00")).astimezone(ET).date()
+                old = load(root, "1Day", s)
+                if old and old[0]["date"] < first:
+                    out[s] = first.isoformat()
+    with open(os.path.join(root, TF_DIR["1Day"], STARTS), "w") as f:
+        json.dump(out, f)
+    if out:
+        log(f"ticker used by another listing before: {out}")
+
+
+def starts(root):
+    """{symbol: first day of today's company}, only for tickers another listing used before (find_starts)."""
+    p = os.path.join(root, TF_DIR["1Day"], STARTS)
+    if not os.path.exists(p):
+        return {}
+    with open(p) as f:
+        return {s: dt.date.fromisoformat(d) for s, d in json.load(f).items()}
 
 
 def _covered(done, a, b):
