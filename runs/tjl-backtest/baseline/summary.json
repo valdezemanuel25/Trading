@@ -1,0 +1,35 @@
+{
+ "summary": {
+  "n": 343,
+  "days_traded": 286,
+  "wins": 132,
+  "win_rate": 0.3848396501457726,
+  "avg_win": 114.54742424242424,
+  "avg_loss": -71.30990521327014,
+  "avg_win_r": 0.5774351145038168,
+  "avg_loss_r": -0.36298113207547167,
+  "expectancy_r": -0.003813411078717198,
+  "total": 73.87000000000012,
+  "total_r": -1.307999999999999,
+  "profit_factor": 1.0049094832714027,
+  "max_dd": 2536.79,
+  "dd_from": "2025-06-18",
+  "dd_to": "2025-09-17",
+  "max_losing_streak": 7,
+  "median_r": -0.062
+ },
+ "days": 716,
+ "errors": 0,
+ "setup": {
+  "replay": 2,
+  "names": 311,
+  "names_id": "0178ddea9c92",
+  "start": "2024-02-01",
+  "end": "2026-12-08",
+  "cost": 0.0025,
+  "volume_delay_min": 16,
+  "caps_id": "36d056f743b3",
+  "rules_id": "67422baf6c5b",
+  "code": "31bcd366fc"
+ }
+}
