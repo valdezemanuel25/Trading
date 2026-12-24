@@ -47,7 +47,7 @@ SEC_UA = {"User-Agent": "tjl-backtest research script contact@example.com", "Acc
 IWV = ("1100663", "S000004341")
 # Names in the lists that neither source says anything about, looked up by hand: a company's stock, or a fund.
 BY_HAND = {"CYBR": True, "VRNA": True, "OCTO": True, "MRUS": True, "BITF": True, "DWAC": True, "NUKK": True, "TEVA~2": True,
-           "PSKY": True, "SPLG": False, "FNGU~2": False, "FNGA": False, "ARKB": False}
+           "PSKY": True, "GOLD~2": True, "SPLG": False, "FNGU~2": False, "FNGA": False, "ARKB": False}
 
 
 def log(*a):
@@ -377,10 +377,13 @@ def twins(root, rk):
 
 
 # ---------- size ----------
-# Small companies with heavy trading, the only ones near the $1 billion floor: their share counts as filed with the SEC.
-SMALL = "HOLO MLGO SERV DRUG CRNC CGC QUBT LAES SBET ORBS INHD CLSK SOUN NVAX RDW POET TIGR NNE AMC SMR BBAI NVTS QBTS RGTI RIOT " \
-        "CRML LAC DJT AI FLY UUUU ONDS".split()
-SMALL_CIK = {"SAVE": 1498710, "NUKK": 1787518, "DWAC": 1849635, "OCTO": 1892492}
+# Small companies with heavy trading, the only ones near the $1 billion floor: their share counts as filed with the SEC, if
+# not older than STALE days. Not SBET, OCTO and ORBS: just before they were listed, announced share sales had made them
+# many times larger than their last filed count.
+STALE = 200
+SMALL = "HOLO MLGO SERV DRUG CRNC CGC QUBT LAES INHD CLSK NVAX RDW POET NNE AMC SMR BBAI NVTS QBTS RGTI RIOT CRML LAC DJT FLY " \
+        "UUUU ONDS".split()
+SMALL_CIK = {"SAVE": 1498710, "NUKK": 1787518, "DWAC": 1849635}
 
 
 def fetch_shares():
@@ -420,8 +423,8 @@ def size_on(root, rk, shares, snapshot):
                 if lid in caps:
                     ref = snapshot["as_of"] if lid in C.CORE else snapshot["added_as_of"]
                     now[lid] = caps[lid] / px[lid][max(q for q in px[lid] if q <= ref)][0]
-            f = next((v for v in reversed(shares.get(t, [0, []])[1]) if v[1] <= d), None)
-            if f:
+            f = next((v for v in reversed(shares.get(t, [0, []])[1]) if v[1] <= d), None) if t in SMALL or t in SMALL_CIK else None
+            if f and (dt.date.fromisoformat(d) - dt.date.fromisoformat(f[1])).days <= STALE:
                 adj, raw = px[lid][min((q for q in px[lid] if q >= f[0]), default=d)]     # count in shares of then
                 o[lid] = f[2] * raw / adj * px[lid][d][0]
             elif lid in now:

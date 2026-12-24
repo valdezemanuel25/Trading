@@ -168,5 +168,21 @@
   "pass_gain_r": 5,
   "verdict": "rejected",
   "result": "**rejected**: -0.0R vs the bot's rules (95% range -0.0 to +0.0R); 342 trades, -0.001R (-0.07 to +0.07) a trade, $+198"
+ },
+ {
+  "id": "asof",
+  "kind": "test",
+  "written": "2026-12-24",
+  "question": "How much of the baseline's +$198 comes from trading today's stock list in the past?",
+  "rule": "the bot's rules, but each day on the 300 most traded US stocks as known the evening before (no hand-picked names, bought-out and delisted companies included), with company sizes of that time; details, checks and what each result means: asof/plan.md",
+  "trigger": "asof",
+  "start": "2024-02-01",
+  "end": "2026-12-08",
+  "pass_gain_r": 30,
+  "changes": [
+   "names",
+   "names_id",
+   "caps_id"
+  ]
  }
 ]
