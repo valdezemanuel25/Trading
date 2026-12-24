@@ -48,7 +48,7 @@ The other version on the same entries (simulated): average +0.008R vs -0.004R fo
 Bars: Alpaca consolidated (SIP) 5-minute and daily bars, split-adjusted, pulled with the paper keys (free plan). Intraday data for 311 of 311 universe names (the rest listed later or had no bars).
 Rules: the bot's own code for the scan, the re-check, the trigger, sizing, exits and the 15:45 overnight decision, at today's settings (tjlbt/livesim.py), with the $500 daily budget and loss limit, max 2 trades a day and 2 open.
 Fills, from the bot's own paper fills: a buy 0.20% above the break level (at most the bar's high), every sale 0.05% below its price.
-Headlines: Alpaca's past news through the bot's classifier. Names dropped by a trap: 2.
+Headlines: Alpaca's past news through the bot's classifier, available from 2026-04-29 on; 1109 of 1435 checks are before that or had no data and count as no headline (no trap, no A+). Names dropped by a trap: 2.
 Still different from live: 5-minute bars instead of a look every 30 seconds; no earnings dates (live never holds a stock overnight into earnings); today's market caps; the -$3,000 pause is reported, not applied.
 Breakouts of a stock already held overnight, not bought a second time: 6.
 Biases to keep in mind: the original 75 names were picked in November 2026, many because they had run hard, and the names added on 2026-12-18 are today's top 300 by dollar volume (survivorship and hindsight), so earlier years look at stocks already known to have become leaders. Exits on 5-minute bars check the stop before targets inside a bar (conservative).
