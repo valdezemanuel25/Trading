@@ -343,7 +343,7 @@ def _entries(rp, day, m, ms, final, cats, today, touched, hist, load, bars, rec)
         st = rp._trigger(day, t, row, bars[t], hist[t], m, cur, ms["spy"])
         if not st:
             continue
-        if any(p.ticker == t for p in still_open):
+        if any(p.ticker == t for p in still_open):     # live, Alpaca refuses a buy while this stock's stop order rests
             rec["notes"].append(f"{t} {hhmm(m)}: breakout of a stock already held overnight, not bought again")
             continue
         budget = S.DAILY_MAX_LOSS + sum(p.day_pnl() for p in touched) - sum(p.open_risk() for p in still_open)
