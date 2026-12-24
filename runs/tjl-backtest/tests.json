@@ -199,5 +199,27 @@
   "end": "2026-12-08",
   "verdict": "holds",
   "result": "**the finding holds, with corrections**: today's list minus the list of the time +0.015R a breakout (95% range -0.007 to +0.038R, limit +0.05R); no edge, -0.030R (-0.066 to +0.006R) over 1,486 breakouts. Not valid for holding stocks: +106% against +45%. asof-proof/verdict.md"
+ },
+ {
+  "id": "random-entry",
+  "kind": "test",
+  "written": "2026-12-24",
+  "question": "Does the breakout beat buying the same watched stocks at random times?",
+  "rule": "every breakout of every watched stock on the list as known then, each on its own, minus 10 purchases per watched stock-day at times, stop distances and versions drawn from those breakouts; marks and tool checks: random-entry/plan.md. A check of the bot's own rule, no idea to adopt",
+  "ideas": 0,
+  "trigger": "randomentry.py",
+  "start": "2024-02-01",
+  "end": "2026-12-08",
+  "trades": 1490,
+  "control": 15000,
+  "effect_r": 0.1,
+  "pass_gain_r": 0,
+  "pass_mark": "95% range wholly above zero",
+  "changes": [
+   "names",
+   "names_id",
+   "caps_id"
+  ],
+  "needed": 349
  }
 ]

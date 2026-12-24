@@ -66,7 +66,7 @@ def table(tests):
             days, before, mark = "-", "-", "new baseline, not a test"
         else:
             days, before = f"{t['start']} to {t['end']}", f"{ideas_before(tests, t):,}"
-            mark = f"at least {t['pass_gain_r']:+g}R" if "pass_gain_r" in t else t.get("pass_mark", "none was written down")
+            mark = t.get("pass_mark") or (f"at least {t['pass_gain_r']:+g}R" if "pass_gain_r" in t else "none was written down")
         trades = f"{t['needed']:,} / {t['trades']:,}" if t.get("needed") else "-"
         out.append("| " + " | ".join(_cell(x) for x in (t["written"], t["id"], t["question"], days, before, trades, mark,
                                                         t.get("result") or "**not run yet**")) + " |")

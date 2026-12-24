@@ -1,0 +1,63 @@
+# Temporary (removed before the pull request): the random-entry check of runs/tjl-backtest/random-entry/plan.md.
+name: tjl-random-entry
+on:
+  push:
+    branches: [claude/project-thread-ll0kwd]
+    paths: [.github/workflows/tjl-random-entry.yml]
+concurrency:
+  group: tjl-random-entry
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: read
+env:
+  CHECK: "--check"      # "--check" = only see whether the breakout trades repeat; "" = the one run
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        year: ["2024", "2025", "2026"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo fallocate -l 14G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2; free -m
+      - uses: actions/cache/restore@v4
+        with:
+          path: bars
+          key: tjlbt-bars-v3-2024-01-02-none
+          restore-keys: tjlbt-bars-v3-2024-01-02-
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: asof
+          key: tjlbt-asof-v1-none
+          restore-keys: tjlbt-asof-v1-
+          fail-on-cache-miss: true
+      - run: python -m tjlbt fetch --data bars --start 2024-01-02 --end 2026-12-08
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      - run: python -m tjlbt.randomentry ${{ matrix.year }} --bars bars --asof asof --out out $CHECK
+      - uses: actions/upload-artifact@v4
+        with: {name: "year-${{ matrix.year }}", path: out}
+  collect:
+    needs: run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/download-artifact@v4
+        with: {path: got}
+      - run: |
+          [ -z "$CHECK" ] || exit 0
+          d=runs/tjl-backtest/random-entry; mkdir -p all; cp got/year-*/*.json all/
+          python -m tjlbt.randomentry report --out all && cp all/results.md $d/
+          git config user.name "tjl-backtest"
+          git config user.email "tjl-backtest@users.noreply.github.com"
+          git add $d && git commit -qm "Result of the random-entry check"
+          git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"
