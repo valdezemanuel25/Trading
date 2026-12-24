@@ -186,5 +186,16 @@
   ],
   "verdict": "rejected",
   "result": "**rejected**: +2.1R vs the bot's rules (95% range -15.7 to +20.0R); 319 trades, +0.006R (-0.06 to +0.07) a trade, $+868"
+ },
+ {
+  "id": "asof-proof",
+  "kind": "test",
+  "written": "2026-12-24",
+  "question": "Can the result of asof (no sign that today's stock list flatters the replay, still no edge) be broken?",
+  "rule": "every breakout of every stock on either list, each on its own, today's list minus the list as known that morning; plus the counterexamples in asof-proof/plan.md. A check of a finished result, no idea for the bot",
+  "ideas": 0,
+  "trigger": "hindsight.py",
+  "start": "2024-02-01",
+  "end": "2026-12-08"
  }
 ]
