@@ -1,0 +1,458 @@
+{
+ "date": "2026-12-24",
+ "bot_ran": false,
+ "risk": 125.0,
+ "spy": null,
+ "names": {
+  "AAOI": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "AAPL": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "AMAT": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "AMD": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "AMZN": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "ARM": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "ASML": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "AVGO": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "BABA": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "BB": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "BE": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "BMNR": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "BX": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CBRS": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CIEN": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CIFR": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "COHR": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "COIN": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "COST": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CRCL": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CRDO": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CRWD": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CRWV": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "CVX": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "DELL": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "DKNG": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "EBAY": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "GEV": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "GLW": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "GME": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "GOOGL": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "HIMS": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "HOOD": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "IBM": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "ICE": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "INTC": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "IONQ": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "IREN": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "LITE": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "LLY": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "LRCX": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "MELI": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "META": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "MRNA": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "MRVL": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "MSFT": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "MSTR": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "MU": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "NBIS": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "NET": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "NFLX": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "NOK": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "NOW": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "NVDA": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "ORCL": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "PANW": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "PLTR": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "QCOM": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "RDDT": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "RIVN": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "RKLB": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "SMCI": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "SNDK": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "SOFI": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "STX": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "TER": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "TSLA": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "TSM": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "TTWO": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "TWST": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "UMC": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "USAR": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "VST": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "WDC": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  },
+  "ZM": {
+   "stage": "no data",
+   "bucket": "no data",
+   "why": "not in the bot's daily screen (no daily bars?)",
+   "no_bars": true
+  }
+ }
+}
