@@ -12,7 +12,8 @@ from tjlbot import settings as S
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # "code" (the commit) is saved for reference only: a variant always runs on a newer commit than the baseline.
 MUST_MATCH = {"names": "number of stocks", "names_id": "stock list", "start": "first day", "end": "last day",
-              "cost": "trading cost", "volume_delay_min": "volume delay", "caps_id": "market caps", "rules_id": "bot rules (tjl/)"}
+              "cost": "trading cost", "volume_delay_min": "volume delay", "caps_id": "market caps", "rules_id": "bot rules (tjl/)",
+              "replay": "replay version"}
 
 
 def _id(text):
@@ -36,9 +37,13 @@ def _commit():
         return None
 
 
-def setup(start, end, caps):
-    return {"names": len(C.UNIVERSE), "names_id": _id(" ".join(sorted(C.UNIVERSE))), "start": start, "end": end,
-            "cost": C.FEE_ROUND_TRIP_EST, "volume_delay_min": S.SIP_DELAY_MIN,
+def setup(start, end, caps, live=False):
+    """live: the replay follows the live bot's whole day (tjlbt/livesim.py), else the first replay (version 1)."""
+    from . import livesim
+    return {"replay": livesim.VERSION if live else 1,
+            "names": len(C.UNIVERSE), "names_id": _id(" ".join(sorted(C.UNIVERSE))), "start": start, "end": end,
+            "cost": round(livesim.ENTRY_SLIP + livesim.EXIT_SLIP, 6) if live else C.FEE_ROUND_TRIP_EST,
+            "volume_delay_min": S.SIP_DELAY_MIN,
             "caps_id": _id(json.dumps(caps, sort_keys=True)), "rules_id": _rules(), "code": _commit()}
 
 
@@ -51,10 +56,11 @@ def check(base_csv, *test_csvs):
             raise SystemExit(f"{p}: this result does not say what it was run with. Run it again before comparing.")
         return got
 
-    base = read(base_csv)
+    base = {"replay": 1, **read(base_csv)}      # results from before the version was recorded are the first replay
     for p in test_csvs:
-        test = read(p)
+        test = {"replay": 1, **read(p)}
         bad = [f"{label}: {base.get(k)} vs {test.get(k)}" for k, label in MUST_MATCH.items() if base.get(k) != test.get(k)]
         if bad:
             raise SystemExit(f"Not comparable, {base_csv} and {p} differ in " + "; ".join(bad)
-                             + ". Run the baseline again first (workflow tjl-backtest, trigger pmh).")
+                             + ". Run the baseline again first (workflow tjl-backtest, trigger pmh; the first"
+                             " replay's comparisons need trigger dayonly).")

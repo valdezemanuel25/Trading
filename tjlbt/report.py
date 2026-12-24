@@ -4,6 +4,7 @@ from collections import Counter
 from tjl import config as C
 from tjlbot import settings as S
 
+from . import livesim
 from .stats import HEAD, _row, by, summary
 
 
@@ -37,6 +38,32 @@ def paper_vs_replay(rp, book):
     return out
 
 
+def _how_first():
+    return ["Rules: the bot's own code (tjl.after_close, tjl.morning, tjl.trigger.intraday_rvol, "
+            "tjl.shadow.simulate) at today's settings, the $500 daily budget, max 2 "
+            "trades a day and the alternation of A and B. Entry at the break level (or the bar's open above it), "
+            "0.15% round-trip cost for slippage.",
+            "Not replayed: the 9:30-12:00 re-check, catalysts (so no catalyst trap and no A+ trades: everything is Normal "
+            "risk), overnight carries (marked at the 15:50 open), the -$3,000 pause. Market caps are today's."]
+
+
+def _how_live(rp):
+    notes = [n for d in rp.days for n in d.get("notes", [])]
+    twice = sum("already held overnight" in n for n in notes)
+    out = ["Rules: the bot's own code for the scan, the re-check, the trigger, sizing, exits and the 15:45 overnight decision, "
+           "at today's settings (tjlbt/livesim.py), with the $500 daily budget and loss limit, max 2 trades a day and 2 open.",
+           f"Fills, from the bot's own paper fills: a buy {livesim.ENTRY_SLIP * 100:.2f}% above the break level (at most the "
+           f"bar's high), every sale {livesim.EXIT_SLIP * 100:.2f}% below its price.",
+           "Headlines: Alpaca's past news through the bot's classifier. "
+           + (f"{rp.catalysts.unknown} checks had no news data and count as no catalyst." if rp.catalysts.unknown
+              else f"Names dropped by a trap: {sum('catalyst trap' in n for n in notes)}."),
+           "Still different from live: 5-minute bars instead of a look every 30 seconds; no earnings dates (live never holds "
+           "a stock overnight into earnings); today's market caps; the -$3,000 pause is reported, not applied."]
+    if twice:
+        out.append(f"Breakouts of a stock already held overnight, not bought a second time: {twice}.")
+    return out
+
+
 def report(rp, start, end, intra, book=None):
     tr = rp.trades
     s = summary(tr)
@@ -45,7 +72,8 @@ def report(rp, start, end, intra, book=None):
     with_names = [d for d in days if d.get("final")]
     short = rp.trigger_mode in ("pmlshort", "reject", "twoway")
     title = (f"Short comparison {rp.trigger_mode} (tjlbt/shortside.py), not the bot's rules" if short
-             else "Trend Join Long: replay of the bot's current rules")
+             else "Trend Join Long: replay of the bot's current rules" if rp.live
+             else f"First replay ({rp.trigger_mode}), kept for the finished comparisons")
     out = [f"# {title}, {start} to {end}", ""]
     if not s["n"]:
         out.append(f"No trades in {len(days)} replayed days.")
@@ -69,7 +97,10 @@ def report(rp, start, end, intra, book=None):
     out += ["", "## Slices", "", *HEAD]
     for name, key in (("Year", lambda t: t["date"][:4]), ("Version", lambda t: t["version"]),
                       ("SPY", lambda t: "half risk (outside SPY rule)" if t["outside_spy_rule"] else "full risk"),
-                      ("Entry window", _window)):
+                      ("Entry window", _window),
+                      *([("Flagged", lambda t: "re-check 9:30-12:00" if t["recheck"] else "9:15 scan"),
+                         ("Held overnight", lambda t: "yes" if t["nights"] else "no"),
+                         ("Grade", lambda t: t["grade"])] if rp.live else [])):
         for k, v in by(tr, key):
             out.append(_row(f"{name}: {k}", v))
     ex = Counter(t["exit_reason"] for t in tr)
@@ -90,12 +121,7 @@ def report(rp, start, end, intra, book=None):
     out += ["", "## How this was run", "",
             "Bars: Alpaca consolidated (SIP) 5-minute and daily bars, split-adjusted, pulled with the paper keys "
             f"(free plan). Intraday data for {len(have)} of {len(C.UNIVERSE)} universe names (the rest listed later or had no bars).",
-            "Rules: the bot's own code (tjl.after_close, tjl.morning, tjl.trigger.intraday_rvol, "
-            "tjl.shadow.simulate) at today's settings, the $500 daily budget, max 2 "
-            "trades a day and the alternation of A and B. Entry at the break level (or the bar's open above it), "
-            "0.15% round-trip cost for slippage.",
-            "Not replayed: catalysts (so no catalyst trap and no A+ trades: everything is Normal risk), overnight "
-            "carries (marked at the 15:50 open), the -$3,000 pause. Market caps are today's.",
+            *(_how_live(rp) if rp.live else _how_first()),
             "Biases to keep in mind: the original 75 names were picked in November 2026, many because they had run hard, "
             "and the names added on 2026-12-18 are today's top 300 by dollar volume "
             "(survivorship and hindsight), so earlier years look at stocks already known to have become leaders. "

@@ -53,14 +53,25 @@ def load_caps():
     return caps.get("caps", caps)
 
 
-def replay(a, cls=Replay, loaded=None, mode=None):
+def load_catalysts(a):
+    """The headline verdicts of --news; missing ones are asked from Alpaca when the paper keys are set."""
+    from . import livesim
+    api = None
+    if getattr(a, "news", None) and os.environ.get("ALPACA_KEY_ID"):
+        from tjlbot.broker import Alpaca
+        api = Alpaca()
+    return livesim.Catalysts(getattr(a, "news", None), api)
+
+
+def replay(a, cls=Replay, loaded=None, mode=None, **kw):
     daily, intra = loaded or load_all(a.data)
     caps = load_caps()
     vix = None
     if getattr(a, "vix", None):
         from . import vix as V
         vix = V.load(a.vix)
-    rp = cls(daily, intra, caps, trigger_mode=mode or "pmh", vix=vix, vix_max=getattr(a, "vix_max", None))
+    rp = cls(daily, intra, caps, trigger_mode=mode or "pmh", vix=vix, vix_max=getattr(a, "vix_max", None),
+             catalysts=load_catalysts(a), **kw)
     d = dt.date.fromisoformat(a.start)
     end = dt.date.fromisoformat(a.end)
     from tjl import sessions
@@ -76,6 +87,8 @@ def replay(a, cls=Replay, loaded=None, mode=None):
         if n % 50 == 0:
             print(f"{d}: {len(rp.trades)} trades so far", file=sys.stderr)
         d = sessions.next_trading_day(d)
+    rp.finish()
+    rp.catalysts.save()
     return rp
 
 
@@ -99,7 +112,7 @@ def write_run(a, rp, intra, out):
             f.write(json.dumps(r, default=str) + "\n")
     from .report import report
     md, summ = report(rp, a.start, a.end, intra, book)
-    summ["setup"] = runinfo.setup(a.start, a.end, load_caps())
+    summ["setup"] = runinfo.setup(a.start, a.end, load_caps(), rp.live)
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(summ, f, indent=1, default=str)
     with open(os.path.join(out, "report.md"), "w") as f:
@@ -113,12 +126,11 @@ def cmd_levels(a):
     rows = []
 
     class Watch(Replay):
-        def _intraday(self, day, ms, final, hist, rec):
-            for t in set(ms["ranked"]) | set(final):
+        def watch(self, day, ms):
+            for t in set(ms["ranked"]) | set(ms["final"]):
                 r = t in self.intra and levels.study_day(self.intra[t].on(day), [b for b in self.daily[t] if b["date"] < day])
                 if r:
                     rows.append({"date": day, "ticker": t, **r})
-            super()._intraday(day, ms, final, hist, rec)
 
     loaded = load_all(a.data)      # once: two copies do not fit in a runner's memory
     base = replay(a, Watch, loaded)
@@ -145,14 +157,16 @@ def main(argv=None):
     r.add_argument("--end", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--trigger", nargs="+", default=["pmh"], choices=["pmh", "or15", "confirm", "confirmwick", "pmlshort", "reject", "twoway",
-                                                                     "novolume"],
-                   help="pmh = the bot's rules; or15 = 15-min opening range high as the trigger, A from 9:45; "
+                                                                     "novolume", "dayonly"],
+                   help="pmh = the bot's rules, following the live bot's whole day (tjlbt/livesim.py); dayonly = the same in "
+                        "the first replay, the baseline of the finished confirm and short comparisons; or15 = 15-min opening range high as the trigger, A from 9:45; "
                         "confirm = confirm-or-reverse on the candle after the breakout (long or short); "
                         "confirmwick = the same, short stop at the next candle's high; pmlshort = the rules "
                         "mirrored into a short below the premarket low; reject / twoway = short a rejection at the buy line, "
                         "alone / with the bot's buys (tjlbt/shortside.py); "
                         "novolume = the bot's rules without the volume condition")
     r.add_argument("--book", help="tjl-state runs/tjl-bot/book.json, for the paper comparison")
+    r.add_argument("--news", help="JSON file with the headline verdicts (livesim.Catalysts); missing ones need the paper keys")
     r.add_argument("--vix", help="Cboe VIX_History.csv (tjlbt/vix.py)")
     r.add_argument("--vix-max", type=float, help="with --vix: skip days whose prior VIX close is above this")
     v = sub.add_parser("vixcompare", help="bot's rules vs the VIX skip-day run, by VIX level (tjlbt/vix.py)")
@@ -186,10 +200,25 @@ def main(argv=None):
     lv = sub.add_parser("levels", help="old highs above the buy line, one fixed check (tjlbt/levels.py)")
     for x in ("--data", "--start", "--end", "--out"):
         lv.add_argument(x, required=True)
+    lc = sub.add_parser("livecheck", help="the replay next to what the live bot did, day by day (tjlbt/livecheck.py)")
+    for x in ("--data", "--state", "--start", "--end", "--out"):
+        lc.add_argument(x, required=True)
+    lc.add_argument("--news")
     a = p.parse_args(argv)
     {"fetch": cmd_fetch, "run": cmd_run, "day": cmd_day, "vixcompare": cmd_vixcompare,
      "confirmcompare": cmd_confirmcompare, "universe": cmd_universe, "levels": cmd_levels,
-     "shortcompare": cmd_shortcompare, "shortcheck": cmd_shortcheck}[a.cmd](a)
+     "shortcompare": cmd_shortcompare, "shortcheck": cmd_shortcheck, "livecheck": cmd_livecheck}[a.cmd](a)
+
+
+def cmd_livecheck(a):
+    from . import livecheck
+    book, live = livecheck.load(a.state, a.start, a.end)
+    rp = replay(a, names_on=livecheck.names_on, mode="pmh", ab_last=livecheck.ab_last(book, a.start))
+    md = livecheck.report(rp, book, live, a.start, a.end)
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+    with open(a.out, "w") as f:
+        f.write(md + "\n")
+    print(md)
 
 
 def cmd_vixcompare(a):

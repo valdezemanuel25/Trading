@@ -113,7 +113,7 @@ def test_or15_variant_uses_opening_range_high_from_945():
     assert len(rp.trades) == 1
     t = rp.trades[0]
     assert t["entry_time"] == "09:45" and t["version"] == "A" and abs(t["level"] - orh) < 1e-9
-    assert t["stop"] <= round(orh * 0.99, 4) + 1e-4
+    assert t["stop"] <= orh * 0.99 + 0.005      # whole cents, as ordered
     # the bot's own rules on the same bars: nothing before 10:00
     rp2 = Replay(daily, intra, {tick: 2e12})
     rp2.run_day(test_day)
@@ -371,7 +371,7 @@ def test_twoway_buys_the_breakout_when_there_was_no_rejection():
     for b in intra[tick]:       # hold above VWAP into 10:00
         if b["date"] == test_day and (b["t"].hour, b["t"].minute) == (9, 55):
             b["close"] = b["high"]
-    base = Replay(daily, intra, {tick: 2e12})
+    base = Replay(daily, intra, {tick: 2e12}, trigger_mode="dayonly")
     base.run_day(test_day)
     rp = Replay(daily, intra, {tick: 2e12}, trigger_mode="twoway")
     rp.run_day(test_day)
@@ -425,6 +425,7 @@ def test_oldhigh_variant_waits_for_the_old_high():
     for mode in ("pmh", "oldhigh"):
         rp = Replay(daily, intra, {tick: 2e12}, trigger_mode=mode)
         rp.run_day(test_day)
+        rp.finish()
         runs.append(rp.trades)
     (same,), (late,) = runs
     assert same["entry"] == t0["entry"] and same["old_high"] == old        # only labelled
@@ -488,6 +489,9 @@ def test_comparison_needs_the_same_setup(tmp_path):
     runinfo.check(p["base"], p["ok"])
     with pytest.raises(SystemExit, match="number of stocks: 75 vs 311"):
         runinfo.check(p["old"], p["ok"])
+    (tmp_path / "old" / "summary.json").write_text(json.dumps({"setup": runinfo.setup("2024-02-01", "2026-12-08", {"A": 1}, live=True)}))
+    with pytest.raises(SystemExit, match="replay version: 1 vs 2"):
+        runinfo.check(p["base"], p["old"])
     with pytest.raises(SystemExit, match="does not say"):
         runinfo.check(p["none"], p["ok"])
 
