@@ -3,7 +3,7 @@
  "orders": 0,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [],
  "catalyst": {},
  "skipped": {},
@@ -11,5 +11,18 @@
  "spy": "Trend up",
  "last_tick": "2026-12-28T11:59:46-05:00",
  "recheck_at": 715,
- "rechecks": 30
+ "rechecks": 30,
+ "watch": {
+  "USAR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 6.09 vs 200d 16.26, ADR20 11.5%)",
+   "gap": 0.0989,
+   "pm_rvol": 7.26,
+   "group": "Space/quantum/other",
+   "risk": 250,
+   "A": null,
+   "B": null
+  }
+ },
+ "short_log": null
 }
