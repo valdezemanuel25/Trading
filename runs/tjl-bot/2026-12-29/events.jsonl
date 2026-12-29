@@ -7,3 +7,6 @@
 {"ts": "2026-12-29T10:17:27-05:00", "kind": "heartbeat", "ticks": 120, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-29T10:32:46-05:00", "kind": "heartbeat", "ticks": 149, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-29T10:40:11-05:00", "kind": "recheck", "added": ["RBRK"], "checked": 48, "rows": {"RBRK": {"time": "10:40", "price": 148.245, "gap_9am": 0.0151, "level": 148.245}}}
+{"ts": "2026-12-29T10:41:50-05:00", "kind": "setup not taken", "ticker": "MRNA", "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)"}
+{"ts": "2026-12-29T10:43:59-05:00", "kind": "entry", "trade": "2026-12-29-RBRK-A", "grade": "Normal", "qty": 56, "fill": 148.87, "stop": 144.21, "order_id": "99406014-95ab-4d1e-94a9-063db6f02e2b", "client_order_id": "2026-12-29-RBRK-A-E1", "order_type": "market", "last": 148.66, "trigger_level": 148.245, "slip": 0.21, "slip_r": 0.0472, "risk": 260.96, "targets": [[1, 18, 153.11], [2, 18, 157.56]], "shadow": null, "catalyst": "None", "outside_spy_rule": false}
+{"ts": "2026-12-29T10:44:00-05:00", "kind": "stop placed", "trade": "2026-12-29-RBRK-A", "qty": 56, "stop": 144.21, "order_id": "cc8f3aa7-4f18-4144-b571-80c6eeecd379", "client_order_id": "2026-12-29-RBRK-A-S2"}

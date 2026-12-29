@@ -1,6 +1,6 @@
 {
  "date": "2026-12-29",
- "orders": 0,
+ "orders": 2,
  "halted": null,
  "plan_done": true,
  "eod_done": false,
@@ -22,10 +22,138 @@
    "headline": ""
   }
  },
- "skipped": {},
+ "skipped": {
+  "MRNA": {
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)",
+   "time": "10:41",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-29",
+    "time_et": "10:41",
+    "ticker": "MRNA",
+    "liquid": "xyz:MRNA",
+    "group": "Health",
+    "chart": {
+     "pmh": 235.5,
+     "hod_before": 245.3199,
+     "hod": 245.41,
+     "lod": 233.99,
+     "last": 245.41,
+     "cur_high": 245.41,
+     "last_done_close": 244.92,
+     "last_done_time": "10:35",
+     "vwap": 242.35950106794397,
+     "ema8": 243.35519006291452,
+     "ema21": 240.8779356623188,
+     "rth_vol": 1860594.0
+    },
+    "pmh": 235.5,
+    "trigger_level": 245.3199,
+    "confirm_5m": true,
+    "rvol_b": 0.7758220718765579,
+    "rvol_days": 14,
+    "pm_rvol": 0.08731664097936949,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [],
+    "real": null,
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": false,
+     "7": true,
+     "8": true,
+     "9": true
+    },
+    "risk": 250,
+    "risk_target": 250,
+    "legs": {
+     "A": {
+      "stop_pct": 5.0,
+      "notional": 5004.28,
+      "leverage": 3,
+      "margin": 1668.09,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 233.145,
+      "liquid_entry_ref": 245.41,
+      "liquid_stop": 233.15,
+      "one_r_liquid": 12.26,
+      "quantity": 20.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 257.68,
+        "quantity": 6.0
+       },
+       {
+        "r": 2.0,
+        "price": 269.94,
+        "quantity": 6.0
+       }
+      ],
+      "breakeven_at": 257.68
+     },
+     "B": {
+      "stop_pct": 5.61,
+      "notional": 4458.76,
+      "leverage": 2,
+      "margin": 2229.38,
+      "risk": 250.0,
+      "risk_target": 250,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 231.6501,
+      "liquid_entry_ref": 245.41,
+      "liquid_stop": 231.65,
+      "one_r_liquid": 13.76,
+      "quantity": 18.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 255.73,
+        "quantity": 6.0
+       }
+      ],
+      "breakeven_at": 259.17
+     }
+    },
+    "spy_state": "Trend up",
+    "catalyst": "",
+    "catalyst_type": "None",
+    "gap": 0.03249297334128265,
+    "row": {
+     "adr20": 0.07268876531248769,
+     "ext20": -0.03281775954511723,
+     "pos52": 0.8118686868686869,
+     "prior_close": 234.82,
+     "pdh": 242.38,
+     "pm_vol": 39787.0
+    },
+    "notion": [],
+    "outside_spy_rule": false
+   }
+  }
+ },
  "notes": [],
  "spy": "Trend up",
- "last_tick": "2026-12-29T10:39:38-05:00",
+ "last_tick": "2026-12-29T10:43:24-05:00",
  "recheck_at": 640,
  "rechecks": 15
 }
