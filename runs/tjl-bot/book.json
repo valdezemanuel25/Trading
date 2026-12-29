@@ -1212,9 +1212,10 @@
    "stop_id": "cc8f3aa7-4f18-4144-b571-80c6eeecd379",
    "order_ids": [
     "99406014-95ab-4d1e-94a9-063db6f02e2b",
-    "cc8f3aa7-4f18-4144-b571-80c6eeecd379"
+    "cc8f3aa7-4f18-4144-b571-80c6eeecd379",
+    "83557dde-79f8-4bb5-a2a0-4e245cac07a0"
    ],
-   "n": 2,
+   "n": 3,
    "catalyst": {
     "catalyst": false,
     "type": "None",
@@ -1226,7 +1227,10 @@
    "qty": 56,
    "qty_open": 56,
    "risk_actual": 260.96,
-   "hi_seen": 150.64
+   "hi_seen": 150.64,
+   "carry_checked": "2026-12-29",
+   "exit_reason": "Time 3:51",
+   "exit_why": "15:45 overnight check failed (below the 21 EMA): flat by 15:51"
   }
  },
  "ab_last": "A",
