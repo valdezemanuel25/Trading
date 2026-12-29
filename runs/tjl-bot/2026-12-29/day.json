@@ -3,7 +3,7 @@
  "orders": 3,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [
   "MRNA",
   "RBRK"
@@ -153,7 +153,42 @@
  },
  "notes": [],
  "spy": "Trend up",
- "last_tick": "2026-12-29T16:06:04-05:00",
+ "last_tick": "2026-12-29T16:11:40-05:00",
  "recheck_at": 640,
- "rechecks": 15
+ "rechecks": 15,
+ "watch": {
+  "IONQ": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 29.57 vs 200d 40.31, ADR20 9.0%)",
+   "gap": 0.0751,
+   "pm_rvol": 3.51,
+   "group": "Space/quantum/other",
+   "risk": 250,
+   "A": {
+    "time": "10:00",
+    "entry": 34.21,
+    "stop": 31.9,
+    "r": -1.022,
+    "usd": -255.55,
+    "mfe_r": 0.03,
+    "mae_r": -1.0,
+    "exit": "Stop",
+    "exit_time": "13:15",
+    "rvol": 3.51,
+    "volume_ok": true
+   },
+   "B": null
+  },
+  "MRSH": {
+   "kind": "filtered",
+   "why": "daily screen: ADR20 < 3% (close 214.74 vs 200d 182.78, ADR20 1.8%)",
+   "gap": 0.0478,
+   "pm_rvol": null,
+   "group": "Insurance",
+   "risk": 250,
+   "A": null,
+   "B": null
+  }
+ },
+ "short_log": "MRNA 12-29 at 10:05 ET -1.08R ($-271), Stop. So far 1 of 30: -1.08R, $-271."
 }

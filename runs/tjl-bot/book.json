@@ -1223,7 +1223,7 @@
     "headline": ""
    },
    "entry_ref": 148.66,
-   "fill": 148.87,
+   "fill": 148.87000000000003,
    "qty": 56,
    "qty_open": 0,
    "risk_actual": 260.96,
@@ -1231,7 +1231,13 @@
    "carry_checked": "2026-12-29",
    "exit_reason": "Time 3:51",
    "exit_why": "15:45 overnight check failed (below the 21 EMA): flat by 15:51",
-   "closed_at": "2026-12-29T15:46:17.176292-05:00"
+   "closed_at": "2026-12-29T15:46:17.176292-05:00",
+   "bought": 56.0,
+   "sold": 56.0,
+   "pnl": 4.48,
+   "exit_px": 148.95,
+   "final_exit_px": 148.95,
+   "exit_time": "2026-12-29T20:45:43.606388Z"
   }
  },
  "ab_last": "A",
