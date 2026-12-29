@@ -920,7 +920,7 @@
    "group": "Software",
    "prior_close": 143.73,
    "pdh": 144.18,
-   "gap": 0.015097752730814928,
+   "gap": 0.03141306616572748,
    "pmh": 146.15,
    "pml": 143.77,
    "pm_last": 145.9,
@@ -929,15 +929,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
+    "gap >= 3%": true,
     "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": true,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -947,7 +947,7 @@
     "8": true,
     "9": true
    },
-   "box_count": 3,
+   "box_count": 4,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": false,
@@ -957,7 +957,39 @@
    "pos52": 0.995585205533209,
    "mcap": 29874196688.84,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "10:40",
+    "price": 148.245,
+    "gap_9am": 0.0151,
+    "level": 148.245
+   },
+   "plan": {
+    "trigger": 146.15,
+    "risk_planned": 250,
+    "A": {
+     "stop": 143.77,
+     "one_r": 2.3799999999999955,
+     "stop_pct": 0.016284639069449165,
+     "notional": 15351.89,
+     "leverage": 7,
+     "margin": 2193.13,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    },
+    "B": {
+     "stop": 142.3323,
+     "one_r": 3.817700000000002,
+     "stop_pct": 0.026121792678754717,
+     "notional": 9570.55,
+     "leverage": 4,
+     "margin": 2392.64,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    }
+   }
   },
   {
    "ticker": "BB",
@@ -2356,7 +2388,8 @@
   }
  ],
  "final": [
-  "MRNA"
+  "MRNA",
+  "RBRK"
  ],
  "ranked": [],
  "final_rows": {
@@ -2431,6 +2464,83 @@
      "notional": 12611.44,
      "leverage": 6,
      "margin": 2101.91,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    }
+   }
+  },
+  "RBRK": {
+   "ticker": "RBRK",
+   "liquid": "xyz:RBRK",
+   "group": "Software",
+   "prior_close": 143.73,
+   "pdh": 144.18,
+   "gap": 0.03141306616572748,
+   "pmh": 146.15,
+   "pml": 143.77,
+   "pm_last": 145.9,
+   "pm_vol": 34241.0,
+   "pm_rvol": 2.0844250996830147,
+   "rvol_days": 14,
+   "source": "5m PRE bars",
+   "checks": {
+    "gap >= 3%": true,
+    "above prior-day high": true,
+    "premarket vol >= 20k": true,
+    "full session": true
+   },
+   "core": true,
+   "a_rvol_ok": true,
+   "boxes": {
+    "1": true,
+    "2": true,
+    "3": false,
+    "4": false,
+    "5": false,
+    "6": null,
+    "7": false,
+    "8": true,
+    "9": true
+   },
+   "box_count": 4,
+   "aplus_if_catalyst": false,
+   "blocked": null,
+   "outside_spy_rule": false,
+   "near_resistance": null,
+   "adr20": 0.0688759035278895,
+   "ext20": 0.20349669672687076,
+   "pos52": 0.995585205533209,
+   "mcap": 29874196688.84,
+   "earnings": null,
+   "tradable": true,
+   "recheck": {
+    "time": "10:40",
+    "price": 148.245,
+    "gap_9am": 0.0151,
+    "level": 148.245
+   },
+   "plan": {
+    "trigger": 146.15,
+    "risk_planned": 250,
+    "A": {
+     "stop": 143.77,
+     "one_r": 2.3799999999999955,
+     "stop_pct": 0.016284639069449165,
+     "notional": 15351.89,
+     "leverage": 7,
+     "margin": 2193.13,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    },
+    "B": {
+     "stop": 142.3323,
+     "one_r": 3.817700000000002,
+     "stop_pct": 0.026121792678754717,
+     "notional": 9570.55,
+     "leverage": 4,
+     "margin": 2392.64,
      "risk": 250.0,
      "risk_target": 250,
      "capped": false
@@ -3332,7 +3442,7 @@
    "group": "Software",
    "prior_close": 143.73,
    "pdh": 144.18,
-   "gap": 0.015097752730814928,
+   "gap": 0.03141306616572748,
    "pmh": 146.15,
    "pml": 143.77,
    "pm_last": 145.9,
@@ -3341,15 +3451,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
+    "gap >= 3%": true,
     "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": true,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": false,
@@ -3359,7 +3469,7 @@
     "8": true,
     "9": true
    },
-   "box_count": 3,
+   "box_count": 4,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": false,
@@ -3369,7 +3479,39 @@
    "pos52": 0.995585205533209,
    "mcap": 29874196688.84,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "10:40",
+    "price": 148.245,
+    "gap_9am": 0.0151,
+    "level": 148.245
+   },
+   "plan": {
+    "trigger": 146.15,
+    "risk_planned": 250,
+    "A": {
+     "stop": 143.77,
+     "one_r": 2.3799999999999955,
+     "stop_pct": 0.016284639069449165,
+     "notional": 15351.89,
+     "leverage": 7,
+     "margin": 2193.13,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    },
+    "B": {
+     "stop": 142.3323,
+     "one_r": 3.817700000000002,
+     "stop_pct": 0.026121792678754717,
+     "notional": 9570.55,
+     "leverage": 4,
+     "margin": 2392.64,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    }
+   }
   },
   "BB": {
    "ticker": "BB",

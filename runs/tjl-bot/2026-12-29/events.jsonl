@@ -6,3 +6,4 @@
 {"ts": "2026-12-29T10:02:05-05:00", "kind": "heartbeat", "ticks": 91, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-29T10:17:27-05:00", "kind": "heartbeat", "ticks": 120, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-29T10:32:46-05:00", "kind": "heartbeat", "ticks": 149, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
+{"ts": "2026-12-29T10:40:11-05:00", "kind": "recheck", "added": ["RBRK"], "checked": 48, "rows": {"RBRK": {"time": "10:40", "price": 148.245, "gap_9am": 0.0151, "level": 148.245}}}
