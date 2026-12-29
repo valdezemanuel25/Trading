@@ -168,7 +168,7 @@
    "group": "Health",
    "prior_close": 234.82,
    "pdh": 242.38,
-   "gap": -0.0013201601226471293,
+   "gap": 0.03249297334128265,
    "pmh": 234.82,
    "pml": 232.49,
    "pm_last": 234.51,
@@ -177,15 +177,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": true,
@@ -195,7 +195,7 @@
     "8": true,
     "9": true
    },
-   "box_count": 5,
+   "box_count": 6,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": false,
@@ -205,7 +205,39 @@
    "pos52": 0.8118686868686869,
    "mcap": 101503217788.5,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 242.45,
+    "gap_9am": -0.0013,
+    "level": 242.45
+   },
+   "plan": {
+    "trigger": 234.82,
+    "risk_planned": 250,
+    "A": {
+     "stop": 232.4718,
+     "one_r": 2.3481999999999914,
+     "stop_pct": 0.009999999999999964,
+     "notional": 25000,
+     "leverage": 10,
+     "margin": 2500.0,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": true
+    },
+    "B": {
+     "stop": 230.1651,
+     "one_r": 4.654899999999998,
+     "stop_pct": 0.019823268886806907,
+     "notional": 12611.44,
+     "leverage": 6,
+     "margin": 2101.91,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    }
+   }
   },
   {
    "ticker": "AMD",
@@ -2323,9 +2355,89 @@
    "tradable": false
   }
  ],
- "final": [],
+ "final": [
+  "MRNA"
+ ],
  "ranked": [],
- "final_rows": {},
+ "final_rows": {
+  "MRNA": {
+   "ticker": "MRNA",
+   "liquid": "xyz:MRNA",
+   "group": "Health",
+   "prior_close": 234.82,
+   "pdh": 242.38,
+   "gap": 0.03249297334128265,
+   "pmh": 234.82,
+   "pml": 232.49,
+   "pm_last": 234.51,
+   "pm_vol": 39787.0,
+   "pm_rvol": 0.08731664097936949,
+   "rvol_days": 14,
+   "source": "5m PRE bars",
+   "checks": {
+    "gap >= 3%": true,
+    "above prior-day high": true,
+    "premarket vol >= 20k": true,
+    "full session": true
+   },
+   "core": true,
+   "a_rvol_ok": false,
+   "boxes": {
+    "1": true,
+    "2": true,
+    "3": false,
+    "4": true,
+    "5": false,
+    "6": null,
+    "7": true,
+    "8": true,
+    "9": true
+   },
+   "box_count": 6,
+   "aplus_if_catalyst": false,
+   "blocked": null,
+   "outside_spy_rule": false,
+   "near_resistance": 242.29,
+   "adr20": 0.07268876531248769,
+   "ext20": -0.03281775954511723,
+   "pos52": 0.8118686868686869,
+   "mcap": 101503217788.5,
+   "earnings": null,
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 242.45,
+    "gap_9am": -0.0013,
+    "level": 242.45
+   },
+   "plan": {
+    "trigger": 234.82,
+    "risk_planned": 250,
+    "A": {
+     "stop": 232.4718,
+     "one_r": 2.3481999999999914,
+     "stop_pct": 0.009999999999999964,
+     "notional": 25000,
+     "leverage": 10,
+     "margin": 2500.0,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": true
+    },
+    "B": {
+     "stop": 230.1651,
+     "one_r": 4.654899999999998,
+     "stop_pct": 0.019823268886806907,
+     "notional": 12611.44,
+     "leverage": 6,
+     "margin": 2101.91,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    }
+   }
+  }
+ },
  "all_rows": {
   "CRWD": {
    "ticker": "CRWD",
@@ -2468,7 +2580,7 @@
    "group": "Health",
    "prior_close": 234.82,
    "pdh": 242.38,
-   "gap": -0.0013201601226471293,
+   "gap": 0.03249297334128265,
    "pmh": 234.82,
    "pml": 232.49,
    "pm_last": 234.51,
@@ -2477,15 +2589,15 @@
    "rvol_days": 14,
    "source": "5m PRE bars",
    "checks": {
-    "gap >= 3%": false,
-    "above prior-day high": false,
+    "gap >= 3%": true,
+    "above prior-day high": true,
     "premarket vol >= 20k": true,
     "full session": true
    },
-   "core": false,
+   "core": true,
    "a_rvol_ok": false,
    "boxes": {
-    "1": false,
+    "1": true,
     "2": true,
     "3": false,
     "4": true,
@@ -2495,7 +2607,7 @@
     "8": true,
     "9": true
    },
-   "box_count": 5,
+   "box_count": 6,
    "aplus_if_catalyst": false,
    "blocked": null,
    "outside_spy_rule": false,
@@ -2505,7 +2617,39 @@
    "pos52": 0.8118686868686869,
    "mcap": 101503217788.5,
    "earnings": null,
-   "tradable": false
+   "tradable": true,
+   "recheck": {
+    "time": "09:35",
+    "price": 242.45,
+    "gap_9am": -0.0013,
+    "level": 242.45
+   },
+   "plan": {
+    "trigger": 234.82,
+    "risk_planned": 250,
+    "A": {
+     "stop": 232.4718,
+     "one_r": 2.3481999999999914,
+     "stop_pct": 0.009999999999999964,
+     "notional": 25000,
+     "leverage": 10,
+     "margin": 2500.0,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": true
+    },
+    "B": {
+     "stop": 230.1651,
+     "one_r": 4.654899999999998,
+     "stop_pct": 0.019823268886806907,
+     "notional": 12611.44,
+     "leverage": 6,
+     "margin": 2101.91,
+     "risk": 250.0,
+     "risk_target": 250,
+     "capped": false
+    }
+   }
   },
   "AMD": {
    "ticker": "AMD",
