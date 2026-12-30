@@ -1,2 +1,4 @@
 {"date": "2026-12-29", "ticker": "MRNA", "short": {"time": "10:05", "entry": 240.9704, "stop": 245.3199, "r": -1.083, "usd": -270.78, "mfe_r": 0.11, "mae_r": -1.04, "exit": "Stop", "exit_time": "10:35"}}
 {"date": "2026-12-29", "ticker": "RBRK", "short": null}
+{"date": "2026-12-30", "ticker": "BB", "short": null}
+{"date": "2026-12-30", "ticker": "CRWD", "short": {"time": "10:10", "entry": 275.71, "stop": 279.499, "r": -1.109, "usd": -138.64, "mfe_r": 0.02, "mae_r": -1.2, "exit": "Stop", "exit_time": "10:35"}}

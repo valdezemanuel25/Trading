@@ -1483,7 +1483,7 @@
     "headline": ""
    },
    "entry_ref": 14.335,
-   "fill": 14.3385,
+   "fill": 14.338484848484848,
    "qty": 132,
    "qty_open": 0,
    "risk_actual": 125.2,
@@ -1491,7 +1491,13 @@
    "carry_checked": "2026-12-30",
    "exit_reason": "Time 3:51",
    "exit_why": "carry rule passed but earnings calendar is 6 days old (written by the 16:37 Claude task)",
-   "closed_at": "2026-12-30T15:45:58.194068-05:00"
+   "closed_at": "2026-12-30T15:45:58.194068-05:00",
+   "bought": 132.0,
+   "sold": 132.0,
+   "pnl": 12.08,
+   "exit_px": 14.43,
+   "final_exit_px": 14.43,
+   "exit_time": "2026-12-30T20:45:25.683982Z"
   }
  },
  "ab_last": "B",
