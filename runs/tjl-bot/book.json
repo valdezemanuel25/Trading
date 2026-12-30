@@ -1246,7 +1246,7 @@
    "version": "B",
    "shadow": "A",
    "grade": "Normal",
-   "status": "open",
+   "status": "closed",
    "entry_time": "2026-12-30T10:23:20.566021-05:00",
    "st": {
     "kind": "trigger",
@@ -1485,12 +1485,13 @@
    "entry_ref": 14.335,
    "fill": 14.3385,
    "qty": 132,
-   "qty_open": 132,
+   "qty_open": 0,
    "risk_actual": 125.2,
    "hi_seen": 14.67,
    "carry_checked": "2026-12-30",
    "exit_reason": "Time 3:51",
-   "exit_why": "carry rule passed but earnings calendar is 6 days old (written by the 16:37 Claude task)"
+   "exit_why": "carry rule passed but earnings calendar is 6 days old (written by the 16:37 Claude task)",
+   "closed_at": "2026-12-30T15:45:58.194068-05:00"
   }
  },
  "ab_last": "B",

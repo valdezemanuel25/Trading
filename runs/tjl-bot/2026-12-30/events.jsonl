@@ -29,3 +29,5 @@
 {"ts": "2026-12-30T15:39:11-05:00", "kind": "heartbeat", "ticks": 121, "errors": 0, "open": ["2026-12-30-BB-B"], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-30T15:45:17-05:00", "kind": "carry check", "trade": "2026-12-30-BB-B", "carry": false, "price": 14.44, "why": "carry rule passed but earnings calendar is 6 days old (written by the 16:37 Claude task)"}
 {"ts": "2026-12-30T15:45:26-05:00", "kind": "close", "trade": "2026-12-30-BB-B", "reason": "Time 3:51", "why": "carry rule passed but earnings calendar is 6 days old (written by the 16:37 Claude task)", "qty": 132, "fill": 14.43, "order_id": "eb3a061d-d7ae-4b02-b737-622dc09eecf4", "client_order_id": "2026-12-30-BB-B-X3", "status": "filled"}
+{"ts": "2026-12-30T15:45:58-05:00", "kind": "closed", "trade": "2026-12-30-BB-B", "reason": "Time 3:51", "by": "bot"}
+{"ts": "2026-12-30T15:54:31-05:00", "kind": "heartbeat", "ticks": 151, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
