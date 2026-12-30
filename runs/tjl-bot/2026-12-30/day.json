@@ -22,8 +22,136 @@
    "headline": ""
   }
  },
- "skipped": {},
+ "skipped": {
+  "CRWD": {
+   "why": "A: PM RVOL > 1.5; B: RVOL >= 2.0 (14d, same time)",
+   "time": "10:39",
+   "st": {
+    "kind": "trigger",
+    "date": "2026-12-30",
+    "time_et": "10:39",
+    "ticker": "CRWD",
+    "liquid": "xyz:CRWD",
+    "group": "Software",
+    "chart": {
+     "pmh": 274.4,
+     "hod_before": 279.499,
+     "hod": 279.585,
+     "lod": 269.85,
+     "last": 279.56,
+     "cur_high": 279.585,
+     "last_done_close": 278.895,
+     "last_done_time": "10:30",
+     "vwap": 276.2602385465624,
+     "ema8": 277.69177646116793,
+     "ema21": 275.87772803214955,
+     "rth_vol": 3048601.0
+    },
+    "pmh": 274.4,
+    "trigger_level": 279.499,
+    "confirm_5m": true,
+    "rvol_b": 1.6643850468480759,
+    "rvol_days": 14,
+    "pm_rvol": 1.1002844250835273,
+    "conditions": {
+     "A": {
+      "window 10:00-15:30": true,
+      "PM RVOL > 1.5": false
+     },
+     "B": {
+      "window 10:05-15:30": true,
+      "RVOL >= 2.0 (14d, same time)": false
+     }
+    },
+    "blocks": [],
+    "eligible": [],
+    "real": null,
+    "shadow": null,
+    "grade": "Normal",
+    "boxes": {
+     "1": true,
+     "2": true,
+     "3": false,
+     "4": true,
+     "5": false,
+     "6": false,
+     "7": true,
+     "8": true,
+     "9": true
+    },
+    "risk": 125.0,
+    "risk_target": 125.0,
+    "legs": {
+     "A": {
+      "stop_pct": 3.47,
+      "notional": 3598.87,
+      "leverage": 2,
+      "margin": 1799.43,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "A",
+      "webull_stop": 269.85,
+      "liquid_entry_ref": 279.56,
+      "liquid_stop": 269.85,
+      "one_r_liquid": 9.71,
+      "quantity": 12.0,
+      "partials": [
+       {
+        "r": 1.0,
+        "price": 289.27,
+        "quantity": 4.0
+       },
+       {
+        "r": 2.0,
+        "price": 298.98,
+        "quantity": 4.0
+       }
+      ],
+      "breakeven_at": 289.27
+     },
+     "B": {
+      "stop_pct": 4.44,
+      "notional": 2815.87,
+      "leverage": 2,
+      "margin": 1407.94,
+      "risk": 125.0,
+      "risk_target": 125.0,
+      "capped": false,
+      "version": "B",
+      "webull_stop": 267.1515,
+      "liquid_entry_ref": 279.56,
+      "liquid_stop": 267.15,
+      "one_r_liquid": 12.41,
+      "quantity": 10.0,
+      "partials": [
+       {
+        "r": 0.75,
+        "price": 288.87,
+        "quantity": 3.0
+       }
+      ],
+      "breakeven_at": 291.97
+     }
+    },
+    "spy_state": "Trend up",
+    "catalyst": "Cybersecurity Stocks Rise Following Wyoming State of Emergency Declaration",
+    "catalyst_type": "Other news",
+    "gap": 0.03367156918633385,
+    "row": {
+     "adr20": 0.05029872861642972,
+     "ext20": 0.059864863504083266,
+     "pos52": 0.8814767679085828,
+     "prior_close": 263.13,
+     "pdh": 266.9,
+     "pm_vol": 212599.0
+    },
+    "notion": [],
+    "outside_spy_rule": true
+   }
+  }
+ },
  "notes": [],
  "spy": "Trend up",
- "last_tick": "2026-12-30T10:33:37-05:00"
+ "last_tick": "2026-12-30T10:43:51-05:00"
 }
