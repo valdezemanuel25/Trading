@@ -4,3 +4,5 @@
 {"ts": "2026-12-30T09:46:18-05:00", "kind": "heartbeat", "ticks": 61, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-30T10:01:45-05:00", "kind": "heartbeat", "ticks": 91, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
 {"ts": "2026-12-30T10:16:59-05:00", "kind": "heartbeat", "ticks": 120, "errors": 0, "open": [], "halt": false, "flatten": false, "halted": null}
+{"ts": "2026-12-30T10:23:25-05:00", "kind": "entry", "trade": "2026-12-30-BB-B", "grade": "Normal", "qty": 132, "fill": 14.34, "stop": 13.39, "order_id": "e38b55a6-d456-4608-b92f-68442199a881", "client_order_id": "2026-12-30-BB-B-E1", "order_type": "market", "last": 14.335, "trigger_level": 14.31, "slip": 0.0035, "slip_r": 0.0037, "risk": 125.2, "targets": [[1, 44, 15.04]], "shadow": "A", "catalyst": "None", "outside_spy_rule": true}
+{"ts": "2026-12-30T10:23:26-05:00", "kind": "stop placed", "trade": "2026-12-30-BB-B", "qty": 132, "stop": 13.39, "order_id": "86271078-141a-4112-9fe9-99d765f788ba", "client_order_id": "2026-12-30-BB-B-S2"}
