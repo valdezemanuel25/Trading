@@ -1,8 +1,9 @@
 // tjl-starter: a Cloudflare Worker whose cron triggers start the GitHub Actions workflow tjl-bot.yml on time.
 // GitHub's own schedule for this repo ran hours late (Nov 27-30, 2026), so the bot missed its 9:15 scan.
 // Cloudflare crons are UTC only. One cron line (START_CRON) covers all three start slots in both summer and winter time;
-// it fires 18 times a weekday and the Worker starts the workflow only when the fire's scheduled time is exactly a slot
-// on the New York clock (3 starts a weekday). The backstop keeps its own cron line (BACKSTOP_CRON).
+// it fires 54 times a weekday and the Worker starts the workflow only when the fire's scheduled time is exactly a slot
+// on the New York clock (3 starts a weekday). The fires in market hours also check that the bot is still alive
+// (src/quietcheck.js). The backstop keeps its own cron line (BACKSTOP_CRON).
 // A start at the wrong time is harmless anyway: the bot decides by the ET clock, and the workflow's
 // concurrency group runs one job at a time.
 //
@@ -17,6 +18,7 @@ import { PAGE } from "./page.js";
 import { readShadow } from "./shadow.js";
 import { backstop, backstopDue, BACKSTOP_ET, CLOSE_WINDOW_MIN } from "./backstop.js";
 import { scanCheck } from "./scancheck.js";
+import { quietCheck } from "./quietcheck.js";
 
 export const REPO = "valdezemanuel25/Trading";
 export const WORKFLOW = "tjl-bot.yml";
@@ -31,8 +33,9 @@ export const SLOTS = [
 
 // The two cron lines in wrangler.toml (a test checks they match). Cloudflare's free plan allows 5 crons per account;
 // tjl-starter uses 2. START_CRON's UTC minutes x hours hold every slot in EDT (UTC-4) and EST (UTC-5):
-// 8:38 = 12:38/13:38, 10:25 = 14:25/15:25, 14:15 = 18:15/19:15 UTC. Its other 12 fires a day match no slot.
-export const START_CRON = "15,25,38 12-15,18-19 * * MON-FRI";
+// 8:38 = 12:38/13:38, 10:25 = 14:25/15:25, 14:15 = 18:15/19:15 UTC. The other fires start nothing;
+// those from 9:45 to 15:55 ET run the quiet check (its CHECK_MINUTES are this line's minutes).
+export const START_CRON = "5,15,25,38,45,55 12-20 * * MON-FRI";
 export const BACKSTOP_CRON = "52 16,17,19,20 * * MON-FRI";
 
 export function nyClock(date) {
@@ -93,11 +96,16 @@ async function run(when, env, fetchImpl = fetch, sleep, cron) {
   }
   const slot = slotFor(when);
   if (!slot) {
-    console.log(`${ny.text}: not a start slot (extra fire of the shared cron line, or a weekend), nothing to do`);
+    await logQuiet(when, env, fetchImpl, sleep);
     return "skipped";
   }
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN secret is not set");
-  await dispatch(env.GITHUB_TOKEN, fetchImpl);
+  try {
+    await dispatch(env.GITHUB_TOKEN, fetchImpl);
+  } catch (e) {
+    await logQuiet(when, env, fetchImpl, sleep);
+    throw e;
+  }
   console.log(`${ny.text}: started ${WORKFLOW} on ${REF} (${slot.name} slot)`);
   if (slot.name === "backup") {   // 10:25 ET: text the user if the 9:15 scan never happened (src/scancheck.js)
     try {
@@ -106,7 +114,17 @@ async function run(when, env, fetchImpl = fetch, sleep, cron) {
       console.log(`${ny.text} scan check failed: ${e.message}`);
     }
   }
+  await logQuiet(when, env, fetchImpl, sleep);
   return `started ${slot.name}`;
+}
+
+// Text the user if the bot stopped checking in (src/quietcheck.js). A failed check never fails a start.
+async function logQuiet(when, env, fetchImpl, sleep) {
+  try {
+    console.log((await quietCheck(env, when, fetchImpl, sleep)).text);
+  } catch (e) {
+    console.log(`${nyClock(when).text} quiet check failed: ${e.message}`);
+  }
 }
 
 // Token check that can never start a run: ask GitHub to dispatch the workflow on a branch that doesn't exist.

@@ -9,14 +9,15 @@ keep_vars = true
 # UTC. Two cron lines (Cloudflare Free allows 5 per account; this Worker used 4 until 2026-12, now 2).
 # Line 1 (START_CRON in src/index.js) holds all three start slots in both DST offsets: 8:38 ET main start =
 # 12:38/13:38 UTC, 10:25 backup = 14:25/15:25, 14:15 afternoon hand-over = 18:15/19:15. Minutes x hours make it fire
-# 18 times a weekday; the Worker starts the workflow only when the fire's scheduled time is exactly 8:38, 10:25 or
-# 14:15 on the New York clock (3 starts a weekday), and this line never runs the backstop.
+# 54 times a weekday; the Worker starts the workflow only when the fire's scheduled time is exactly 8:38, 10:25 or
+# 14:15 on the New York clock (3 starts a weekday), and this line never runs the backstop. Its fires from 9:45 to 15:55
+# ET also check that the bot is still alive (src/quietcheck.js).
 # Line 2 (BACKSTOP_CRON) is the close-all backstop (src/backstop.js): 12:52 and 15:52 ET, both DST lines; it acts only
 # when Alpaca says the market closes within 10 minutes (15:52 normally, 12:52 on a half day). It never starts the bot.
 # Day names, not numbers: Cloudflare counts 1 = Sunday, so "1-5" meant Sunday-Thursday and skipped every Friday.
 # A test (tjl-starter/test/schedule.test.mjs) checks these strings against src/index.js and simulates a year of fires.
 [triggers]
-crons = ["15,25,38 12-15,18-19 * * MON-FRI", "52 16,17,19,20 * * MON-FRI"]
+crons = ["5,15,25,38,45,55 12-20 * * MON-FRI", "52 16,17,19,20 * * MON-FRI"]
 
 # Files served as they are, before the Worker runs: only public/glass.js, the menu's glass. Everything else still goes
 # to src/index.js.

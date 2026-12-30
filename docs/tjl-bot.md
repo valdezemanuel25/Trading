@@ -70,13 +70,13 @@ start waits; GitHub keeps only one waiting run, so the 14:15 start replaces it a
 
 - **Code:** `tjl-starter/` (`src/index.js`, `wrangler.toml`, tests: `node --test tjl-starter/test/*.test.mjs`).
 - **Start times (ET, weekdays):** 8:38 main start, 10:25 backup, 14:15 afternoon hand-over. Cloudflare crons are UTC
-  only. Since 2026-12-17 one line holds all three slots in both DST offsets: `15,25,38 12-15,18-19 * * MON-FRI`
-  (`START_CRON` in `src/index.js`; until then three lines `38 12,13`, `25 14,15`, `15 18,19`). It fires 18 times a
+  only. Since 2026-12-17 one line holds all three slots in both DST offsets: `5,15,25,38,45,55 12-20 * * MON-FRI`
+  (`START_CRON` in `src/index.js`; made denser on 2026-12-30 for the quiet-bot text below). It fires 54 times a
   weekday; the Worker starts the workflow only when the fire's scheduled time (`event.scheduledTime`, the planned
   minute, not when it ran) is exactly 8:38, 10:25 or 14:15 on the New York clock, so 3 starts a weekday and the other
-  15 fires log "not a start slot" and do nothing. The Worker routes by `event.cron`: the start line never runs the
+  51 fires start nothing; those from 9:45 to 15:55 ET run the quiet check. The Worker routes by `event.cron`: the start line never runs the
   backstop and the backstop line never starts the workflow. Why exact minutes: the old 20-minute tolerance would turn
-  this line's 8:25, 10:15, 10:38 and 14:25 fires into extra starts (7 a day) and run the backstop at 15:38 EDT.
+  this line's 8:25, 10:15, 10:38 and 14:25 fires into extra starts and run the backstop at 15:38 EDT.
   The dashboard shows UTC: in winter 13:38, 15:25 and 19:15 are the real starts. Why one line: Cloudflare Free allows
   5 crons per account, and this Worker now uses 2 (start + backstop), down from 4, leaving room for other Workers.
 - **Days are written as names on purpose.** Cloudflare counts weekdays 1 = Sunday ... 7 = Saturday (unlike GitHub, where
@@ -128,6 +128,15 @@ At the 10:25 ET backup start the Worker also reads today's `events.jsonl` on `tj
 the bot can't report a run that never started. It needs the same Worker secrets as the backstop's texts
 (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, Alpaca paper keys); without them it does nothing. It only reads, and a
 failed check never stops the 10:25 start.
+
+### Quiet-bot text (Worker, added 2026-12-30)
+From 9:45 to 15:55 ET, at minutes 5, 15, 25, 38, 45 and 55, the Worker reads `last_tick` (the bot's last 30 s round) from
+today's `day.json` on `tjl-state` (`tjl-starter/src/quietcheck.js`). If the market is open, the 9:15 scan ran, the day's
+report is not written yet and the last round is more than 25 minutes old, it texts you: when the bot last checked in,
+what it holds, and the stop it finds at the broker. One text per silence. Why: on 2026-12-30 the 14:15 run waited in
+GitHub's queue with a trade open and nothing said so. On the 11 normal days Dec 14-29 the oldest check-in it would have
+seen was 10 minutes. It only warns: it restarts nothing and sends no order. Same Worker secrets as the missed-scan
+text. A bot that runs but can't push to GitHub looks quiet too.
 - **To pause the starts:** set `TJL_BOT_ENABLED` to anything but `true` (the job then skips, see Kill switches).
   Deleting the Worker's cron triggers in the dashboard also works, but the next deploy from `main` puts them back
   from `wrangler.toml`.
@@ -326,7 +335,8 @@ holds the bot's one concurrency slot and can replace a queued bot start.
 ## Known limits
 - GitHub may start a scheduled run late or drop it (hours late on Nov 27-30, 2026), so the Cloudflare Worker starts
   the job (see "Who starts the job"). If Cloudflare or the GitHub token fails, the 8:57 morning check says so.
-  Between 14:15 and the afternoon start nothing is watched except the broker stops. If the afternoon job never
+  Between 14:15 and the afternoon start nothing is watched except the broker stops; a wait of more than about 25
+  minutes brings the quiet-bot text. If the afternoon job never
   starts, nothing in the bot flattens at 15:50; the Worker's 15:52 close-all backstop does (see "Close-all
   backstop"). If Cloudflare also fails, the position is held overnight with its stop and closed at the next open (see
   Assumptions, Overnight).
