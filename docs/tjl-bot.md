@@ -129,6 +129,11 @@ the bot can't report a run that never started. It needs the same Worker secrets 
 (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, Alpaca paper keys); without them it does nothing. It only reads, and a
 failed check never stops the 10:25 start.
 
+### Failed-start text (Worker, added 2026-12-31)
+If GitHub refuses a start at 8:38, 10:25 or 14:15 ET (expired token, outage), the Worker texts you right away
+(`textFailedStart` in `tjl-starter/src/index.js`). Before this, a refused 10:25 start also skipped the missed-scan check.
+It can't warn when Cloudflare itself doesn't fire the cron.
+
 ### Quiet-bot text (Worker, added 2026-12-30)
 From 9:45 to 15:55 ET, at minutes 5, 15, 25, 38, 45 and 55, the Worker reads `last_tick` (the bot's last 30 s round) from
 today's `day.json` on `tjl-state` (`tjl-starter/src/quietcheck.js`). If the market is open, the 9:15 scan ran, the day's
