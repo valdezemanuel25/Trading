@@ -80,7 +80,7 @@ test("start line: exactly 3 starts every weekday (8:38, 10:25, 14:15 ET), none o
   assert.equal(results["started morning"], weekdays);
   assert.equal(results["started backup"], weekdays);
   assert.equal(results["started afternoon"], weekdays);
-  assert.equal(results.skipped, 15 * weekdays);               // 18 fires a weekday, 15 do nothing
+  assert.equal(results.skipped, 51 * weekdays);               // 54 fires a weekday, 51 start nothing
   assert.equal(Object.keys(results).some((k) => k.startsWith("backstop")), false, "start line ran the backstop");
 });
 

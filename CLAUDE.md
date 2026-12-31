@@ -62,8 +62,9 @@ only the bot's own rules (`pmh`, `dayonly`) and `livecheck` run without one.
 - A new baseline after an adopted rule change or a fix in `tjl/`: `kind` "baseline" with `question` (why) and `rule`; trigger `pmh`.
 
 ## Bot architecture
-Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (starts 8:38, 10:25, 14:15 ET from one cron line that fires 18
-times and starts only on the exact ET slot minute, `START_CRON`; a second line for the 15:52 ET close-all backstop
+Runtime chain, weekdays: Cloudflare Worker `tjl-starter` (starts 8:38, 10:25, 14:15 ET from one cron line that fires 54
+times and starts only on the exact ET slot minute, `START_CRON`; its fires in market hours text the user if the bot
+stopped checking in, `src/quietcheck.js`; a second line for the 15:52 ET close-all backstop
 on Alpaca paper, `src/backstop.js`, closes anything the bot left open and did not carry) → GitHub `workflow_dispatch` of
 `.github/workflows/tjl-bot.yml` (concurrency group `tjl-bot`: one job at a time, a newer start replaces a queued one;
 the test suite must pass before the bot runs) → `python -m tjlbot auto --state state` (`state` = clone of `tjl-state`)
