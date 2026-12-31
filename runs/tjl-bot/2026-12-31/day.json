@@ -3,7 +3,7 @@
  "orders": 0,
  "halted": null,
  "plan_done": true,
- "eod_done": false,
+ "eod_done": true,
  "final": [
   "RBRK"
  ],
@@ -20,5 +20,102 @@
  "spy": "Sideways",
  "recheck_at": 719,
  "rechecks": 18,
- "last_tick": "2026-12-31T16:10:19-05:00"
+ "last_tick": "2026-12-31T16:11:53-05:00",
+ "watch": {
+  "FCX": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d, ADR20 < 3% (close 50.03 vs 200d 63.35, ADR20 3.0%)",
+   "gap": 0.1113,
+   "pm_rvol": 35.55,
+   "group": "Materials/mining",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "MSTR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 62.42 vs 200d 123.13, ADR20 6.6%)",
+   "gap": 0.0642,
+   "pm_rvol": 1.0,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "BMNR": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 12.55 vs 200d 19.29, ADR20 6.4%)",
+   "gap": 0.0567,
+   "pm_rvol": 0.95,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "EOG": {
+   "kind": "filtered",
+   "why": "daily screen: ADR20 < 3% (close 149.46 vs 200d 143.07, ADR20 1.8%)",
+   "gap": 0.0453,
+   "pm_rvol": 2.12,
+   "group": "Energy/power",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "CRCL": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 43.38 vs 200d 80.87, ADR20 5.9%)",
+   "gap": 0.0422,
+   "pm_rvol": 0.67,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "COIN": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 93.30 vs 200d 162.07, ADR20 5.6%)",
+   "gap": 0.0375,
+   "pm_rvol": 0.82,
+   "group": "Crypto-linked",
+   "risk": 125.0,
+   "A": null,
+   "B": null
+  },
+  "HL": {
+   "kind": "filtered",
+   "why": "daily screen: below 200d (close 11.03 vs 200d 16.32, ADR20 3.6%)",
+   "gap": 0.0322,
+   "pm_rvol": 3.3,
+   "group": "Materials/mining",
+   "risk": 125.0,
+   "A": {
+    "time": "10:25",
+    "entry": 11.56,
+    "stop": 11.33,
+    "r": -1.075,
+    "usd": -134.43,
+    "mfe_r": 0.0,
+    "mae_r": -1.02,
+    "exit": "Stop",
+    "exit_time": "12:45",
+    "rvol": 3.3,
+    "volume_ok": true
+   },
+   "B": {
+    "time": "10:25",
+    "entry": 11.56,
+    "stop": 11.22,
+    "r": -0.604,
+    "usd": -75.52,
+    "mfe_r": 0.0,
+    "mae_r": -0.68,
+    "exit": "Time 3:51",
+    "exit_time": "15:50",
+    "rvol": 1.19,
+    "volume_ok": false
+   }
+  }
+ },
+ "short_log": "RBRK 12-31 at 10:10 ET -0.02R ($-2), Time 3:50. So far 3 of 30: -2.21R, $-412."
 }

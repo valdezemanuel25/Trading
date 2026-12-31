@@ -2,3 +2,4 @@
 {"date": "2026-12-29", "ticker": "RBRK", "short": null}
 {"date": "2026-12-30", "ticker": "BB", "short": null}
 {"date": "2026-12-30", "ticker": "CRWD", "short": {"time": "10:10", "entry": 275.71, "stop": 279.499, "r": -1.109, "usd": -138.64, "mfe_r": 0.02, "mae_r": -1.2, "exit": "Stop", "exit_time": "10:35"}}
+{"date": "2026-12-31", "ticker": "RBRK", "short": {"time": "10:10", "entry": 167.69, "stop": 177.77, "r": -0.017, "usd": -2.13, "mfe_r": 0.41, "mae_r": -0.21, "exit": "Time 3:50", "exit_time": "15:50"}}
