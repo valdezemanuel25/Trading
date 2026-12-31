@@ -16,7 +16,7 @@
 import { verifyAccess, buildStatus, buildHistory, buildCharts, act } from "./console.js";
 import { PAGE } from "./page.js";
 import { readShadow } from "./shadow.js";
-import { backstop, backstopDue, BACKSTOP_ET, CLOSE_WINDOW_MIN } from "./backstop.js";
+import { backstop, backstopDue, BACKSTOP_ET, CLOSE_WINDOW_MIN, telegram } from "./backstop.js";
 import { scanCheck } from "./scancheck.js";
 import { quietCheck } from "./quietcheck.js";
 
@@ -99,10 +99,11 @@ async function run(when, env, fetchImpl = fetch, sleep, cron) {
     await logQuiet(when, env, fetchImpl, sleep);
     return "skipped";
   }
-  if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN secret is not set");
   try {
+    if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN secret is not set");
     await dispatch(env.GITHUB_TOKEN, fetchImpl);
   } catch (e) {
+    await textFailedStart(ny, slot, e, env, fetchImpl);
     await logQuiet(when, env, fetchImpl, sleep);
     throw e;
   }
@@ -116,6 +117,19 @@ async function run(when, env, fetchImpl = fetch, sleep, cron) {
   }
   await logQuiet(when, env, fetchImpl, sleep);
   return `started ${slot.name}`;
+}
+
+// A start GitHub refused (expired token, outage) is texted at once: the bot isn't running, so it can't say so itself,
+// and the scan and quiet checks read GitHub with the same token.
+async function textFailedStart(ny, slot, e, env, fetchImpl) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const why = /HTTP 401/.test(e.message) ? "GitHub refused the token (expired or wrong)" : e.message.slice(0, 200);
+  try {
+    await telegram(env, `❌ TJL ${ny.text}: the ${slot.name} start failed, the bot was not started. ${why}. ` +
+      "Start it by hand: GitHub > Actions > tjl-bot > Run workflow, mode auto.", fetchImpl);
+  } catch (err) {
+    console.log(`${ny.text} failed-start text not sent: ${err.message}`);
+  }
 }
 
 // Text the user if the bot stopped checking in (src/quietcheck.js). A failed check never fails a start.

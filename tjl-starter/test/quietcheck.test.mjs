@@ -110,7 +110,9 @@ test("a start GitHub refuses still gets the quiet check", async () => {
   const w = world({ day: { ...DAY, last_tick: "2026-12-30T13:44:00-05:00" } });
   const f = async (url, init) => (String(url).endsWith("/dispatches") ? new Response("no", { status: 500 }) : w.fetch(url, init));
   await assert.rejects(worker._run(at("14:15"), ENV, f, async () => {}, START_CRON), /dispatch failed/);
-  assert.equal(w.texts.length, 1);
+  assert.equal(w.texts.length, 2);
+  assert.match(w.texts[0], /afternoon start failed/);
+  assert.doesNotMatch(w.texts[1], /start failed/);
 });
 
 test("the text says when a stop is missing, nothing is held, or the broker can't be read", async () => {
