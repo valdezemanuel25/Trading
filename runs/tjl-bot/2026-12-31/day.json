@@ -17,5 +17,8 @@
  },
  "skipped": {},
  "notes": [],
- "spy": "Sideways"
+ "spy": "Sideways",
+ "recheck_at": 644,
+ "rechecks": 3,
+ "last_tick": "2026-12-31T10:44:08-05:00"
 }
