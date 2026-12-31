@@ -1,0 +1,21 @@
+{
+ "date": "2026-12-31",
+ "orders": 0,
+ "halted": null,
+ "plan_done": true,
+ "eod_done": false,
+ "final": [
+  "RBRK"
+ ],
+ "catalyst": {
+  "RBRK": {
+   "catalyst": false,
+   "type": "None",
+   "trap": false,
+   "headline": ""
+  }
+ },
+ "skipped": {},
+ "notes": [],
+ "spy": "Sideways"
+}
